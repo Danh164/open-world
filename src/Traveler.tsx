@@ -1,0 +1,255 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import {
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group,
+  MathUtils, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3,
+} from 'three'
+
+type Motion = { speed: number; grounded: boolean; vertical: number; paused: boolean }
+type Point = [number, number, number]
+type Section = [height: number, width: number, depth: number, z?: number, x?: number]
+const TAU = Math.PI * 2
+const skin = '#eaa070', shirt = '#fff0cb', scarf = '#e73c2b', leather = '#743c27'
+const pants = '#28495a', brass = '#ffd17c', hair = '#30232a'
+
+// Gộp mọi chi tiết cùng chuyển động vào một lưới, dùng chung vật liệu tô màu đỉnh.
+class Part {
+  private xyz: number[] = []
+  private rgb: number[] = []
+
+  private add(color: string, shape: BufferGeometry, [x, y, z]: Point) {
+    shape.translate(x, y, z)
+    const p = shape.getAttribute('position')
+    const c = new Color(color)
+    for (let i = 0; i < (shape.index?.count ?? p.count); i++) {
+      const j = shape.index?.getX(i) ?? i
+      this.xyz.push(p.getX(j), p.getY(j), p.getZ(j))
+      this.rgb.push(c.r, c.g, c.b)
+    }
+    shape.dispose()
+  }
+
+  box(color: string, center: Point, size: Point) {
+    this.add(color, new BoxGeometry(...size), center)
+  }
+
+  oval(color: string, center: Point, radii: Point, n = 8) {
+    this.add(color, new SphereGeometry(1, n, 6).scale(...radii), center)
+  }
+
+  rod(color: string, a: Point, b: Point, radius: number, n = 7) {
+    const start = new Vector3(...a)
+    const dir = new Vector3(...b).sub(start)
+    const mid = start.addScaledVector(dir, .5)
+    const shape = new CylinderGeometry(radius, radius, dir.length(), n)
+    shape.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.normalize()))
+    this.add(color, shape, [mid.x, mid.y, mid.z])
+  }
+
+  // Các lát cắt đi từ đáy lên đỉnh. Số mũ nhỏ tạo tiết diện chữ nhật bo góc.
+  loft(color: string, sections: Section[], n = 10, exponent = 1) {
+    const c = new Color(color)
+    const round = (x: number) => Math.sign(x) * Math.abs(x) ** exponent
+    const rings = sections.map(([y, w, d, z = 0, x = 0]) =>
+      Array.from({ length: n }, (_, i): Point => {
+        const a = TAU * (i + .5) / n
+        return [x + w * round(Math.cos(a)), y, z + d * round(Math.sin(a))]
+      }))
+    const tri = (a: Point, b: Point, d: Point) => {
+      this.xyz.push(...a, ...b, ...d)
+      for (let i = 0; i < 3; i++) this.rgb.push(c.r, c.g, c.b)
+    }
+    const bottom = rings[0], top = rings[rings.length - 1]
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      for (let k = 1; k < rings.length; k++) {
+        const a = rings[k - 1], b = rings[k]
+        tri(a[i], b[i], a[j])
+        tri(a[j], b[i], b[j])
+      }
+      if (i > 0 && j > 0) {
+        tri(bottom[0], bottom[i], bottom[j])
+        tri(top[0], top[j], top[i])
+      }
+    }
+  }
+
+  mesh(material: MeshStandardMaterial, parent: Group | Mesh, pos: Point) {
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(new Float32Array(this.xyz), 3))
+    g.setAttribute('color', new BufferAttribute(new Float32Array(this.rgb), 3))
+    g.computeVertexNormals()
+    const mesh = new Mesh(g, material)
+    mesh.castShadow = mesh.receiveShadow = true
+    mesh.position.set(...pos)
+    parent.add(mesh)
+    return mesh
+  }
+}
+
+function faceAndHat() {
+  const head = new Part()
+  head.oval(skin, [0, .145, -.022], [.165, .183, .16], 14)
+  head.oval(hair, [0, .162, .044], [.184, .19, .153], 12)
+  head.oval('#dc875e', [0, .102, -.174], [.022, .022, .018])
+  head.oval('#903b34', [0, .063, -.161], [.028, .006, .006])
+  for (const s of [-1, 1]) {
+    head.oval(skin, [.161*s, .125, 0], [.028, .05, .034])
+    head.oval(hair, [.144*s, .199, -.077], [.041, .104, .049])
+    head.oval('#38202a', [.068*s, .133, -.166], [.016, .026, .012])
+    head.oval('#fff2df', [.066*s, .143, -.176], [.005, .006, .004])
+    head.oval('#ed8464', [.092*s, .095, -.148], [.026, .012, .008])
+    head.rod(hair, [.046*s, .179, -.171], [.096*s, .181, -.148], .008)
+    head.rod('#973336', [.215*s, .235, -.02], [.094*s, .007, -.074], .011)
+    head.rod('#973336', [.094*s, .007, -.074], [0, -.012, -.09], .011)
+  }
+  for (let i = -2; i <= 2; i++) {
+    head.oval('#39272a', [i*.06, .077 + Math.abs(i)*.012, .135 - i*i*.012], [.052, .089, .047])
+  }
+
+  // Nón lá, vành sẫm, các đường chỉ tròn và nan chạy từ chóp ra mép.
+  head.loft('#9e402d', [[.222, .44, .44], [.236, .443, .443]], 32)
+  head.loft('#f3ba63', [[.236, .443, .443], [.502, .01, .01]], 32)
+  for (let i = 1; i <= 8; i++) {
+    const r = .05 * i, y = .236 + (.443 - r) * .266 / .433
+    head.loft(i === 8 ? '#b6753b' : '#dfa04e', [[y, r+.002, r+.002], [y+.004, r-.004, r-.004]], 32)
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (i+.25)*TAU/16
+    head.rod('#ffda88', [0, .509, 0], [.443*Math.cos(a), .236, .443*Math.sin(a)], .0025, 4)
+  }
+  head.loft('#b35834', [[.495, .026, .026], [.509, .012, .012]])
+  return head
+}
+
+function shirtAndPack() {
+  const body = new Part()
+  body.loft(shirt, [[.036,.2,.144], [.103,.207,.151], [.258,.179,.124],
+    [.425,.219,.142], [.508,.198,.12], [.546,.106,.084]], 12)
+  body.rod(skin, [0,.498,0], [0,.61,0], .088)
+  body.loft('#af2221', [[.462,.115,.084,-.073], [.516,.2,.164], [.563,.143,.133]], 12)
+  body.loft(scarf, [[.502,.194,.159,-.01], [.543,.19,.176], [.583,.139,.132]], 12)
+  body.oval('#ff5631', [-.153,.535,.096], [.061,.052,.06])
+  body.loft(leather, [[.14,.174,.074,.19], [.184,.216,.105,.19],
+    [.455,.197,.096,.185], [.49,.157,.081,.175]], 12, .4)
+  body.loft('#c47a3c', [[.182,.185,.106,.202], [.209,.2,.114,.202],
+    [.424,.19,.103,.2], [.478,.166,.092,.199]], 12, .4)
+  body.loft('#8c4829', [[.34,.17,.042,.295], [.39,.195,.047,.292], [.471,.17,.028,.27]], 12, .4)
+  body.loft('#e1984e', [[.354,.17,.042,.3], [.396,.194,.051,.29], [.485,.166,.034,.26]], 12, .4)
+  body.box('#864326', [0,.262,.319], [.211,.133,.066])
+  body.box('#dc8949', [0,.272,.326], [.195,.097,.062])
+  body.box('#f4b360', [0,.307,.36], [.199,.036,.016])
+  body.oval(brass, [0,.291,.37], [.013,.013,.005])
+  body.box('#784334', [0,.413,.344], [.05,.049,.01])
+  body.oval(brass, [0,.413,.35], [.015,.015,.005])
+  body.rod('#237373', [-.262,.137,.26], [.262,.137,.26], .084, 12)
+  for (const s of [-1, 1]) {
+    body.rod(leather, [.16*s,.477,.17], [.153*s,.507,-.084], .034)
+    body.rod(leather, [.153*s,.507,-.084], [.133*s,.353,-.123], .031)
+    body.rod(leather, [.133*s,.353,-.116], [.18*s,.194,.032], .028)
+    body.box(brass, [.134*s,.359,-.154], [.052,.032,.014])
+    body.box(leather, [.137*s,.358,.338], [.038,.151,.027])
+    body.box(brass, [.137*s,.343,.354], [.05,.046,.011])
+    body.box('#7a3923', [.137*s,.343,.361], [.03,.022,.009])
+    body.rod('#53aca0', [.245*s,.137,.26], [.264*s,.137,.26], .086, 12)
+    body.rod('#1c5657', [.265*s,.137,.26], [.268*s,.137,.26], .055, 12)
+    body.rod('#5eb8a3', [.269*s,.137,.26], [.27*s,.137,.26], .035, 12)
+    body.rod(leather, [.142*s,.137,.26], [.18*s,.137,.26], .091, 12)
+    body.box(brass, [.161*s,.144,.351], [.04,.022,.008])
+  }
+  return body
+}
+
+const legLength = .356
+function createRig() {
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: .88 })
+  const pelvis = new Part()
+  pelvis.oval(pants, [0,.034,0], [.195,.121,.14])
+  const root = new Group()
+  const hips = pelvis.mesh(material, root, [0,.821,0])
+  const chest = shirtAndPack().mesh(material, hips, [0,0,0])
+  const head = faceAndHat().mesh(material, chest, [0,.565,0])
+  const tail = new Part()
+  tail.loft(scarf, [[-.38,.056,.009,.064], [-.241,.065,.014,.01], [-.112,.049,.014,.024], [0,.032,.013]])
+  tail.loft('#ffbd54', [[-.351,.06,.012,.053], [-.336,.062,.013,.047]])
+  tail.loft('#be2924', [[-.286,.046,.01,-.015,.073], [-.142,.044,.01,-.038,.032], [0,.03,.013]])
+  const ribbon = tail.mesh(material, chest, [-.158,.54,.14])
+  const sides = [-1, 1].map(s => {
+    const thigh = new Part(), shin = new Part(), shoe = new Part()
+    thigh.loft(pants, [[-.436,.033,.04], [-.395,.082,.085], [-.322,.092,.101],
+      [-.134,.107,.119], [.051,.094,.111]])
+    shin.loft(pants, [[-.295,.063,.067], [-.211,.073,.074], [-.111,.093,.094],
+      [.022,.083,.087], [.069,.047,.049]])
+    shin.loft('#517481', [[-.286,.082,.088], [-.222,.086,.089]])
+    shin.rod('#f4deb3', [0,-.35,0], [0,-.282,0], .065)
+    shoe.loft('#432a27', [[-.112,.085,.141,-.049], [-.077,.093,.152,-.05]], 10, .57)
+    shoe.loft('#a3572b', [[-.077,.092,.151,-.05], [-.029,.087,.141,-.043],
+      [.007,.081,.092], [.061,.079,.081]], 10, .57)
+    shoe.rod(leather, [0,.023,0], [0,.063,0], .089, 10)
+    for (let i = 0; i < 3; i++) {
+      shoe.rod('#ffd389', [-.041,-.017+i*.017,-.137+i*.021], [.041,-.017+i*.017,-.137+i*.021], .005)
+    }
+    const hip = thigh.mesh(material, hips, [.104*s,0,0])
+    const knee = shin.mesh(material, hip, [0,-legLength,0])
+    const foot = shoe.mesh(material, knee, [0,-legLength,0])
+    foot.rotation.y = -.088 * s
+
+    const sleeve = new Part(), arm = new Part()
+    sleeve.rod(skin, [0,-.279,0], [0,-.146,0], .059)
+    sleeve.loft(shirt, [[-.21,.091,.093], [-.091,.104,.111], [.022,.094,.095], [.064,.046,.061]])
+    sleeve.rod('#e5c995', [0,-.217,0], [0,-.18,0], .101, 10)
+    arm.loft(skin, [[-.221,.041,.047], [-.048,.063,.065], [.019,.056,.056], [.049,.03,.032]])
+    arm.oval(skin, [0,-.255,0], [.05,.075,.064])
+    arm.oval(skin, [-.021*s,-.23,-.046], [.023,.04,.03])
+    arm.rod(s === -1 ? leather : '#db5033', [0,-.208,0], [0,-.179,0], .059, 10)
+    const shoulder = sleeve.mesh(material, chest, [.207*s,.441,0])
+    const elbow = arm.mesh(material, shoulder, [0,-.27,0])
+    return { s, hip, knee, foot, shoulder, elbow }
+  })
+  return { root, hips, chest, head, ribbon, sides, material }
+}
+
+export function Traveler({ motion }: { motion: Motion }) {
+  const rig = useMemo(createRig, [])
+  const state = useRef({ time: 0, phase: 0, walk: 0, air: 0 })
+  useEffect(() => () => {
+    rig.root.traverse(obj => { if (obj instanceof Mesh) obj.geometry.dispose() })
+    rig.material.dispose()
+  }, [rig])
+
+  useFrame((_, dt) => {
+    if (motion.paused) return
+    const { hips, chest, head, ribbon, sides } = rig
+    const anim = state.current
+    const run = MathUtils.smoothstep(motion.speed, 3, 7)
+    anim.time += dt
+    anim.walk = MathUtils.damp(anim.walk, Math.min(motion.speed/1.8, 1), 14, dt)
+    anim.air = MathUtils.damp(anim.air, motion.grounded ? 0 : 1, 19, dt)
+    anim.phase += dt * TAU * (1 + motion.speed*.17) * anim.walk * (1-anim.air)
+    const { phase, walk, air, time } = anim
+    const stride = walk * (1-air), swing = Math.cos(phase) * stride
+    const breath = Math.sin(time*2.6)
+    hips.position.y = .821 - (.044+.043*run)*swing*swing + .008*run*stride + air*.025
+    chest.position.y = .006*breath
+    chest.rotation.set(-.018 - .07*walk - .115*run - air*.035, .142*swing, .027*stride*Math.sin(phase))
+    head.rotation.set(-.048 + .018*breath + .077*run, .11*Math.sin(time*.86)*(1-walk)-.105*swing, 0)
+    ribbon.rotation.set(-.65-.76*walk+.09*Math.sin(time*5), .042*Math.cos(time*6), -1.07+.16*Math.sin(time*3))
+
+    // Động học nghịch giúp bàn chân trụ đặt đúng mặt đất trong từng bước đi.
+    for (const {s, hip, knee, foot, shoulder, elbow} of sides) {
+      const step = swing*s
+      const lift = Math.max(0, -Math.sin(phase)*s) * stride
+      const toe = .15*step - (.56+.4*run)*lift - air*(s === 1 ? 1 : .31)
+      const forward = (.255+.11*run)*step - .11*lift + air*(s === 1 ? -.235 : .24)
+      const height = hips.position.y - .112 - (.171+.13*run)*lift - Math.abs(toe)*.079 - air*(s === 1 ? .145 : .246)
+      const bend = Math.acos(Math.min(1, Math.hypot(forward, height)/(2*legLength)))
+      hip.rotation.x = Math.atan2(forward,height) + bend
+      knee.rotation.x = -2*bend
+      foot.rotation.x = toe - hip.rotation.x + 2*bend
+      shoulder.rotation.x = -(.49+.27*run)*step - .12 - .28*run + air*s*.72
+      shoulder.rotation.z = s*(.18 + .03*breath + .067*run + air*(motion.vertical < 0 ? .86 : .44))
+      elbow.rotation.x = .225 + .32*walk + .8*run + air*(.46 - .38*run)
+    }
+  })
+  return <primitive object={rig.root} />
+}

@@ -1,0 +1,105 @@
+import { create } from 'zustand'
+import { goal, spawnY, start } from './terrain'
+
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | null
+export type Quality = 'low' | 'medium' | 'high'
+export const touchDevice = () => matchMedia('(pointer: coarse)').matches
+const key = 'that-son:settings:1'
+function readQuality(): Quality {
+  try {
+    const value = localStorage.getItem(key)
+    if (value === 'low' || value === 'medium' || value === 'high') return value
+  } catch { /* Chơi tiếp nếu trình duyệt chặn lưu trữ. */ }
+  return touchDevice() ? 'medium' : 'high'
+}
+
+export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
+export const view = { ...defaults }
+export const input = {
+  keys: new Set<string>(), stickX: 0, stickY: 0, running: false, jump: false, reset: false,
+}
+export function clearInput() {
+  input.keys.clear()
+  input.stickX = input.stickY = 0
+  input.running = input.jump = false
+}
+
+export const location = {
+  ...start, y: spawnY, yaw: 0, meters: Math.round(Math.hypot(goal.x - start.x, goal.z - start.z)),
+}
+
+type Game = {
+  panel: Panel
+  ready: boolean
+  quality: Quality
+  reached: boolean
+  showKeys: boolean
+  open: (panel: Panel) => void
+  setQuality: (quality: Quality) => void
+  restart: () => void
+}
+
+export const useGame = create<Game>((set) => ({
+  panel: null, ready: false, quality: readQuality(), reached: false, showKeys: true,
+  open(panel) {
+    clearInput()
+    set({ panel })
+  },
+  setQuality(quality) {
+    try { localStorage.setItem(key, quality) } catch { /* Chỉ lưu trong phiên hiện tại. */ }
+    set({ quality })
+  },
+  restart() {
+    clearInput()
+    input.reset = true
+    set({ panel: null, reached: false })
+  },
+}))
+
+export function turn(dx: number, dy: number) {
+  view.yaw += dx * 0.005
+  view.pitch = Math.min(1.04, Math.max(-0.26, view.pitch + dy * 0.004))
+}
+
+export function handleKeys() {
+  const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight',
+    'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
+  function keydown(e: KeyboardEvent) {
+    if (e.metaKey || e.altKey || e.ctrlKey) return
+    const { ready, panel, open, restart, showKeys } = useGame.getState()
+    if (!ready) return
+    if (e.code === 'Escape' && !e.repeat) {
+      open(panel ? null : 'pause')
+      return
+    }
+    if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyH')) {
+      const name = e.code === 'KeyM' ? 'map' : 'guide'
+      open(panel === name ? null : name)
+    }
+    if (panel) return
+    if (e.code === 'KeyR' && !e.repeat) restart()
+    if (e.code === 'KeyK' && !e.repeat) useGame.setState({ showKeys: !showKeys })
+    if (move.includes(e.code)) {
+      e.preventDefault()
+      if (!e.repeat && e.code === 'Space') input.jump = true
+      input.keys.add(e.code)
+    }
+  }
+  function keyup(e: KeyboardEvent) { input.keys.delete(e.code) }
+  function blur() {
+    const game = useGame.getState()
+    clearInput()
+    if (game.ready && !game.panel) game.open('pause')
+  }
+  function visibility() { if (document.hidden) blur() }
+  window.addEventListener('keydown', keydown)
+  window.addEventListener('keyup', keyup)
+  window.addEventListener('blur', blur)
+  document.addEventListener('visibilitychange', visibility)
+  return () => {
+    window.removeEventListener('keydown', keydown)
+    window.removeEventListener('keyup', keyup)
+    window.removeEventListener('blur', blur)
+    document.removeEventListener('visibilitychange', visibility)
+  }
+}

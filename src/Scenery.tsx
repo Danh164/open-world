@@ -1,0 +1,170 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { TrimeshCollider } from '@react-three/rapier'
+import { Color, InstancedMesh, Object3D, Vector3 } from 'three'
+import { Pagoda, Waypost } from './Structures'
+import { heightAt, lake, pathWidth, pathX, post, randomSequence, tower } from './terrain'
+
+// Một lưới va chạm tĩnh cho tất cả thân cây phụ ở ngoài đường mòn.
+function makeForest() {
+  const random = randomSequence(6601)
+  const trees = []
+  const vertices: number[] = [], indices: number[] = []
+  for (let i = 0; i < 3400; i++) {
+    const x = -122 + random() * 244, z = -148 + random() * 245
+    const h = heightAt(x,z)
+    if (Math.abs(x - pathX(z)) < 8 || h < 0.6 || (Math.abs(x) < 28 && z > 0 && z < 60)
+      || Math.hypot(x - tower.x - 3, z - tower.z) < 11) continue
+    const scale = 0.82 + random() * 1.55
+    const yaw = random() * 6
+    trees.push({ x, z, h, scale, yaw, depth: 0.84 + random() * 0.48,
+      tilt: (random() - 0.5) * 0.55, tone: Math.floor(random() * 7) })
+    const start = vertices.length / 3
+    for (let j = 0; j < 4; j++) {
+      const angle = yaw + j * Math.PI * 0.5
+      const u = x + Math.sin(angle) * scale * 0.15
+      const v = z + Math.cos(angle) * scale * 0.15
+      vertices.push(u, h - 1, v, u, h + scale * 1.7, v)
+      const k = start + j * 2, m = start + ((j + 1) % 4) * 2
+      indices.push(k, m, k + 1, m, m + 1, k + 1)
+    }
+  }
+  return { trees, vertices: new Float32Array(vertices), indices: new Uint32Array(indices) }
+}
+
+const forest = makeForest()
+export function ForestObstacles() {
+  return <TrimeshCollider args={[forest.vertices, forest.indices]} />
+}
+
+function Forest() {
+  const canopy = useRef<InstancedMesh>(null!)
+  const stems = useRef<InstancedMesh>(null!)
+  useLayoutEffect(() => {
+    const trees = canopy.current, wood = stems.current
+    const matrix = new Object3D()
+    const colors = ['#599444', '#35744b', '#437936', '#306451', '#7b9b31', '#568939', '#97a938']
+    let n = 0
+    for (const { x, z, h, scale, yaw, depth, tilt, tone } of forest.trees) {
+      matrix.position.set(x, h + scale * 0.43, z)
+      matrix.scale.set(0.15 * scale, 2.6 * scale, 0.15 * scale)
+      matrix.rotation.set(0, yaw, 0)
+      matrix.updateMatrix()
+      wood.setMatrixAt(n, matrix.matrix)
+      matrix.position.y += scale * 1.12
+      matrix.scale.set(scale * 1.23, scale * depth, scale)
+      matrix.rotation.z = tilt
+      matrix.updateMatrix()
+      trees.setMatrixAt(n, matrix.matrix)
+      trees.setColorAt(n++, new Color(colors[tone]))
+    }
+    for (const mesh of [trees, wood]) {
+      mesh.count = n
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+  }, [])
+  return <>
+    <instancedMesh args={[undefined, undefined, forest.trees.length]} ref={canopy}>
+      <icosahedronGeometry args={[1, 0]} />
+      <meshLambertMaterial flatShading />
+    </instancedMesh>
+    <instancedMesh args={[undefined, undefined, forest.trees.length]} ref={stems}>
+      <cylinderGeometry args={[0.76, 1, 1, 4, 1, true]} />
+      <meshLambertMaterial color="#57432a" />
+    </instancedMesh>
+  </>
+}
+
+function Lake() {
+  const ripples = useRef<InstancedMesh>(null!)
+  useLayoutEffect(() => {
+    const random = randomSequence(627)
+    const o = new Object3D()
+    o.rotation.x = -Math.PI / 2
+    for (let i = 0; i < 370; i++) {
+      const x = (random() - 0.5) * lake.rx * 2, z = (random() - 0.5) * lake.rz * 2
+      o.position.set(x, 0.026, z)
+      o.scale.set(0.12 + 2.8 * random(), 0.07 + 0.19 * random(), 1)
+      o.updateMatrix()
+      ripples.current.setMatrixAt(i, o.matrix)
+    }
+    ripples.current.instanceMatrix.needsUpdate = true
+  }, [])
+  useFrame(({ clock }) => { ripples.current.position.x = Math.sin(clock.elapsedTime * 0.5) * 0.38 })
+  return <group position={[lake.x, 0, lake.z]}>
+    <mesh rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[58, 70]} />
+      <meshBasicMaterial color="#38b8b3" />
+    </mesh>
+    <instancedMesh args={[undefined, undefined, 370]} ref={ripples}>
+      <circleGeometry args={[1, 5]} />
+      <meshBasicMaterial color="#b8f8e6" transparent opacity={0.64} />
+    </instancedMesh>
+  </group>
+}
+
+export const railing = Array.from({ length: 10 }, (_, i) => {
+  const z = 36.5 - i * 2.16
+  const x = pathX(z) - pathWidth(z) - 0.83
+  return new Vector3(x, heightAt(x, z), z)
+})
+
+function Fence() {
+  const beams = useRef<InstancedMesh>(null!)
+  const pieces = useMemo(() => {
+    const list: { a: Vector3; b: Vector3; r: number; c: string }[] = []
+    const lift = (v: Vector3, h: number) => new Vector3(v.x, v.y + h, v.z)
+    railing.forEach((v, i) => {
+      list.push({ a: lift(v, -0.29), b: lift(v, 0.98 + 0.043 * Math.sin(i * 1.4)), r: 0.094, c: '#90522e' })
+      for (const h of [0.34, 0.77]) {
+        if (i) list.push({ a: lift(railing[i-1], h), b: lift(v, h), r: 0.055, c: '#b47c3b' })
+        for (const u of [-0.065, 0.065]) list.push({ a: lift(v, h + u - 0.022), b: lift(v, h + u + 0.022), r: 0.108, c: '#dfb873' })
+      }
+    })
+    return list
+  }, [])
+  useLayoutEffect(() => {
+    const up = new Vector3(0,1,0), o = new Object3D()
+    pieces.forEach(({ a,b,r,c }, i) => {
+      o.position.addVectors(a,b).multiplyScalar(0.5)
+      const dir = b.clone().sub(a)
+      o.scale.set(r, dir.length(), r)
+      o.quaternion.setFromUnitVectors(up, dir.normalize())
+      o.updateMatrix()
+      beams.current.setMatrixAt(i, o.matrix)
+      beams.current.setColorAt(i, new Color(c))
+    })
+    beams.current.instanceMatrix.needsUpdate = true
+    if (beams.current.instanceColor) beams.current.instanceColor.needsUpdate = true
+  }, [pieces])
+  return <instancedMesh ref={beams} args={[undefined, undefined, pieces.length]} receiveShadow castShadow>
+    <cylinderGeometry args={[0.96,1,1,7]} />
+    <meshLambertMaterial flatShading />
+  </instancedMesh>
+}
+
+export function Scenery() {
+  return <>
+    <Forest />
+    <Lake />
+    <Fence />
+    <group position={[13.9, 15.64, -30]}>
+      {[-0.94, 0.94].map(x => <mesh key={x} position={[x, 0, 0]} castShadow>
+        <boxGeometry args={[0.18, 1.1, 0.28]} />
+        <meshLambertMaterial color="#713e25" />
+      </mesh>)}
+      {[-0.145, 0.145].map(z => <mesh key={z} position={[0, 0.55, z]} receiveShadow castShadow>
+        <boxGeometry args={[2.42, 0.11, 0.27]} />
+        <meshLambertMaterial color="#ae6c37" />
+      </mesh>)}
+    </group>
+    <group position={[post.x, heightAt(post.x, post.z), post.z]} rotation-y={-0.36}>
+      <Waypost />
+    </group>
+    <group position={[tower.x, tower.y, tower.z]}>
+      <Pagoda />
+    </group>
+  </>
+}
