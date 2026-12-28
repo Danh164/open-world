@@ -1,9 +1,10 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import {
-  ArrowUp, BookOpen, Check, ChevronLeft, Footprints, MapPin, Mouse, Pause, Play, RotateCcw,
+  ArrowUp, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
   Settings2, X,
 } from 'lucide-react'
-import { TrailMap } from './Map'
+import { Atlas, MiniMap } from './Map'
+import { placeById } from './trails'
 import { handleKeys, input, location, turn, useGame, view } from './game'
 
 function Emblem() {
@@ -128,7 +129,7 @@ function Hints() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area } = useGame()
   useEffect(handleKeys, [])
   if (!ready) return <main className="loader"><Emblem /><h1>Thất Sơn Huyền Bí</h1><p>Đang mở đường lên núi…</p></main>
   if (panel) return <Menu />
@@ -137,11 +138,12 @@ export function Hud() {
     <header>
       <Emblem />
       <div><h1>Thất Sơn Huyền Bí</h1>
-        <div className="place"><MapPin size={16} strokeWidth={2.2} /> Thiên Cấm Sơn <em /> An Giang</div>
+        <div className="place"><MapPin size={16} strokeWidth={2.2} /> {placeById[area].name} <em /> An Giang</div>
       </div>
     </header>
     <Compass />
     <nav aria-label="Trò chơi">
+      <button className="icon atlas-icon" aria-label="Bản đồ Thất Sơn" title="Bản đồ Thất Sơn (M)" onClick={() => open('map')}><MapIcon /></button>
       <button className="icon" aria-label="Sổ hướng dẫn" title="Sổ hướng dẫn (H)" onClick={() => open('guide')}><BookOpen /></button>
       <button className="icon settings" aria-label="Cài đặt" title="Cài đặt" onClick={() => open('settings')}><Settings2 /></button>
       <button className="icon" aria-label="Tạm dừng" title="Tạm dừng (Esc)" onClick={() => open('pause')}><Pause fill="currentColor" size={20} /></button>
@@ -149,19 +151,19 @@ export function Hud() {
     <section className="objective">
       <Diamond reached={reached} />
       <div>
-        <h2>Dấu chân ông nội</h2>
-        <p>{reached ? 'Đã đến điểm ngắm cảnh' : 'Đến điểm ngắm cảnh'}</p>
+        <h2>{target.id==='view' ? 'Dấu chân ông nội' : target.name}</h2>
+        <p>{reached ? (target.id==='view'?'Đã đến điểm ngắm cảnh':'Đã đến nơi') : (target.id==='view'?'Đến điểm ngắm cảnh':target.alias)}</p>
       </div>
     </section>
     {!reached && <div id="destination"><Diamond /><span /></div>}
-    <TrailMap />
+    <MiniMap />
     {showKeys && <Hints />}
     <TouchControls />
   </main>
 }
 
 const titles = {
-  pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ núi Cấm', arrived: 'Điểm ngắm cảnh',
+  pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh',
 }
 function Menu() {
   const { panel, open, restart, quality, setQuality, showKeys } = useGame()
@@ -174,7 +176,7 @@ function Menu() {
   if (!panel) return null
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
-    <div className="paper">
+    {panel==='map' ? <Atlas /> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' &&
         <button className="back" aria-label="Về menu tạm dừng" onClick={() => open('pause')}><ChevronLeft /></button>}
       <button className="close" aria-label="Đóng" onClick={() => open(null)}><X /></button>
@@ -183,14 +185,14 @@ function Menu() {
       <div className="divider"><em /></div>
       {panel === 'pause' && <div className="menu-items">
         <button className="primary" onClick={() => open(null)}><Play fill="currentColor" /> Tiếp tục</button>
-        <button onClick={() => open('map')}><MapPin />Bản đồ núi Cấm</button>
+        <button onClick={() => open('map')}><MapPin />Bản đồ Thất Sơn</button>
         <button onClick={() => open('guide')}><BookOpen />Sổ hướng dẫn</button>
         <button onClick={() => open('settings')}><Settings2 />Cài đặt</button>
         <button onClick={restart}><RotateCcw />Về đầu đường mòn</button>
       </div>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Theo lời ông dặn, tôi tìm đến chỗ ngắm cảnh trên đường lên núi Cấm.</p>
-        <p>Đi theo dấu hình thoi vàng. Bạn có thể rời đường mòn để khám phá sườn núi.</p>
+        <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <dl className="controls">
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Chạy · Nhảy</dt><dd>Giữ Shift · Nhấn Space</dd>
@@ -214,15 +216,11 @@ function Menu() {
         <label className="hint-choice"><input type="checkbox" checked={showKeys}
           onChange={() => useGame.setState({ showKeys: !showKeys })} /> Hiện phím điều khiển</label>
       </>}
-      {panel === 'map' && <>
-        <TrailMap full />
-        <small>Mũi tên trắng chỉ hướng nhìn. Phía trên là hướng Bắc.</small>
-      </>}
       {panel === 'arrived' && <>
         <p>Tôi đã tới nơi ông kể. Nhìn xuống con đường nhỏ quanh co giữa những tán thốt nốt, tôi chợt nhớ những buổi chiều ông chở tôi về nhà.</p>
         <p>Từ chiếc ghế gỗ bên đường, tôi nhìn thấy tháp chùa thấp thoáng trên cao. Đi tiếp thôi.</p>
       </>}
       {panel !== 'pause' && <button className="primary" onClick={() => open(null)}>Tiếp tục khám phá</button>}
-    </div>
+    </div>}
   </dialog>
 }

@@ -2,12 +2,16 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Shadow, type ShadowType } from '@react-three/drei'
 import {
-  CapsuleCollider, CuboidCollider, CylinderCollider, RigidBody, useBeforePhysicsStep, useRapier,
+  CapsuleCollider, CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useBeforePhysicsStep, useRapier,
   type RapierCollider, type RapierRigidBody,
 } from '@react-three/rapier'
 import { Group, MathUtils, Vector3 } from 'three'
 import { Traveler } from './Traveler'
-import { bounds, goal, heightAt, post, spawnY, start, tower } from './terrain'
+import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, spawnY, start, statue, tower } from './terrain'
+import { areaAt, deck, distance as separation, places } from './trails'
+import { paddyObstacles } from './Paddies'
+import { quarryObstacles } from './Quarry'
+import { summitObstacles } from './Summits'
 import { defaults, input, location, useGame, view } from './game'
 import { trunks } from './Flora'
 import { ForestObstacles, railing } from './Scenery'
@@ -18,9 +22,26 @@ const obstacles = [...trunks, { ...post, r: 0.21 }].map(p => ({
   ...p, y: heightAt(p.x, p.z), h: p.r > 0.48 ? p.r : 4.5,
 }))
 
+const bridge = (() => {
+  const vertices: number[] = [], indices: number[] = []
+  for (const { x,z } of deck) {
+    const i=vertices.length/3
+    vertices.push(x-1.5,1.4,z, x+1.5,1.4,z)
+    if (i) indices.push(i-2,i,i-1, i-1,i,i+1)
+  }
+  return [new Float32Array(vertices),new Uint32Array(indices)] as [Float32Array,Uint32Array]
+})()
+
 export function Obstacles() {
   return <RigidBody type="fixed" colliders={false}>
     <ForestObstacles />
+    {[...quarryObstacles, ...summitObstacles].map(({x,z,h,r},i) => <CylinderCollider key={'bo'+i} args={[(h+4)/2,r]} position={[x,heightAt(x,z)+(h-4)/2,z]} />)}
+    <TrimeshCollider args={bridge} />
+    <CylinderCollider args={[4.39,4.56]} position={[statue.x, statue.y+4.36, statue.z]} />
+    <CuboidCollider args={[6.64,3,3.97]} position={[khmer.x,khmer.y+2.9,khmer.z]} />
+    <CuboidCollider args={[1.82,.4,.71]} position={[khmer.x,khmer.y+.37,khmer.z+4.67]} />
+    {[-5.15,10.43].map(dx => <CuboidCollider key={dx} args={[1.41,3.7,1.41]} position={[tower.x+dx,tower.y+3.7,tower.z]} />)}
+    {paddyObstacles.map(({x,z,h,r},i) => <CylinderCollider key={'dong'+i} args={[(h+1)/2,r]} position={[x,2.2+(h-1)/2,z]} />)}
     {obstacles.map(({ x, y, z, h, r }, i) =>
       <CylinderCollider key={i} args={[(h + 1) / 2, r]} position={[x, y + (h - 1) / 2, z]} />)}
     {railing.slice(1).map((v,i) => {
@@ -62,13 +83,13 @@ export function Player() {
   const shape = useRef<RapierCollider>(null)
   const model = useRef<Group>(null)
   const shadow = useRef<ShadowType>(null!)
-  const { motion, pivot, ray, velocity, controller, follow, sight } = useMemo(() => {
+  const { motion, pivot, ray, velocity, controller, follow, sight, down } = useMemo(() => {
     const controller = world.createCharacterController(0.017)
     controller.enableSnapToGround(0.32)
     controller.setMaxSlopeClimbAngle(Math.PI * 0.29)
     controller.setMinSlopeSlideAngle(Math.PI * 0.30)
     return {
-      controller, sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
+      controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
       motion: { speed: 0, grounded: false, vertical: 0, paused: false },
       follow: { range: 5.6, y: spawnY, facing: 0, coyote: 0, buffer: 0, ready: false },
     }
@@ -78,13 +99,21 @@ export function Player() {
   useBeforePhysicsStep(() => {
     const player = body.current, collider = shape.current
     if (!player || !collider || useGame.getState().panel) return
-    if (input.reset) {
+    if (input.reset || input.transfer) {
+      const place = input.transfer
+      const dest = place?.approach ?? start
+      const look = place?.look ?? place
+      const yaw = look ? Math.atan2(look.x-dest.x, dest.z-look.z) : 0
+      const pitch = place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
+      const y = floorAt(dest.x,dest.z)
       input.reset = false
-      Object.assign(view, defaults)
-      Object.assign(follow, { y: spawnY, range: defaults.distance, facing: 0, coyote: 0, buffer: 0 })
+      input.transfer = null
+      Object.assign(view, defaults, { yaw, pitch })
+      Object.assign(follow, { y, range: defaults.distance, facing: -yaw, coyote: 0, buffer: 0 })
       velocity.set(0, 0, 0)
-      player.setTranslation({ ...start, y: spawn[1] }, true)
-      player.setNextKinematicTranslation({ ...start, y: spawn[1] })
+      const arrival = { ...dest, y:y + offset + (place ? 0.34 : 0.04) }
+      player.setTranslation(arrival, true)
+      player.setNextKinematicTranslation(arrival)
       motion.speed = 0
       motion.grounded = false
       return
@@ -119,18 +148,31 @@ export function Player() {
       motion.speed = 0
       return
     }
-    if (motion.grounded && velocity.y < 0 && controller.numComputedCollisions() > 0) {
-      const n = controller.computedCollision(0)?.normal1
-      if (n && n.y >= 0.64) {
-        const into = Math.min(0, n.x * delta.x + n.z * delta.z + n.y * delta.y)
-        const fix = Math.min(Math.hypot(delta.x, delta.z) * 1.15, -into * 0.84 / (n.y * n.y))
-        delta.x += n.x * fix
-        delta.z += n.z * fix
+    // Đưa véc-tơ bước chân vào mặt phẳng đỡ trước khi Rapier kiểm tra vật cản.
+    // Giữ tốc độ dọc sườn núi và ép nhẹ xuống mặt đất để tránh trượt ngang.
+    if (velocity.y < 0 && velocity.y > -5) {
+      down.origin=p
+      const hit=world.castRayAndGetNormal(down,1.04,true,rapier.QueryFilterFlags.ONLY_FIXED)
+      if (hit && hit.normal.y >= Math.cos(controller.maxSlopeClimbAngle())) {
+        const n=hit.normal
+        const gap = hit.timeOfImpact - half - (radius+0.017)/n.y
+        if (gap < 0.055) {
+          const dy = -(n.x * delta.x + n.z * delta.z) / n.y
+          const k=Math.hypot(delta.x,delta.z)/Math.max(0.00001,Math.hypot(delta.x,delta.z,dy))
+          delta.x *= k
+          delta.z *= k
+          delta.y = dy*k - 0.003 - Math.max(0,gap)
+        }
       }
     }
-    if (heightAt(p.x + delta.x, p.z + delta.z) < 0.18) {
-      if (heightAt(p.x + delta.x, p.z) < 0.18) delta.x = 0
-      if (heightAt(p.x, p.z + delta.z) < 0.18) delta.z = 0
+    // Bám mép cầu khi đi giữa rừng ngập nước. Cả hai đầu cầu nối vào nền đất.
+    const nextZ = p.z + delta.z
+    if (onDeck(p.x,p.z) && nextZ > -72 && nextZ < 64) {
+      const mid = bridgeX(nextZ)
+      delta.x = MathUtils.clamp(p.x + delta.x,mid-1.16,mid+1.16) - p.x
+    } else if (floorAt(p.x + delta.x, nextZ) < 0.24) {
+      if (floorAt(p.x + delta.x, p.z) < 0.24) delta.x = 0
+      if (floorAt(p.x + delta.x, nextZ) < 0.24) delta.z = 0
     }
     controller.computeColliderMovement(collider, delta)
     const step = controller.computedMovement()
@@ -150,7 +192,7 @@ export function Player() {
     model.current.rotation.y = follow.facing
     model.current.getWorldPosition(pivot)
     const { x, y, z } = pivot
-    const jumpHeight = motion.grounded ? 0 : Math.max(0, y - heightAt(x,z))
+    const jumpHeight = motion.grounded ? 0 : Math.max(0, y - floorAt(x,z))
     shadow.current.position.y = 0.033 - jumpHeight
     shadow.current.material.opacity = 0.53 / (1 + jumpHeight * 2)
     follow.y = MathUtils.damp(follow.y, y, motion.grounded ? 23 : 10, dt)
@@ -166,15 +208,23 @@ export function Player() {
     camera.position.copy(pivot).addScaledVector(ray, follow.range)
     camera.rotation.set(-pitch, -yaw, 0, 'YXZ')
     camera.updateMatrixWorld()
-    const meters = Math.hypot(x - goal.x, z - goal.z)
+    const state = useGame.getState()
+    const meters = separation(pivot, state.target)
     Object.assign(location, { x, y, z, yaw, meters: Math.round(meters) })
     if (!follow.ready) {
       follow.ready = true
       useGame.setState({ ready: true })
     }
-    if (meters < 3 && !useGame.getState().reached) {
-      useGame.setState({ reached: true })
-      useGame.getState().open('arrived')
+    if (input.transfer || input.reset) return
+    const area = areaAt(location).id
+    if (area !== state.area) useGame.setState({ area })
+    if (state.visited.length < places.length) {
+      const nearby = places.filter(p=>!state.visited.includes(p.id) && separation(p,location) < 3)
+      if (nearby.length) useGame.setState({ visited:[...state.visited,...nearby.map(p=>p.id)] })
+    }
+    if (meters < 3 && !state.reached) {
+      useGame.setState({ reached:true })
+      if (state.target.id === 'view') state.open('arrived')
     }
   })
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>

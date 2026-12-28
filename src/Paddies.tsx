@@ -1,0 +1,335 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Color, DoubleSide, Group, InstancedMesh, Mesh, Object3D, Vector3 as V } from 'three'
+import { Batch, palm } from './Flora'
+import { randomSequence, smooth } from './terrain'
+import { useGame } from './game'
+
+const ground = 2.2
+const point = (x: number, z: number, y = 0) => new V(x, y, z)
+const circle = (a: number, r: number, y = 0) => point(Math.cos(a) * r, Math.sin(a) * r, y)
+const turn = Math.PI * 2
+const huts = [{ x: 104, z: 138, side: 1 }, { x: 46, z: 156, side: -1 }]
+const stacks = [{ x: 109, z: 140.4 }, { x: 111.4, z: 139.6 }, { x: 41.7, z: 155.9 }]
+const palms = (() => {
+  const random = randomSequence(625)
+  const trees = []
+  for (const side of [-1, 1]) {
+    let x = 22 + random() * 5
+    while (x < 151) {
+      const h = 5.7 + random() * 2.6
+      const hut = huts.find(p => p.side === -side && Math.abs(p.x-x) < 2.5)
+      const u = hut ? hut.x + (x < hut.x ? -2.5 : 2.5) : x
+      trees.push({ x: u, z: 147 + side * (3.55 + random() * 0.3), h, yaw: random() * turn })
+      x += 9.3 + random() * 4.5
+    }
+  }
+  for (let i = 0; i < 13; i++) {
+    const x = 22 + random() * 128, z = i % 2 ? 117 : 177
+    trees.push({ x, z, h: 4.4 + random() * 3, yaw: random() * turn })
+  }
+  return trees
+})()
+
+export const paddyObstacles = [
+  ...palms.map(({ x,z,h }) => ({ x,z,h,r: h * 0.033 })),
+  ...huts.map(({x,z}) => ({ x,z,r: 1.85,h: 3.6 })),
+  ...stacks.map(({x,z}) => ({ x,z,r: 0.9,h: 2 })),
+]
+
+// Mỗi thửa có nhịp cấy riêng. Thửa ngập nông để lộ nước giữa những hàng mạ non.
+const palette = [0xe6b638, 0xafd03f, 0xf0cb47, 0x79af39, 0xd9ce42, 0x86b645]
+const plots = [
+  [116, 129, [20, 45, 68, 97, 124, 152], [1, 0, 4, 3, 2]],
+  [129, 143, [20, 36, 63, 80, 100, 126, 152], [2, 3, 1, 0, 4, 1]],
+  [151, 165, [20, 43, 69, 89, 106, 132, 152], [4, 2, 2, 5, 0, 3]],
+  [165, 178, [20, 56, 78, 112, 130, 152], [0, 1, 4, 3, 2]],
+] as const
+
+function quad(g: Batch, a: V, b: V, c: V, d: V, tint: Color, light = 1) {
+  g.face(a,b,c,tint,light)
+  g.face(a,c,d,tint,light)
+}
+
+function paddyBeds() {
+  const g = new Batch(), glints = new Batch()
+  const rnd = randomSequence(473)
+  const soil = new Color(0x947341), grass = new Color(0x9aaa43)
+  const water = new Color(0x66aca7), pearl = new Color(0xd4f9e6)
+  function ditch(x1: number, z1: number, x2: number, z2: number) {
+    quad(g, point(x1,z1,0.038),point(x1,z2,0.038),point(x2,z2,0.038),point(x2,z1,0.038),water)
+    for (let i = 0; i < (x2 - x1) * (z2 - z1) * 0.65; i++) {
+      const x = x1 + 0.48 + rnd() * (x2 - x1 - 0.96), z = z1 + 0.1 + rnd() * (z2 - z1 - 0.2)
+      const l = 0.14 + rnd() * 0.32
+      glints.face(point(x-l,z,0.052),point(x,z+0.065,0.052),point(x+l,z,0.052),pearl)
+    }
+  }
+  function bank(a: V, b: V) {
+    const side = b.clone().sub(a).normalize().cross(new V(0,1,0))
+    const edge = (p: V, offset: number, y: number) => p.clone().addScaledVector(side,offset).setY(y)
+    const top = 0.12 + rnd() * 0.025
+    quad(g, edge(a,-0.19,top),edge(a,0.19,top),edge(b,0.19,top),edge(b,-0.19,top),grass,0.8 + rnd() * 0.25)
+    for (const s of [-1,1]) {
+      quad(g, edge(a,s * 0.19,top),edge(a,s * 0.38,0),edge(b,s * 0.38,0),edge(b,s * 0.19,top),soil)
+    }
+  }
+  ditch(20,143,152,144)
+  ditch(20,150,152,151)
+  for (const z of [116,129,143,151,165,178]) bank(point(20,z),point(152,z))
+  const stems: { x: number; z: number; height: number; color: Color; yaw: number }[] = []
+  for (const [z1,z2,edges,types] of plots) {
+    for (const x of edges) bank(point(x,z1),point(x,z2))
+    for (let k = 0; k < types.length; k++) {
+      const x1 = edges[k], x2 = edges[k+1]
+      const type = types[k], sprout = type === 5
+      const color = new Color(palette[type])
+      if (sprout) ditch(x1,z1,x2,z2)
+      const count = Math.floor((x2 - x1 - 0.65) / (sprout ? 0.84 : 0.51))
+      const width = (x2 - x1 - 0.65) / count
+      for (let i = 0; i < count; i++) {
+        const x = x1 + 0.325 + width * i
+        const scale = 0.92 + Math.sin(x * 0.5) * 0.06 + rnd() * 0.09
+        // Hàng lúa thấp vẫn hiện khi bông lúa ở xa dần biến mất.
+        if (!sprout) {
+          const a = point(x,z1+0.3,0.036), b = point(x,z2-0.3,0.036)
+          const c = point(x+width/2,z2-0.3,0.18*scale), d = point(x+width/2,z1+0.3,0.18*scale)
+          quad(g,a,b,c,d,color,scale * 0.9)
+          quad(g,d,c,point(x+width,z2-0.3,0.036),point(x+width,z1+0.3,0.036),color,scale)
+        }
+        let row = 0
+        for (let z = z1 + 0.53; z < z2 - 0.4; z += sprout ? 0.71 : 0.46) {
+          const sx = x + width/2 + (rnd()-0.5)*0.12
+          if (huts.some(p => (Math.abs(p.x-sx) < 2.75 && Math.abs(p.z-z) < 2.3)
+            || (Math.abs(p.x-sx) < 0.92 && Math.abs(p.z-z) < 6))) continue
+          const height = (sprout ? 0.46 : 0.83) * scale * (0.84 + rnd()*0.29)
+          const yaw = rnd() * turn
+          stems.push({ x: sx, z: z + rnd()*0.08, height,
+            color: color.clone().multiplyScalar(0.83 + rnd() * 0.32), yaw })
+          if (sprout || (row++ + i) % 3 === 0) {
+            const root = point(sx,z)
+            const edge = circle(yaw, sprout ? 0.059 : 0.1)
+            const tip = point(sx,z,(sprout ? 0.77 : 0.62)*height)
+            g.face(root.clone().add(edge),root.clone().sub(edge),tip.addScaledVector(edge,1.7),color,scale)
+            if (!sprout) g.face(root.clone().add(edge),root.sub(edge),tip.addScaledVector(edge,-3.4),color,scale*0.95)
+          }
+        }
+      }
+    }
+  }
+  return { beds: g.geometry(), sparkles: glints.geometry(), stems }
+}
+
+function ricePlant() {
+  const g = new Batch(), rnd = randomSequence(4250)
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4
+    const edge = circle(a+1.57,0.052)
+    const root = circle(a,0.091)
+    const end = circle(a,0.33 + rnd()*0.11,0.51 + rnd()*0.42)
+    g.face(root.clone().add(edge),root.clone().sub(edge),end,new Color(0xb6fa8a),0.75 + rnd()*0.44)
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = i * turn/3
+    const edge = circle(a+1.57,0.038), base = circle(a,0.096,0.06)
+    const joint = circle(a,0.16,0.86 + rnd()*0.18)
+    const grain = circle(a,0.27,joint.y-0.045)
+    g.face(base.clone().add(edge),base.clone().sub(edge),joint,new Color(0xfcfdcc))
+    quad(g,joint,grain.clone().add(edge),circle(a,0.34,joint.y-0.18),grain.clone().sub(edge),new Color(0xffedb1),1.48)
+  }
+  return g.geometry()
+}
+
+function Rice({ stems }: { stems: ReturnType<typeof paddyBeds>['stems'] }) {
+  const mesh = useRef<InstancedMesh>(null!)
+  const geometry = useMemo(ricePlant, [])
+  const quality = useGame(s => s.quality)
+  const radius = quality === 'low' ? 10 : quality === 'medium' ? 14 : 18
+  const last = useRef(new V(Infinity,0,0))
+  const direction = useRef(new V())
+  const previous = useRef(new V())
+  const shape = useMemo(() => new Object3D(), [])
+  useLayoutEffect(() => { last.current.x = Infinity }, [radius])
+  useFrame(({camera}) => {
+    const p = camera.position, m = mesh.current
+    const forward = camera.getWorldDirection(direction.current)
+    if (last.current.distanceToSquared(p) < 1.4 && previous.current.dot(forward) > 0.99) return
+    last.current.copy(p)
+    previous.current.copy(forward)
+    let count = 0
+    if (p.x > 20-radius && p.x < 152+radius && p.z > 116-radius && p.z < 178+radius) {
+      for (const s of stems) {
+        const d2 = (s.x - p.x) ** 2 + (s.z - p.z) ** 2
+        if (d2 > radius * radius) continue
+        if ((s.x-p.x)*forward.x + (s.z-p.z)*forward.z + (ground-p.y)*forward.y < -3.1) continue
+        const fade = smooth(radius, radius*0.6, Math.sqrt(d2))
+        shape.position.set(s.x, 0, s.z)
+        shape.rotation.y = s.yaw
+        shape.scale.set(1, s.height * (0.1 + 0.9*fade), 1)
+        shape.updateMatrix()
+        m.setMatrixAt(count, shape.matrix)
+        m.setColorAt(count++, s.color)
+      }
+    }
+    m.count = count
+    for (const attr of [m.instanceMatrix, m.instanceColor]) {
+      if (!count || !attr) continue
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0,count*attr.itemSize)
+      attr.needsUpdate = true
+    }
+  })
+  return <instancedMesh ref={mesh} args={[geometry,undefined,4800]} frustumCulled={false} receiveShadow>
+    <meshLambertMaterial vertexColors side={DoubleSide} />
+  </instancedMesh>
+}
+
+function shelter(g: Batch, x: number, z: number, side: number) {
+  const wood = new Color(0x814221), reed = new Color(0xc68a3a), raffia = new Color(0xf4c369)
+  const rnd = randomSequence(x)
+  const p = (u:number,y:number,v:number) => point(x+u,z+side*v,y)
+  for (const i of [-1,1]) {
+    for (const j of [-1,1]) {
+      const u = 1.62*i, v = 1.25*j
+      g.stem(p(u,0,v),p(u,2.5,v),0.105,0.078,wood)
+      g.stem(p(u,1.73,v),p(u*0.69,2.25,v),0.051,0.051,wood)
+      for (const y of [0.57,1.16,2.18]) g.stem(p(u,y,v),p(u,y+0.1,v),0.116,0.116,raffia)
+    }
+    g.stem(p(-1.95,0.53,i*1.25),p(1.95,0.53,i*1.25),0.09,0.09,wood)
+    g.stem(p(1.62*i,1.2,-1.4),p(1.62*i,1.2,1.4),0.056,0.056,wood)
+    g.stem(p(1.62*i,2.14,0),p(1.62*i,3.68,0),0.08,0.08,wood)
+    for (let n = 0; n < 23; n++) {
+      const v = -1.4 + n*0.125
+      g.stem(p(i*1.62,0.57,v),p(i*1.62,1.22,v),0.037,0.037,reed,4)
+    }
+    for (let j = 0; j < 56; j++) {
+      const u = -2.35 + j*0.084
+      const end = (1.98 + rnd()*0.13) * i
+      const shade = 0.82 + rnd()*0.41
+      quad(g,p(u,3.71,0),p(u+0.086,3.71,0),p(u+0.086,2.02,end),p(u,2.02,end),reed,shade)
+      g.face(p(u,2.02,end),p(u+0.085,2.02,end),p(u+0.035,1.8+rnd()*0.15,end+i*0.05),reed,shade)
+    }
+    g.stem(p(-2.35,2.07,1.9*i),p(2.35,2.07,1.9*i),0.11,0.11,wood)
+    g.face(p(i*1.68,2.12,-1.88),p(i*1.68,3.6,0),p(i*1.68,2.12,1.88),reed)
+  }
+  g.stem(p(-2.47,3.7,0),p(2.47,3.7,0),0.12,0.12,wood)
+  for (let i = 0; i < 19; i++) {
+    const v = -1.52 + i*0.16
+    quad(g,p(-1.92,0.61,v),p(-1.92,0.61,v+0.155),p(1.92,0.61,v+0.155),p(1.92,0.61,v),reed,0.66+rnd()*0.32)
+  }
+  for (let i = 0; i < 7; i++) {
+    const y = 0.67 + i*0.22
+    g.stem(p(-1.68,y,-1.24),p(1.68,y,-1.24),0.109,0.109,reed,5)
+  }
+}
+
+function details() {
+  const g = new Batch(), rnd = randomSequence(651)
+  const grass = [new Color(0x799633),new Color(0xa4ba2d),new Color(0x396b2f)]
+  const earth = new Color(0x876338)
+  for (const {x,z} of palms) {
+    g.clump(point(x,z),point(0.72,0.57,0.23),earth,rnd)
+    for (let j = 0; j < 12; j++) {
+      const a = j * 2.4, root = point(x,z).add(circle(a,0.22,0.1))
+      const edge = circle(a+1.57,0.095)
+      const tip = root.clone().add(circle(a,0.26,0.17 + rnd()*0.33))
+      g.face(root.clone().add(edge),root.sub(edge),tip,grass[j%3])
+    }
+  }
+  for (const sign of [-1,1]) {
+    for (let i = 0; i < 350; i++) {
+      const x = 20 + rnd()*132
+      const z = 147 + sign * (3.83 + rnd()*0.28)
+      if (huts.some(h => h.side === -sign && Math.abs(h.x - x) < 0.75)) continue
+      for (let j = 0; j < 6; j++) {
+        const a = j * 2.4
+        const edge = circle(a + 1.57,0.048)
+        const p = point(x,z,0.1).add(circle(a,0.12))
+        const tip = p.clone().add(circle(a,0.15,0.14 + rnd()*0.29))
+        g.face(p.clone().add(edge),p.sub(edge),tip,grass[j%3])
+      }
+    }
+  }
+  for (const {x,z,side} of huts) {
+    shelter(g,x,z,side)
+    for (let i = 0; i < 22; i++) {
+      const v = z + side * (1.48 + 0.203*i)
+      const y = 0.49 - i*0.016
+      quad(g,point(x-0.61,v,y),point(x+0.61,v,y),point(x+0.61,v+side*0.19,y),point(x-0.61,v+side*0.19,y),earth,0.84+rnd()*0.31)
+    }
+    for (const sign of [-1,1]) {
+      g.stem(point(x+sign*0.46,z+side*1.44,0.45),point(x+sign*0.46,z+side*5.91,0.11),0.071,0.071,earth)
+    }
+  }
+  const straw = new Color(0xf2af41)
+  for (const { x,z } of stacks) {
+    for (let i = 0; i < 12; i++) {
+      const r = 1.05 - 0.94 * (i/12)**2
+      g.stem(point(x,z,i*0.18),point(x,z,i*0.18+0.22),r,r-0.14,straw.clone().multiplyScalar(0.72+rnd()*0.38),11)
+    }
+    g.stem(point(x,z,1.91),point(x,z,2.37),0.055,0.055,new Color(0x83512a))
+  }
+  const white = new Color(0xfffdf2), grey = new Color(0x49493c)
+  for (let i = 0; i < 6; i++) {
+    const x = 91 + rnd()*12, z = 152.3 + rnd()*10, sign = i%2 ? 1 : -1
+    const a = point(x,z,0.39), head = point(x,z+0.22*sign,0.74)
+    g.clump(a,point(0.11,0.23,0.116),white,rnd)
+    g.clump(head,point(0.066,0.086,0.074),white,rnd)
+    const neck = point(x,z+0.08*sign,0.6)
+    g.stem(a,neck,0.07,0.04,white,4)
+    g.stem(neck,head,0.04,0.05,white,4)
+    g.stem(head,point(x,z+0.52*sign,0.69),0.039,0.003,new Color(0xe39317),4)
+    for (const j of [-1,1]) g.stem(a,point(x+0.054*j,z),0.012,0.008,grey,3)
+  }
+  return g.geometry()
+}
+
+function PalmRows() {
+  const mesh = useRef<InstancedMesh>(null!)
+  const geometry = useMemo(() => {
+    const g = new Batch()
+    palm(g,new V(),6.6,randomSequence(170),false)
+    return g.geometry()
+  }, [])
+  useLayoutEffect(() => {
+    const model = new Object3D()
+    palms.forEach(({x,z,h,yaw}, i) => {
+      model.position.set(x,0,z)
+      model.scale.setScalar(h/6.6)
+      model.rotation.y = yaw
+      model.updateMatrix()
+      mesh.current.setMatrixAt(i,model.matrix)
+    })
+    mesh.current.instanceMatrix.needsUpdate = true
+    mesh.current.computeBoundingSphere()
+  }, [])
+  return <instancedMesh ref={mesh} args={[geometry,undefined,palms.length]} castShadow receiveShadow>
+    <meshLambertMaterial vertexColors side={DoubleSide} />
+  </instancedMesh>
+}
+
+export function Paddies() {
+  const root = useRef<Group>(null!)
+  const glints = useRef<Mesh>(null!)
+  const { beds, sparkles, stems } = useMemo(paddyBeds, [])
+  const buildings = useMemo(details, [])
+  useFrame(({ camera, clock }) => {
+    const {x,z} = camera.position
+    const d = Math.hypot(Math.max(0,Math.abs(x-86)-66),Math.max(0,Math.abs(z-147)-31))
+    root.current.visible = d < 205
+    glints.current.visible = d < 70
+    if (d < 70) glints.current.position.x = Math.sin(clock.elapsedTime * 1.2) * 0.13
+  })
+  return <group ref={root} position-y={ground}>
+    <mesh geometry={beds} receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </mesh>
+    <mesh geometry={buildings} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </mesh>
+    <mesh ref={glints} geometry={sparkles}>
+      <meshBasicMaterial vertexColors side={DoubleSide} transparent opacity={0.6} />
+    </mesh>
+    <PalmRows />
+    <Rice stems={stems} />
+  </group>
+}

@@ -63,8 +63,51 @@ try {
   const end = await position()
   assert.ok(await page.evaluate(() => game.useGame.getState().reached), 'Chưa ghi nhận đến đích')
   assert.ok(end.meters <= 3 && end.y > start.y + 5, 'Điểm đến sai vị trí hoặc độ cao')
+  console.log('Đã chạy lên dốc và đến điểm ngắm cảnh.')
+  await keys.press('Escape')
+  await page.waitForFunction(() => game.useGame.getState().panel === null)
+  const placeNames = await page.evaluate(async () => {
+    const path = performance.getEntriesByType('resource').find(r => r.name.includes('/src/trails.ts'))
+    const { places } = await import(path.name)
+    return places.map(({ name, id, kind }) => ({ name, id, kind }))
+  })
+  assert.equal(placeNames.length, 14)
+  const button = name => page.getByRole('button', { name, exact:true })
+  await button('Mở bản đồ').click()
+  await button('Chọn Ngọa Long Sơn').click()
+  const before = await position()
+  await button('Đặt đích').click()
+  await page.waitForFunction(() => game.useGame.getState().target.id === 'dai')
+  const after = await position()
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)<0.6, 'Đặt đích không được dịch chuyển người chơi')
+  for (const { name, id, kind } of placeNames) {
+    if (id === 'view') continue
+    await keys.press('m')
+    await button(kind === 'peak' ? 'Bảy núi' : 'Cảnh quan').click()
+    await button('Chọn '+name).click()
+    await button('Đến gần').click()
+    await page.waitForFunction(id => {
+      const { target } = game.useGame.getState()
+      const p = game.location
+      return !game.input.transfer && target.id === id && Math.hypot(p.x-target.approach.x, p.z-target.approach.z)<0.45
+    }, id)
+    await page.waitForTimeout(350)
+    // Quay về dấu chỉ đường tại những điểm đặt chân nhìn ra cảnh quan.
+    await page.evaluate(() => {
+      const p = game.location, target = game.useGame.getState().target
+      game.view.yaw = Math.atan2(target.x-p.x, p.z-target.z)
+    })
+    await keys.down('Shift')
+    await keys.down('w')
+    await page.waitForFunction(() => game.useGame.getState().reached, null, { timeout:14000 })
+    await keys.up('w')
+    await keys.up('Shift')
+    assert.ok(await page.evaluate(key => game.useGame.getState().visited.includes(key),id))
+    console.log('Đã tới ' + name)
+  }
+  assert.equal(await page.evaluate(() => game.useGame.getState().visited.length), 14)
 } finally {
   await Promise.all([browser?.close(), server.close()])
   assert.deepEqual(errors, [], 'Có lỗi JavaScript trong trình duyệt')
 }
-console.log('Đã chạy lên dốc và đến điểm ngắm cảnh. Kiểm thử trình duyệt thành công.')
+console.log('Đã ghé đủ 14 mốc. Kiểm thử trình duyệt thành công.')

@@ -8,7 +8,7 @@ import { Player, Obstacles } from './Player'
 import { Flora } from './Flora'
 import { Scenery } from './Scenery'
 import { location, useGame } from './game'
-import { goal, heightAt, spawnY } from './terrain'
+import { floorAt, spawnY } from './terrain'
 
 function Sun() {
   const light = useRef<DirectionalLight>(null!)
@@ -39,12 +39,14 @@ function Sun() {
   </>
 }
 
-const destination = new Vector3(goal.x, heightAt(goal.x, goal.z) + 2.6, goal.z)
+const destination = new Vector3()
 const projected = new Vector3()
 function Waypoint() {
   useFrame(({ camera, size }) => {
     const pin = document.getElementById('destination')
     if (!pin) return
+    const target = useGame.getState().target
+    destination.set(target.x,floorAt(target.x,target.z)+2.6,target.z)
     projected.copy(destination).project(camera)
     const visible = Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
     pin.style.display = visible ? 'flex' : 'none'

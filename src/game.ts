@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { goal, spawnY, start } from './terrain'
+import { placeById, type Place } from './trails'
 
 export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | null
 export type Quality = 'low' | 'medium' | 'high'
@@ -16,7 +17,7 @@ function readQuality(): Quality {
 export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
 export const view = { ...defaults }
 export const input = {
-  keys: new Set<string>(), stickX: 0, stickY: 0, running: false, jump: false, reset: false,
+  transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, running: false, jump: false, reset: false,
 }
 export function clearInput() {
   input.keys.clear()
@@ -33,6 +34,10 @@ type Game = {
   ready: boolean
   quality: Quality
   reached: boolean
+  area: string
+  target: Place
+  visited: string[]
+  navigate: (target: Place, travel?: boolean) => void
   showKeys: boolean
   open: (panel: Panel) => void
   setQuality: (quality: Quality) => void
@@ -41,6 +46,13 @@ type Game = {
 
 export const useGame = create<Game>((set) => ({
   panel: null, ready: false, quality: readQuality(), reached: false, showKeys: true,
+  target: placeById.view, area: 'cam', visited: [],
+  navigate(target, travel=false) {
+    clearInput()
+    input.reset = false
+    input.transfer = travel ? target : null
+    set({ target, panel:null, reached:false })
+  },
   open(panel) {
     clearInput()
     set({ panel })
@@ -52,7 +64,8 @@ export const useGame = create<Game>((set) => ({
   restart() {
     clearInput()
     input.reset = true
-    set({ panel: null, reached: false })
+    input.transfer = null
+    set({ panel: null, reached: false, target:placeById.view })
   },
 }))
 

@@ -2,23 +2,33 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { TrimeshCollider } from '@react-three/rapier'
 import { Color, InstancedMesh, Object3D, Vector3 } from 'three'
-import { Pagoda, Waypost } from './Structures'
-import { heightAt, lake, pathWidth, pathX, post, randomSequence, tower } from './terrain'
+import { Waypost } from './Structures'
+import { KhmerTemple, Maitreya, VanLinh } from './Temples'
+import { Paddies } from './Paddies'
+import { Quarry } from './Quarry'
+import { Summits } from './Summits'
+import { Wetland } from './Wetland'
+import { clearingAt, trailDistance } from './trails'
+import { heightAt, khmer, lake, pathWidth, pathX, post, randomSequence, statue, tower } from './terrain'
 
 // Một lưới va chạm tĩnh cho tất cả thân cây phụ ở ngoài đường mòn.
 function makeForest() {
   const random = randomSequence(6601)
   const trees = []
   const vertices: number[] = [], indices: number[] = []
-  for (let i = 0; i < 3400; i++) {
-    const x = -122 + random() * 244, z = -148 + random() * 245
+  for (let i = 0; i < 14100; i++) {
+    const inner = i < 3400
+    const x = inner ? -122 + random() * 244 : -317 + random()*634
+    const z = inner ? -148 + random() * 245 : -337 + random()*625
+    if (!inner && Math.abs(x)<118 && z>-145 && z<89) continue
     const h = heightAt(x,z)
-    if (Math.abs(x - pathX(z)) < 8 || h < 0.6 || (Math.abs(x) < 28 && z > 0 && z < 60)
+    if ((inner && Math.abs(x - pathX(z)) < 8) || h < 0.6 || (Math.abs(x) < 28 && z > 0 && z < 60)
       || Math.hypot(x - tower.x - 3, z - tower.z) < 11) continue
     const scale = 0.82 + random() * 1.55
     const yaw = random() * 6
-    trees.push({ x, z, h, scale, yaw, depth: 0.84 + random() * 0.48,
-      tilt: (random() - 0.5) * 0.55, tone: Math.floor(random() * 7) })
+    const depth = 0.84 + random() * 0.48, tilt = (random() - 0.5) * 0.55, tone = Math.floor(random() * 7)
+    if (clearingAt(x,z) || trailDistance(x,z)<4.7) continue
+    trees.push({ x, z, h, scale, yaw, depth, tilt, tone })
     const start = vertices.length / 3
     for (let j = 0; j < 4; j++) {
       const angle = yaw + j * Math.PI * 0.5
@@ -37,15 +47,25 @@ export function ForestObstacles() {
   return <TrimeshCollider args={[forest.vertices, forest.indices]} />
 }
 
-function Forest() {
+const stands = new Map<number,typeof forest.trees>()
+for (const tree of forest.trees) {
+  const key = Math.floor(tree.x/72)*100 + Math.floor(tree.z/72)
+  const stand = stands.get(key) ?? []
+  stand.push(tree)
+  stands.set(key,stand)
+}
+
+function Grove({ batch }: { batch:typeof forest.trees }) {
   const canopy = useRef<InstancedMesh>(null!)
   const stems = useRef<InstancedMesh>(null!)
   useLayoutEffect(() => {
     const trees = canopy.current, wood = stems.current
     const matrix = new Object3D()
     const colors = ['#599444', '#35744b', '#437936', '#306451', '#7b9b31', '#568939', '#97a938']
+    const west = ['#23644c','#49733b','#277356','#3e6452','#598342','#318563','#7c9a3a']
+    const east = ['#5e833b','#618338','#477540','#97ab3c','#6d913b','#3f7f44','#a8ae35']
     let n = 0
-    for (const { x, z, h, scale, yaw, depth, tilt, tone } of forest.trees) {
+    for (const { x, z, h, scale, yaw, depth, tilt, tone } of batch) {
       matrix.position.set(x, h + scale * 0.43, z)
       matrix.scale.set(0.15 * scale, 2.6 * scale, 0.15 * scale)
       matrix.rotation.set(0, yaw, 0)
@@ -56,7 +76,7 @@ function Forest() {
       matrix.rotation.z = tilt
       matrix.updateMatrix()
       trees.setMatrixAt(n, matrix.matrix)
-      trees.setColorAt(n++, new Color(colors[tone]))
+      trees.setColorAt(n++, new Color((x < -125 ? west : x > 130 ? east : colors)[tone]))
     }
     for (const mesh of [trees, wood]) {
       mesh.count = n
@@ -64,13 +84,17 @@ function Forest() {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       mesh.computeBoundingSphere()
     }
-  }, [])
+  }, [batch])
+  useFrame(({camera})=>{
+    const sphere = canopy.current.boundingSphere
+    if (sphere) canopy.current.visible = stems.current.visible = camera.position.distanceToSquared(sphere.center)<(sphere.radius+208)**2
+  })
   return <>
-    <instancedMesh args={[undefined, undefined, forest.trees.length]} ref={canopy}>
+    <instancedMesh args={[undefined, undefined, batch.length]} ref={canopy}>
       <icosahedronGeometry args={[1, 0]} />
       <meshLambertMaterial flatShading />
     </instancedMesh>
-    <instancedMesh args={[undefined, undefined, forest.trees.length]} ref={stems}>
+    <instancedMesh args={[undefined, undefined, batch.length]} ref={stems}>
       <cylinderGeometry args={[0.76, 1, 1, 4, 1, true]} />
       <meshLambertMaterial color="#57432a" />
     </instancedMesh>
@@ -147,7 +171,11 @@ function Fence() {
 
 export function Scenery() {
   return <>
-    <Forest />
+    {Array.from(stands,([key,batch]) => <Grove key={key} batch={batch} />)}
+    <Paddies />
+    <Wetland />
+    <Quarry />
+    <Summits />
     <Lake />
     <Fence />
     <group position={[13.9, 15.64, -30]}>
@@ -164,7 +192,13 @@ export function Scenery() {
       <Waypost />
     </group>
     <group position={[tower.x, tower.y, tower.z]}>
-      <Pagoda />
+      <VanLinh />
+    </group>
+    <group position={[statue.x,statue.y,statue.z]} rotation-y={0.22}>
+      <Maitreya />
+    </group>
+    <group position={[khmer.x,khmer.y,khmer.z]}>
+      <KhmerTemple />
     </group>
   </>
 }

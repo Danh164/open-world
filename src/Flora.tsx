@@ -4,7 +4,8 @@ import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, IcosahedronGeometry,
   InstancedMesh, Matrix4, Vector3 as V,
 } from 'three'
-import { goal, heightAt, pathX, pathWidth, post, randomSequence, tower } from './terrain'
+import { goal, heightAt, inField, onDeck, pathX, pathWidth, peaks, post, randomSequence, tower } from './terrain'
+import { clearingAt, deck, trailDistance, trails } from './trails'
 import type { Quality } from './game'
 
 const turn = Math.PI * 2
@@ -23,7 +24,7 @@ function place(x: number, z: number, size: number, kind: Plant['kind']) {
   if (heightAt(x, z) > 0.6) layout.push({ x, z, size, kind })
 }
 function clearing(x: number, z: number) {
-  return Math.hypot(x, z + 54) < 7 || Math.hypot(x - tower.x - 3, z - tower.z) < 10
+  return clearingAt(x,z) || Math.hypot(x, z + 54) < 7 || Math.hypot(x - tower.x - 3, z - tower.z) < 10
     || Math.hypot(x - post.x, z - post.z) < 1.5 || Math.hypot(x - goal.x, z - goal.z) < 3
 }
 
@@ -44,6 +45,7 @@ function populate() {
     const z = -143 + rnd() * 237
     const x = i % 3 ? pathX(z) + (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 18) : rnd() * 226 - 113
     if (clearing(x, z) || Math.abs(x - pathX(z)) < pathWidth(z) + 1.6) continue
+    if (trailDistance(x,z) < 3.8) continue
     if (x > -25 && x < 12 && z > 8 && z < 45) continue
     if (layout.some(p => Math.hypot(p.x - x, p.z - z) < 5.6)) continue
     const kind = rnd() < 0.3 ? 'rock' : rnd() < 0.28 ? 'palm' : 'tree'
@@ -56,7 +58,7 @@ export const trunks = layout.map(({ x, z, size, kind }) => ({
 }))
 
 // Mỗi cụm cây dùng một lưới. Pháp tuyến riêng trên từng mặt giữ nét gấp khúc.
-class Batch {
+export class Batch {
   positions: number[] = []
   colors: number[] = []
 
@@ -105,7 +107,7 @@ class Batch {
   }
 }
 
-function palm(g: Batch, origin: V, h: number, rnd: () => number, detailed: boolean) {
+export function palm(g: Batch, origin: V, h: number, rnd: () => number, detailed: boolean) {
   const lean = radial(rnd() * turn, h * 0.075)
   let tip = origin.clone().add(new V(0, -0.38, 0))
   const n = detailed ? 22 : 8
@@ -188,7 +190,7 @@ function groves() {
     for (let i = 0; i < 7; i++) {
       const a = rnd() * turn, d = 0.8 + rnd() * 1.45
       const q = base(x + Math.sin(a) * d, z + Math.cos(a) * d)
-      if (clearing(q.x, q.z) || Math.abs(q.x - pathX(q.z)) < pathWidth(q.z) + 0.26 || q.y < 0.3) continue
+      if (clearing(q.x, q.z) || trailDistance(q.x,q.z)<2.65 || Math.abs(q.x - pathX(q.z)) < pathWidth(q.z) + 0.26 || q.y < 0.3) continue
       const rock = kind === 'rock' || rnd() < 0.28
       const scale = rock ? 0.2 + rnd() * 0.54 : 0.5 + rnd() * 0.88
       g.clump(q, new V(1.14, 0.84, 1).multiplyScalar(scale), new Color(pick(rock ? rockColors : crownColors, rnd)), rnd)
@@ -198,7 +200,13 @@ function groves() {
 }
 
 type Cover = 'grass' | 'rosette' | 'flowers' | 'gravel'
-type Instance = { matrix: Matrix4; color: Color }
+const cellSize = 16
+const cell = (v: number) => Math.floor(v / cellSize)
+const cellKey = (x: number, z: number) => 128 * x + z
+const stride = 7 // x, y, z, cos(góc)×cỡ, sin(góc)×cỡ, cỡ, màu RGB
+type Cells = Map<number, Float32Array>
+const limits: Record<Cover, number> = { grass: 3200, flowers: 650, gravel: 900, rosette: 350 }
+const summits = peaks.slice(1)
 
 function coverShape(type: Cover) {
   const g = new Batch()
@@ -245,19 +253,28 @@ function coverShape(type: Cover) {
 }
 
 function scatter() {
-  const spots: Record<Cover, Instance[]> = { grass: [], rosette: [], flowers: [], gravel: [] }
+  const spots: Record<Cover, Map<number, number[]>> = {
+    grass: new Map(), rosette: new Map(), flowers: new Map(), gravel: new Map(),
+  }
+  function store(type: Cover, x: number, y: number, z: number, size: number, yaw: number, rgb: number) {
+    const key = cellKey(cell(x),cell(z))
+    let items = spots[type].get(key)
+    if (!items) spots[type].set(key,items = [])
+    items.push(x, y, z, size * Math.cos(yaw), size * Math.sin(yaw), size, rgb)
+  }
   const rnd = randomSequence(2344)
   function add(type: Cover, x: number, z: number, size: number, colors: number[]) {
-    const p = base(x, z)
-    if (p.y < 0.48 || clearing(x, z)) return
-    const matrix = new Matrix4().makeRotationY(rnd() * turn)
-    matrix.scale(new V(size, size, size)).setPosition(p)
-    spots[type].push({ matrix, color: new Color(pick(colors, rnd)) })
+    const y = heightAt(x,z) - 0.055
+    if (y < 0.48 || clearing(x, z)) return
+    if (type !== 'gravel' && (z < -55 || Math.abs(x) > 15) && trailDistance(x,z) < 2.3) return
+    store(type,x,y,z,size,rnd() * turn,pick(colors,rnd))
   }
   const grass = [0x9aae39, 0x70972d, 0xc2be4c, 0x80a538, 0x659640, 0xa4b947]
   const blooms = [0xfffaf0, 0xfffadd, 0xffc32e, 0xff8d1c, 0xff6324]
+  const pebbles = [0xf0d496, 0xa48961, 0xd5b27c, 0xe6be85]
+  const leaves = [0x538739, 0x80a429, 0x76a636, 0x308846]
   function patch(x: number, z: number, s: number) {
-    add('rosette', x, z, s, [0x538739, 0x80a429, 0x76a636, 0x308846])
+    add('rosette', x, z, s, leaves)
     const color = pick(blooms, rnd)
     for (let k = 0; k < 4; k++) {
       add('flowers', x + rnd() - 0.5, z + rnd() - 0.5, 0.62 + rnd() * 0.66, [color])
@@ -274,21 +291,71 @@ function scatter() {
   for (let i = 0; i < 1600; i++) {
     const z = -63 + rnd() * 166
     const x = pathX(z) + (rnd() < 0.5 ? -1 : 1) * pathWidth(z) * (0.18 + rnd() ** 0.46)
-    add('gravel', x, z, 0.54 + rnd() * 0.84, [0xf0d496, 0xa48961, 0xd5b27c, 0xe6be85])
+    add('gravel', x, z, 0.54 + rnd() * 0.84, pebbles)
   }
   for (const [x, z] of [[-3.3, 37.1], [-3.6, 34.7], [-1.9, 33], [-1.7, 30], [3.8, 37.2], [5.2, 34.2], [6, 31.6]]) {
     patch(x, z, 1.2)
   }
-  return spots
+  // Gieo theo từng mép đường. Khoảng cách tới đường gần nhất giữ cho cả ngã rẽ thông thoáng.
+  const accents = [0xffc23b, 0xff7137, 0xff89af, 0xfff5ba, 0xb899ff, 0xff5035]
+  function sprinkle(type: Cover, x: number, z: number, size: number, tone: number) {
+    if (inField(x,z) || onDeck(x,z)) return
+    store(type,x,0,z,size,rnd()*turn,tone)
+  }
+  for (const line of trails.slice(1)) {
+    if (line === deck) continue
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i-1], b = line[i]
+      const length = Math.hypot(b.x-a.x,b.z-a.z)
+      const dx = (b.x-a.x)/length, dz = (b.z-a.z)/length
+      const region = summits.findIndex(p => (a.x-p.x)**2 + (a.z-p.z)**2 < 68**2)
+      for (let t = 0; t < length; t += 0.38) {
+        const cx = a.x+t*dx, cz = a.z+t*dz
+        for (const sign of [-1,1]) {
+          const edge = (0.24 + Math.sqrt(rnd())*1.98)*sign
+          sprinkle('gravel',cx+edge*dz,cz-edge*dx,0.61+rnd()*0.95,pick(pebbles,rnd))
+          for (let j = 0; j < 4; j++) {
+            const s = (2.23 + rnd()**2 * (j < 2 ? 1.67 : 10))*sign
+            const d = rnd() - 0.5
+            const x = cx+s*dz+d*dx, z = cz-s*dx+d*dz
+            sprinkle('grass',x,z,0.78+rnd()*1.07,pick(grass,rnd))
+            if (rnd() > 0.056) continue
+            sprinkle('rosette',x,z,0.53+rnd()*0.69,pick(leaves,rnd))
+            const hue = region >= 0 && rnd() < 0.68 ? accents[region] : pick(blooms,rnd)
+            for (let k = 0; k < 3; k++) {
+              sprinkle('flowers',x+rnd()-0.5,z+rnd()-0.5,0.85+rnd()*0.72,hue)
+            }
+          }
+        }
+      }
+    }
+  }
+  // Chỉ lưu bảy số mỗi cụm. Ma trận và màu tuyến tính được phục hồi khi vào tầm nhìn.
+  function packed(type: Cover) {
+    const cells: Cells = new Map()
+    for (const [key,values] of spots[type]) cells.set(key, new Float32Array(values))
+    return cells
+  }
+  return { grass: packed('grass'), rosette: packed('rosette'), flowers: packed('flowers'), gravel: packed('gravel') }
+}
+
+// Độ cao bằng 0 là cụm chưa xét. Chỉ lấy mẫu địa hình một lần khi đến gần, lưu -1 nếu bị loại.
+function vergeHeight(type: Cover, x: number, z: number) {
+  if (clearing(x,z) && !summits.some(p => (p.x-x)**2 + (p.z-z)**2 < 121)) return -1
+  if (type !== 'gravel' && trailDistance(x,z) < 2.2) return -1
+  const y = heightAt(x,z)
+  return y > 0.55 ? y - (type === 'gravel' ? 0.035 : 0.06) : -1
 }
 
 // Khi camera di chuyển, chỉ cập nhật bốn bộ đệm cho cây cỏ và sỏi ở gần.
-function GroundCover({ type, spots, quality }: { type: Cover; spots: Instance[]; quality: Quality }) {
+function GroundCover({ type, spots, quality }: { type: Cover; spots: Cells; quality: Quality }) {
   const mesh = useRef<InstancedMesh>(null!)
   const last = useRef(new V(Infinity, 0, 0))
   const direction = useRef(new V())
   const previous = useRef(new V())
   const geometry = useMemo(() => coverShape(type), [type])
+  const matrix = useMemo(() => new Matrix4(), [])
+  const tint = useMemo(() => new Color(), [])
   useFrame(({ camera }) => {
     const p = camera.position
     const forward = camera.getWorldDirection(direction.current)
@@ -299,15 +366,25 @@ function GroundCover({ type, spots, quality }: { type: Cover; spots: Instance[];
     const distance = (type === 'rosette' ? 38 : 25) * (quality === 'low' ? 0.62 : quality === 'medium' ? 0.8 : 1)
     const step = quality === 'low' && type !== 'rosette' ? 2 : 1
     let count = 0
-    for (let i = 0; i < spots.length; i += step) {
-      const spot = spots[i]
-      const pos = spot.matrix.elements
-      const dx = pos[12] - p.x, dz = pos[14] - p.z
-      if (dx * dx + dz * dz > distance ** 2) continue
-      // Chừa khoảng đệm ở rìa màn hình cho lúc xoay camera giữa hai lần cập nhật.
-      if (dx * forward.x + dz * forward.z + (pos[13] - p.y) * forward.y < -3 - distance * 0.1) continue
-      m.setMatrixAt(count, spot.matrix)
-      m.setColorAt(count++, spot.color)
+    for (let u = cell(p.x-distance); u <= cell(p.x+distance); u++) {
+      for (let v = cell(p.z-distance); v <= cell(p.z+distance); v++) {
+        const bin = spots.get(cellKey(u,v))
+        if (!bin) continue
+        for (let i = 0; i < bin.length && count < limits[type]; i += step*stride) {
+          const x = bin[i], z = bin[i+2]
+          const dx = x - p.x, dz = z - p.z
+          if (dx * dx + dz * dz > distance ** 2) continue
+          if (bin[i+1] === 0) bin[i+1] = vergeHeight(type,x,z)
+          const y = bin[i+1]
+          if (y < 0) continue
+          // Chừa khoảng đệm ở rìa màn hình cho lúc xoay camera giữa hai lần cập nhật.
+          if (dx * forward.x + dz * forward.z + (y - p.y) * forward.y < -3 - distance * 0.1) continue
+          const c = bin[i+3], s = bin[i+4]
+          matrix.set(c,0,s,x, 0,bin[i+5],0,y, -s,0,c,z, 0,0,0,1)
+          m.setMatrixAt(count, matrix)
+          m.setColorAt(count++, tint.setHex(bin[i+6]))
+        }
+      }
     }
     m.count = count
     for (const attr of [m.instanceMatrix, m.instanceColor]) {
@@ -318,7 +395,7 @@ function GroundCover({ type, spots, quality }: { type: Cover; spots: Instance[];
     }
   })
   return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, spots.length]} frustumCulled={false} receiveShadow>
+    <instancedMesh ref={mesh} args={[geometry, undefined, limits[type]]} frustumCulled={false} receiveShadow>
       <meshLambertMaterial vertexColors side={DoubleSide} />
     </instancedMesh>
   )
