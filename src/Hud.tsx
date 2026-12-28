@@ -1,8 +1,9 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
-  Settings2, X,
+  Settings2, Volume2, VolumeX, X,
 } from 'lucide-react'
+import { connectAudio } from './audio'
 import { Atlas, MiniMap } from './Map'
 import { placeById } from './trails'
 import { handleKeys, input, location, turn, useGame, view } from './game'
@@ -78,6 +79,7 @@ function Look() {
 }
 
 function TouchControls() {
+  const { running, toggleRun } = useGame()
   const thumb = useRef<HTMLSpanElement>(null!)
   const active = useRef<number | null>(null)
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -107,10 +109,7 @@ function TouchControls() {
       }}>
       <span ref={thumb} />
     </div>
-    <button className="run" onPointerDown={e => {
-      e.currentTarget.setPointerCapture(e.pointerId)
-      input.running = true
-    }} onLostPointerCapture={() => { input.running = false }}><Footprints />Chạy</button>
+    <button className="run" aria-pressed={running} onClick={toggleRun}><Footprints />Chạy</button>
     <button className="jump" onPointerDown={() => { input.jump = true }}><ArrowUp />Nhảy</button>
   </div>
 }
@@ -120,9 +119,10 @@ function Keys({ children, name }: { children: ReactNode; name: string }) {
 }
 
 function Hints() {
+  const running = useGame(s => s.running)
   return <div className="hints">
     <Keys name="Di chuyển">{['W','A','S','D'].map(letter => <kbd key={letter}>{letter}</kbd>)}</Keys>
-    <Keys name="Chạy"><kbd>Shift</kbd></Keys>
+    <Keys name={running ? 'Tắt chạy' : 'Bật chạy'}><kbd className={running ? 'enabled' : ''}>Shift</kbd></Keys>
     <Keys name="Nhảy"><kbd>Space</kbd></Keys>
     <Keys name="Xoay góc nhìn"><Mouse size={20} strokeWidth={1.85} /></Keys>
   </div>
@@ -131,7 +131,8 @@ function Hints() {
 export function Hud() {
   const { ready, reached, panel, open, showKeys, target, area } = useGame()
   useEffect(handleKeys, [])
-  if (!ready) return <main className="loader"><Emblem /><h1>Thất Sơn Huyền Bí</h1><p>Đang mở đường lên núi…</p></main>
+  useEffect(connectAudio, [])
+  if (!ready) return null
   if (panel) return <Menu />
   return <main className="hud">
     <Look />
@@ -166,7 +167,7 @@ const titles = {
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh',
 }
 function Menu() {
-  const { panel, open, restart, quality, setQuality, showKeys } = useGame()
+  const { panel, open, restart, quality, setQuality, showKeys, volume, muted, setVolume } = useGame()
   const dialog = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = dialog.current
@@ -195,13 +196,14 @@ function Menu() {
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <dl className="controls">
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
-          <dt>Chạy · Nhảy</dt><dd>Giữ Shift · Nhấn Space</dd>
+          <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>
+          <dt>Nhảy</dt><dd>Space</dd>
           <dt>Xoay · Thu phóng</dt><dd>Kéo chuột hoặc Q/E · Lăn chuột</dd>
           <dt>Bản đồ · Hướng dẫn</dt><dd>M · H</dd>
           <dt>Tạm dừng · Ẩn phím</dt><dd>Esc · K</dd>
           <dt>Về đầu đường mòn</dt><dd>R</dd>
         </dl>
-        <p className="touch-guide">Dùng cần trái để di chuyển, giữ Chạy để tăng tốc và chạm Nhảy để bật lên. Vuốt vùng trống để xoay góc nhìn.</p>
+        <p className="touch-guide">Kéo cần trái để di chuyển. Chạm Chạy một lần để bật, chạm lại để đi bộ. Chạm Nhảy để bật lên. Vuốt vùng trống để xoay góc nhìn.</p>
         <small>Câu chuyện là hư cấu. Địa hình và kiến trúc đã được cách điệu. Xin giữ sự trang nghiêm khi tham quan nơi thờ tự.</small>
       </>}
       {panel === 'settings' && <>
@@ -213,6 +215,15 @@ function Menu() {
         <p>{quality === 'low' ? 'Tắt bóng động, giảm mật độ cỏ và độ phân giải để chạy nhẹ hơn.'
           : quality === 'medium' ? 'Bóng động và cỏ ở cự ly gần, phù hợp với màn hình nhỏ.'
           : 'Bóng động sắc nét, thảm cỏ xa hơn và độ phân giải cao.'}</p>
+        <h3>Âm thanh</h3>
+        <div className="sound-control">
+          <button aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'} onClick={() => setVolume(muted ? volume : 0)}>
+            {muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}
+          </button>
+          <input aria-label="Âm lượng" type="range" min="0" max="100" value={muted ? 0 : volume}
+            onChange={e => setVolume(e.currentTarget.valueAsNumber)} />
+          <output>{muted ? 0 : volume}%</output>
+        </div>
         <label className="hint-choice"><input type="checkbox" checked={showKeys}
           onChange={() => useGame.setState({ showKeys: !showKeys })} /> Hiện phím điều khiển</label>
       </>}

@@ -6,6 +6,15 @@ export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | null
 export type Quality = 'low' | 'medium' | 'high'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
+const volumeKey = 'that-son:sound:1'
+function readSound() {
+  try {
+    const config = JSON.parse(localStorage.getItem(volumeKey) || 'null')
+    if (Number.isInteger(config?.volume) && config.volume > 0 && config.volume <= 100)
+      return { volume: config.volume as number, muted: config.muted === true }
+  } catch { /* Dùng âm lượng mặc định nếu không đọc được cài đặt. */ }
+  return { volume: 65, muted: false }
+}
 function readQuality(): Quality {
   try {
     const value = localStorage.getItem(key)
@@ -17,12 +26,12 @@ function readQuality(): Quality {
 export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
 export const view = { ...defaults }
 export const input = {
-  transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, running: false, jump: false, reset: false,
+  transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, jump: false, reset: false,
 }
 export function clearInput() {
   input.keys.clear()
   input.stickX = input.stickY = 0
-  input.running = input.jump = false
+  input.jump = false
 }
 
 export const location = {
@@ -32,6 +41,11 @@ export const location = {
 type Game = {
   panel: Panel
   ready: boolean
+  running: boolean
+  toggleRun: () => void
+  muted: boolean
+  volume: number
+  setVolume: (value: number) => void
   quality: Quality
   reached: boolean
   area: string
@@ -44,7 +58,15 @@ type Game = {
   restart: () => void
 }
 
-export const useGame = create<Game>((set) => ({
+export const useGame = create<Game>((set, get) => ({
+  ...readSound(),
+  setVolume(value) {
+    const sound = { volume: value > 0 ? Math.min(100, Math.round(value)) : get().volume, muted: value <= 0 }
+    set(sound)
+    try { localStorage.setItem(volumeKey, JSON.stringify(sound)) } catch { /* Giữ trong phiên. */ }
+  },
+  running: false,
+  toggleRun: () => set(state => ({ running: !state.running })),
   panel: null, ready: false, quality: readQuality(), reached: false, showKeys: true,
   target: placeById.view, area: 'cam', visited: [],
   navigate(target, travel=false) {
@@ -75,7 +97,7 @@ export function turn(dx: number, dy: number) {
 }
 
 export function handleKeys() {
-  const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight',
+  const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE',
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey) return
@@ -90,6 +112,10 @@ export function handleKeys() {
       open(panel === name ? null : name)
     }
     if (panel) return
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+      useGame.getState().toggleRun()
+      return
+    }
     if (e.code === 'KeyR' && !e.repeat) restart()
     if (e.code === 'KeyK' && !e.repeat) useGame.setState({ showKeys: !showKeys })
     if (move.includes(e.code)) {

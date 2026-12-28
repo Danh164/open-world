@@ -7,6 +7,7 @@ import {
 } from '@react-three/rapier'
 import { Group, MathUtils, Vector3 } from 'three'
 import { Traveler } from './Traveler'
+import { footfall } from './audio'
 import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, spawnY, start, statue, tower } from './terrain'
 import { areaAt, deck, distance as separation, places } from './trails'
 import { paddyObstacles } from './Paddies'
@@ -90,7 +91,7 @@ export function Player() {
     controller.setMinSlopeSlideAngle(Math.PI * 0.30)
     return {
       controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
-      motion: { speed: 0, grounded: false, vertical: 0, paused: false },
+      motion: { speed: 0, grounded: false, vertical: 0, paused: false, jumped: false },
       follow: { range: 5.6, y: spawnY, facing: 0, coyote: 0, buffer: 0, ready: false },
     }
   }, [world, rapier])
@@ -116,6 +117,7 @@ export function Player() {
       player.setNextKinematicTranslation(arrival)
       motion.speed = 0
       motion.grounded = false
+      motion.jumped = false
       return
     }
     const dt = 1 / 60
@@ -123,7 +125,7 @@ export function Player() {
     view.yaw += (held('KeyE') - held('KeyQ')) * 2.35 * dt
     const right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + input.stickX
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
-    const speed = (input.running || held('ShiftLeft', 'ShiftRight') ? 7 : 3.55) /
+    const speed = (useGame.getState().running ? 7 : 3.55) /
       Math.max(1, Math.hypot(right, forward))
     const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
     const ax = (right * cos + forward * sin) * speed, az = (right * sin - forward * cos) * speed
@@ -138,6 +140,8 @@ export function Player() {
     input.jump = false
     if (follow.coyote > 0 && follow.buffer > 0) {
       velocity.y = 7.25
+      motion.jumped = true
+      footfall('jump')
       follow.buffer = follow.coyote = 0
     } else velocity.y = motion.grounded ? -1.6 : Math.max(-28, velocity.y - 20 * dt)
     const p = player.translation()
@@ -180,6 +184,10 @@ export function Player() {
     const z = MathUtils.clamp(p.z + step.z, bounds.north + 2, bounds.south - 2)
     player.setNextKinematicTranslation({ x, y: p.y + step.y, z })
     motion.grounded = controller.computedGrounded() && velocity.y <= 0
+    if (motion.grounded && motion.jumped) {
+      motion.jumped = false
+      footfall('land')
+    }
     motion.speed = Math.hypot(step.x, step.z) / dt
     motion.vertical = velocity.y
     if (p.y < -2 || !Number.isFinite(p.y)) input.reset = true
@@ -230,7 +238,7 @@ export function Player() {
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>
     <CapsuleCollider ref={shape} args={[half, radius]} />
     <group ref={model} position-y={-offset}>
-      <Traveler motion={motion} />
+      <Traveler motion={motion} onStep={() => footfall('step', motion.speed)} />
       <Shadow ref={shadow} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />
     </group>
   </RigidBody>

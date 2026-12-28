@@ -3,13 +3,99 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#203d33" />
-    <meta name="description" content="Khám phá Thiên Cấm Sơn trong chuyến về quê tìm lại những trang nhật ký của ông nội." />
-    <title>Thất Sơn Huyền Bí · Thiên Cấm Sơn</title>
+    <meta name="theme-color" content="#103c41" />
+    <meta name="description" content="Khám phá Bảy Núi trong chuyến về quê tìm lại những trang nhật ký của ông nội." />
+    <title>Thất Sơn Huyền Bí · An Giang</title>
     <link rel="icon" href="/dinh-nui.svg" />
+    <link rel="stylesheet" href="/src/loading.css" />
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash">
+      <div class="dawn" aria-hidden="true"></div>
+      <svg class="hills" viewBox="0 0 1600 680" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lake" x2="0" y2="1">
+            <stop stop-color="#d9ad79"/><stop offset=".23" stop-color="#496963"/>
+            <stop offset=".58" stop-color="#113f40"/><stop offset="1" stop-color="#082428"/>
+          </linearGradient>
+          <linearGradient id="mist" x2="0" y2="1">
+            <stop stop-color="#386467"/><stop offset="1" stop-color="#92a38a"/>
+          </linearGradient>
+          <linearGradient id="reflection" x2="0" y2="1">
+            <stop stop-color="#ffe29b"/><stop offset="1" stop-color="#f5b760" stop-opacity="0"/>
+          </linearGradient>
+          <path id="bird" d="M-19 -6Q-7 -6 0 0Q8 -11 20 -10Q9 -7 0 6Q-8 -3 -19 -6"/>
+          <path id="roof" d="M-42 -7Q-37 1 -31 -1L0 -13 31 -1Q37 1 42 -7L37 3H-37Z"/>
+          <g id="tower">
+            <path d="M-25 0H25V-27H22V-49H19V-70H16V-90H13V-110L0 -132 -13 -110V-90H-16V-70H-19V-49H-22V-27H-25Z"/>
+            <use href="#roof" y="-26"/><use href="#roof" transform="translate(0 -48)scale(.88)"/>
+            <use href="#roof" transform="translate(0 -69)scale(.78)"/>
+            <use href="#roof" transform="translate(0 -90)scale(.7)"/>
+            <use href="#roof" transform="translate(0 -110)scale(.6)"/>
+            <path d="M-3 -126L0 -152 3 -126Z"/>
+          </g>
+        </defs>
+        <g fill="#ffefba" opacity=".48">
+          <path d="M15 92l125-8 59-18 113 11 64 19 151 6-253 5zM295 126l165-4 51 3-122 4z"/>
+          <path d="M966 113l119-11 45-13 38 2 74-25 87 17 41 16 230 11-485 8zM1240 134l135-5 69 5z"/>
+        </g>
+        <g fill="#295156" class="flock">
+          <use href="#bird" transform="translate(645 127) rotate(12) scale(.72)"/>
+          <use href="#bird" transform="translate(596 146) rotate(-9) scale(.5)"/>
+          <use href="#bird" transform="translate(681 116) rotate(-7) scale(.43)"/>
+          <use href="#bird" transform="translate(618 110) rotate(-8) scale(.34)"/>
+        </g>
+        <path fill="#ba9477" d="M0 0L330 112 526 208 632 181 669 192 708 210 738 208 812 239 874 215 913 193 950 196 1046 123 1220 90 1600 33V338H0Z"/>
+        <path fill="url(#mist)" d="M0 99L147 127 306 42 434 133 506 169 543 203 654 224 749 263 859 255 974 217 1011 196 1044 187 1123 112 1172 98 1264 50 1600 80V350H0Z"/>
+        <path fill="#326064" d="M0 124L86 64 174 114 247 167 334 211 392 219 505 234 575 267 662 279 710 299 895 300 972 265 1004 254 1088 222 1156 192 1299 165 1407 87 1600 79V341H0Z"/>
+        <g fill="#19494e">
+          <use href="#tower" transform="translate(1065 210)scale(.76)"/>
+          <use href="#tower" transform="translate(1018 236)scale(.44)"/>
+          <path d="M1600 52L1531 131 1420 194 1315 212 1244 229 1164 222 1105 206 1059 196 1037 210 1017 208 972 248 946 254 895 291 837 308 1600 336Z"/>
+        </g>
+        <path fill="#153f41" d="M0 71L132 172 255 190 392 253 489 264 561 291 680 301 798 324 0 333Z"/>
+        <path fill="url(#lake)" d="M0 311H1600V680H0Z"/>
+        <path class="shimmer" fill="url(#reflection)" d="M720 312h157l-49 4 70 3-87 4 63 5-204 3 98-8-61-4 67-4zM661 346l109-9 150 3-122 5 51 3-129 4zM785 362l168 4-122 4-173-5zM653 393l116-9 121 4 75 12zM660 424l213-9 49 9-124 7zM542 452l299-4 191 10-355 9z"/>
+        <path fill="#103b3f" d="M0 222L121 262 299 293 488 312 648 338 205 337 444 371 0 414ZM1600 180L1480 249 1305 283 1150 310 989 325 1299 321 1174 349 1600 362Z"/>
+        <path fill="#0b3034" d="M0 329L218 341 320 381 574 417 289 448 580 531 1600 510V680H0ZM1600 286L1495 318 1404 359 1121 383 1020 404 1366 421 1600 420Z"/>
+      </svg>
+      <svg class="palms" viewBox="0 0 1600 670" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <g id="leaf">
+            <path d="M0 0Q2 -28 -5 -51L-22 -65 -37 -93 -20 -77 -31 -110 -14 -87 -19 -122 -7 -99 -4 -132 2 -103 10 -126 9 -90 24 -115 16 -85 34 -99 22 -70 5 -49Z"/>
+          </g>
+          <g id="palm">
+            <path d="M-18 327Q18 141 -7 -9H7Q29 190 8 335Z"/>
+            <use href="#leaf" transform="rotate(-149)scale(.72)"/><use href="#leaf" transform="rotate(-118)scale(.9)"/>
+            <use href="#leaf" transform="rotate(-87)"/><use href="#leaf" transform="rotate(-57)scale(1.13)"/>
+            <use href="#leaf" transform="rotate(-25)scale(.93)"/><use href="#leaf" transform="rotate(7)scale(1.05)"/>
+            <use href="#leaf" transform="rotate(43)scale(1.13)"/><use href="#leaf" transform="rotate(76)scale(1.06)"/>
+            <use href="#leaf" transform="rotate(107)scale(.9)"/><use href="#leaf" transform="rotate(138)scale(.82)"/>
+            <path d="M-46 3L-18 -31 16 -23 49 3 21 22 13 42 0 53 -19 33Z"/>
+          </g>
+        </defs>
+        <g fill="#0a3033">
+          <use href="#palm" transform="translate(347 301)rotate(8)scale(.64)"/>
+          <use href="#palm" transform="translate(74 241)rotate(-11)scale(.9)"/>
+          <use href="#palm" transform="translate(1327 310)rotate(-7)scale(.62)"/>
+        </g>
+        <g fill="#072527">
+          <use href="#palm" transform="translate(208 162)rotate(5)scale(1.17)"/>
+          <use href="#palm" transform="translate(1487 172)rotate(-7)scale(1.03)"/>
+          <path d="M0 327L68 390 109 462 128 395 134 440 207 492 199 460 231 502 290 485 356 513 488 530 666 604 956 596 1073 550 1305 514 1381 474 1367 436 1401 466 1481 423 1480 366 1506 410 1600 321V670H0Z"/>
+        </g>
+      </svg>
+      <div class="splash-title">
+        <div><i></i> An Giang <i></i></div>
+        <h1>Thất Sơn Huyền Bí</h1>
+      </div>
+      <div class="loading-status">
+        <div id="meter" role="progressbar" aria-label="Tiến trình tải game" aria-valuenow="5"><div></div></div>
+        <p role="status" id="loading-label">Đang mở bản đồ…</p>
+        <button id="retry" hidden>Tải lại</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

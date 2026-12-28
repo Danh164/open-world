@@ -60,11 +60,11 @@ function Waypoint() {
   return null
 }
 
-export function World() {
+export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
   const quality = useGame(s => s.quality)
   const paused = useGame(s => !!s.panel)
   const dpr = { low: 0.76, medium: 1.0, high: 1.5 }[quality]
-  return <Canvas shadows flat dpr={[0.7, dpr]} frameloop={paused ? 'demand' : 'always'}
+  return <Canvas onCreated={onCanvasReady} shadows flat dpr={[0.7, dpr]} frameloop={paused ? 'demand' : 'always'}
     camera={{ fov: 58, near: 0.05, far: 620, position: [0, spawnY + 3, 43.6] }}
     gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}>
     <color attach="background" args={['#9ed7dc']} />

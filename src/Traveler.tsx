@@ -209,46 +209,84 @@ function createRig() {
   return { root, hips, chest, head, ribbon, sides, material }
 }
 
-export function Traveler({ motion }: { motion: Motion }) {
+// Một vòng chạy của một chân. Mỗi hàng cách nhau 1/10 vòng, theo thứ tự
+// tầm với trước hông (m), độ nhấc đế giày (m), góc mũi giày (rad).
+// Chân trụ trong 20% đầu vòng. Sau khi đạp đất, gót co lên rồi gối dẫn bước.
+const runCycle = [
+  [.246, 0, .075], [-.08, 0, 0], [-.408, 0, -.67],
+  [-.478, .244, -1.19], [-.403, .41, -1.37], [-.251, .393, -1.12],
+  [-.027, .254, -.78], [.164, .215, -.49], [.307, .174, -.205], [.36, .138, .085],
+]
+
+// Nội suy Catmull–Rom khép kín để tốc độ chân không bị ngắt khi sang vòng.
+function sampleRun(phase: number, channel: number) {
+  const n = runCycle.length
+  const i = Math.floor(phase*n), t = phase*n - i
+  const a = runCycle[(i+n-1)%n][channel], b = runCycle[i][channel]
+  const c = runCycle[(i+1)%n][channel], d = runCycle[(i+2)%n][channel]
+  return b + .5*t*(c-a + t*(2*a-5*b+4*c-d + t*(3*(b-c)+d-a)))
+}
+
+export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => void }) {
   const rig = useMemo(createRig, [])
-  const state = useRef({ time: 0, phase: 0, walk: 0, air: 0 })
+  const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
   useEffect(() => () => {
     rig.root.traverse(obj => { if (obj instanceof Mesh) obj.geometry.dispose() })
     rig.material.dispose()
   }, [rig])
 
-  useFrame((_, dt) => {
+  useFrame((_, delta) => {
     if (motion.paused) return
+    const dt = Math.min(delta, .1)
     const { hips, chest, head, ribbon, sides } = rig
     const anim = state.current
-    const run = MathUtils.smoothstep(motion.speed, 3, 7)
+    const speed = Math.min(motion.speed, 7)
     anim.time += dt
-    anim.walk = MathUtils.damp(anim.walk, Math.min(motion.speed/1.8, 1), 14, dt)
+    anim.walk = MathUtils.damp(anim.walk, Math.min(speed/1.8, 1), 14, dt)
+    anim.run = MathUtils.damp(anim.run, MathUtils.smoothstep(speed, 3.55, 6.5), 13, dt)
     anim.air = MathUtils.damp(anim.air, motion.grounded ? 0 : 1, 19, dt)
-    anim.phase += dt * TAU * (1 + motion.speed*.17) * anim.walk * (1-anim.air)
-    const { phase, walk, air, time } = anim
-    const stride = walk * (1-air), swing = Math.cos(phase) * stride
+    // Hai chân chạm đất lệch nửa vòng. Bắt đúng lần vượt mốc kể cả ở FPS thấp.
+    if (motion.grounded && speed > .05) {
+      const next = anim.phase + dt * (.85 + speed*.18) * Math.min(speed/1.8, 1)
+      if (speed > .3 && anim.air < .35 && Math.floor(next*2) !== Math.floor(anim.phase*2)) onStep?.()
+      anim.phase = next % 1
+    } else if (anim.walk < .01) anim.phase = .88
+
+    const { phase, walk, run, air, time } = anim
+    const stride = walk * (1-air), sprint = run * stride
+    const angle = phase*TAU
+    const swing = Math.cos(angle) * stride
+    const drive = Math.cos(angle + .1*TAU*run) * stride
     const breath = Math.sin(time*2.6)
-    hips.position.y = .821 - (.044+.043*run)*swing*swing + .008*run*stride + air*.025
+    const bounce = Math.cos(2*(angle - .1*TAU))
+    hips.position.y = MathUtils.lerp(.821 - .044*swing*swing, .79 - .06*bounce, sprint) + air*.025
+    hips.position.x = (.021 - .009*run) * stride * Math.cos(angle - .18*TAU)
+    hips.rotation.y = .11*drive*run
     chest.position.y = .006*breath
-    chest.rotation.set(-.018 - .07*walk - .115*run - air*.035, .142*swing, .027*stride*Math.sin(phase))
-    head.rotation.set(-.048 + .018*breath + .077*run, .11*Math.sin(time*.86)*(1-walk)-.105*swing, 0)
-    ribbon.rotation.set(-.65-.76*walk+.09*Math.sin(time*5), .042*Math.cos(time*6), -1.07+.16*Math.sin(time*3))
+    chest.rotation.set(-.018 - .07*walk - (.20+.027*bounce)*sprint - air*.035,
+      -(.115+.175*run)*drive, (.027+.034*run)*stride*Math.sin(angle))
+    head.rotation.set(-.048 + .018*breath + .196*sprint, .11*Math.sin(time*.86)*(1-walk)+.12*drive, -chest.rotation.z*.6)
+    ribbon.rotation.set(-.65-.76*walk+.09*Math.sin(time*5)+.135*sprint*Math.sin(2*angle),
+      .042*Math.cos(time*6)+.22*drive*run, -1.07+.16*Math.sin(time*3)+.47*sprint)
 
     // Động học nghịch giúp bàn chân trụ đặt đúng mặt đất trong từng bước đi.
     for (const {s, hip, knee, foot, shoulder, elbow} of sides) {
       const step = swing*s
-      const lift = Math.max(0, -Math.sin(phase)*s) * stride
-      const toe = .15*step - (.56+.4*run)*lift - air*(s === 1 ? 1 : .31)
-      const forward = (.255+.11*run)*step - .11*lift + air*(s === 1 ? -.235 : .24)
-      const height = hips.position.y - .112 - (.171+.13*run)*lift - Math.abs(toe)*.079 - air*(s === 1 ? .145 : .246)
+      const lift = Math.max(0, -Math.sin(angle)*s) * stride
+      const cycle = (phase + (s === 1 ? 0 : .5)) % 1
+      const toe = (.15*step - .56*lift)*(1-run) + sampleRun(cycle, 2)*sprint - air*(s === 1 ? 1 : .31)
+      const forward = (.255*step - .11*lift)*(1-run) + sampleRun(cycle, 0)*sprint + air*(s === 1 ? -.235 : .24)
+      // Khi nhón gót, cổ chân chuyển quanh mũi giày để đế không xuyên đất.
+      const sole = .112*Math.cos(toe) + (toe < 0 ? -.19 : .092)*Math.sin(toe)
+      const ankle = sole + .171*lift*(1-run) + Math.max(0, sampleRun(cycle, 1))*sprint + air*(s === 1 ? .145 : .246)
+      const height = hips.position.y - ankle
       const bend = Math.acos(Math.min(1, Math.hypot(forward, height)/(2*legLength)))
       hip.rotation.x = Math.atan2(forward,height) + bend
       knee.rotation.x = -2*bend
       foot.rotation.x = toe - hip.rotation.x + 2*bend
-      shoulder.rotation.x = -(.49+.27*run)*step - .12 - .28*run + air*s*.72
-      shoulder.rotation.z = s*(.18 + .03*breath + .067*run + air*(motion.vertical < 0 ? .86 : .44))
-      elbow.rotation.x = .225 + .32*walk + .8*run + air*(.46 - .38*run)
+      shoulder.rotation.x = -(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72
+      shoulder.rotation.z = s*(.18 + .03*breath + .07*sprint + air*(motion.vertical < 0 ? .86 : .44))
+      elbow.rotation.x = .225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46
     }
   })
   return <primitive object={rig.root} />

@@ -17,14 +17,7 @@ button, kbd { font: inherit; color: inherit }
 button { cursor: pointer; background: none; padding: 0; border: none; touch-action: manipulation }
 button:focus-visible { outline: 3px solid #ffe391; outline-offset: 3px }
 h1, h2 { font-family: var(--serif); line-height: 1.23 }
-.loader, .hud, .look { position: absolute; inset: 0; touch-action: none }
-.loader {
-  display: grid; justify-items: center; align-content: center; gap: 14px;
-  background: radial-gradient(ellipse at 50% 70%, #315444, #102823);
-}
-.loader p { font-size: 14px; color: var(--gold) }
-.loader .emblem { animation: glow 1.5s infinite alternate ease-in-out }
-@keyframes glow { to { filter: drop-shadow(0 0 14px #ffdd8380) } }
+.hud, .look { position: absolute; inset: 0; touch-action: none }
 .hud {
   pointer-events: none;
   background: linear-gradient(180deg,#0b262f63,transparent 16%),
@@ -138,6 +131,11 @@ button.primary:hover { background: #34624c }
 .paper>.primary { margin-top: 19px }
 .quality { display: flex; gap: 5px; margin-block: 13px 16px }
 .quality button { gap: 4px }
+.sound-control { display: flex; align-items: center; gap: 12px; margin: 9px 0 18px; font-weight: 600 }
+.sound-control button { display: grid; place-items: center; height: 40px; width: 40px; border: 1px solid #28402a33; border-radius: 50% }
+.sound-control button:hover { background: #e8e7ce }
+.sound-control input { accent-color: #214d3c; flex: 1; min-width: 0; height: 36px; cursor: pointer }
+.sound-control output { width: 3.3em; text-align: right; font-variant-numeric: tabular-nums }
 .hint-choice { display: flex; align-items: center; gap: 8px; cursor: pointer }
 .hint-choice input { accent-color: #214d3c; width: 17px; height: 17px }
 .controls { display: grid; grid-template-columns: auto 1fr; font-size: 12px; gap: 6px; margin-block: 18px; text-align: left }
@@ -215,6 +213,10 @@ dd { text-align: right }
   .emblem { width: 40px }
   .icon { width: 36px; height: 36px }
 }
+.touch .run[aria-pressed=true], kbd.enabled {
+  color: #16372d; background: #ffdc88; border-color: #fff7d6;
+  box-shadow: 0 0 0 3px #132e2cad, 0 1px 12px #ffcf7394;
+}
 @media(prefers-reduced-motion: reduce) {
-  #destination .diamond, .loader .emblem { animation: none }
+  #destination .diamond { animation: none }
 }
