@@ -53,7 +53,7 @@
 #retry { background: #ffe498; color: #13332c; padding: 9px 20px; margin-top: 12px; border-radius: 30px }
 @media (max-aspect-ratio: 4/5) {
   #splash .hills { min-width: 160vw; height: 57%; bottom: 2.5% }
-  #splash .palms { min-width: 107vw; height: 45%; bottom: 8% }
+  #splash .palms { min-width: 107vw; height: 45%; bottom: 8%; overflow: visible }
   #splash { background: linear-gradient(#0a2c39, #28626a 31%, #f5b774 57%, #092527 75%) }
   .splash-title { top: 25% }
   #splash h1 { max-width: 7em; font-size: min(14vw,10vh); margin: .42em auto 0; line-height: 1.09 }

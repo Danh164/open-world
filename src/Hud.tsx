@@ -109,7 +109,11 @@ function TouchControls() {
       }}>
       <span ref={thumb} />
     </div>
-    <button className="run" aria-pressed={running} onClick={toggleRun}><Footprints />Chạy</button>
+    <button className="run" aria-pressed={running}
+      onPointerDown={e => { if (e.button === 0) toggleRun() }}
+      onClick={e => { if (e.detail === 0) toggleRun() }}>
+      <Footprints />Chạy
+    </button>
     <button className="jump" onPointerDown={() => { input.jump = true }}><ArrowUp />Nhảy</button>
   </div>
 }
