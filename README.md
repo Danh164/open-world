@@ -1,5 +1,13 @@
 # Thất Sơn Huyền Bí · Giai đoạn 2
 
+## Cập nhật 0.2.1
+
+- Cảnh bình minh xuất hiện ngay từ HTML. Thanh tải tiến theo các mốc khởi động mô-đun, dựng cảnh, tạo khung vẽ và hiển thị thế giới. Game tự mở sau khung hình 3D đầu tiên.
+- Nhấn Shift hoặc chạm **Chạy** một lần để bật chế độ chạy. Nhấn lại để đi bộ. Khi đang bật, nút sáng màu vàng. Thả phím hướng hoặc cần điều khiển để dừng. Chế độ chạy được giữ khi mở bản đồ, tạm dừng và đổi địa điểm, trở về đi bộ khi tải lại trang.
+- Nhân vật chạy với nhịp tay và chân riêng, nghiêng thân, co gối và có quãng cả hai chân rời mặt đất. Âm thanh bước chân theo nhịp tiếp đất trên đường và ván cầu, có hiệu ứng riêng khi bật nhảy và đáp xuống.
+- Tiếng gió và chim phát sau thao tác đầu tiên. Vào **Cài đặt → Âm thanh** để chỉnh thanh âm lượng hoặc nhấn loa để tắt và bật lại ở mức cũ. Trên điện thoại, vào **Tạm dừng → Cài đặt**. Game ghi nhớ lựa chọn bằng `localStorage` với khóa `that-son:sound:1`. Khi tạm dừng hoặc ẩn trang, âm thanh ngừng phát. Trong phần cài đặt, tiếng rừng cho phép nghe thử âm lượng.
+- Âm thanh thiên nhiên được tạo bằng Sound, chỉnh mức và nối chéo thành vòng lặp 20 giây trong `public/an-giang.mp3`. Hiệu ứng chân tạo trực tiếp bằng Web Audio. Âm thanh không chặn quá trình tải cảnh.
+
 ## Thiết kế ngắn
 
 Người chơi trở về An Giang, tìm lại những trang nhật ký thất lạc của ông nội. Chuyến đi bắt đầu ở đường mòn lên núi Cấm. Từ đây, người chơi có thể đi bộ qua bảy núi, dọc hàng thốt nốt và qua cầu gỗ giữa rừng tràm. Bản đồ toàn vùng hỗ trợ chọn đích và tìm đường.
@@ -57,6 +65,7 @@ open-world/
 ├── tsconfig.json
 ├── vite.config.ts
 ├── public/
+│   ├── an-giang.mp3
 │   └── dinh-nui.svg
 ├── src/
 │   ├── Flora.tsx
@@ -74,7 +83,9 @@ open-world/
 │   ├── Traveler.tsx
 │   ├── Wetland.tsx
 │   ├── World.tsx
+│   ├── audio.ts
 │   ├── game.ts
+│   ├── loading.css
 │   ├── main.tsx
 │   ├── map.css
 │   ├── style.css
@@ -103,14 +114,14 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Thao tác | Máy tính | Cảm ứng |
 | --- | --- | --- |
 | Đi bộ, leo dốc | W A S D hoặc phím mũi tên | Kéo cần bên trái |
-| Chạy | Giữ Shift khi di chuyển | Giữ Chạy khi kéo cần |
+| Bật/tắt chạy | Nhấn Shift | Chạm Chạy |
 | Nhảy | Space | Chạm Nhảy |
 | Nhìn xung quanh | Kéo chuột, hoặc dùng Q và E để xoay ngang | Vuốt vùng trống |
 | Thu phóng | Lăn chuột | Góc rộng mặc định |
 | Bản đồ | M hoặc nhấn bản đồ tròn | Chạm bản đồ tròn |
 | Hướng dẫn | H hoặc biểu tượng sách | Chạm biểu tượng sách |
 | Tạm dừng, tiếp tục | Esc hoặc nút tạm dừng | Chạm nút tạm dừng rồi chọn Tiếp tục |
-| Đồ họa | Nút chỉnh hoặc menu tạm dừng | Menu tạm dừng → Cài đặt |
+| Đồ họa và âm thanh | Nút chỉnh hoặc menu tạm dừng | Menu tạm dừng → Cài đặt |
 | Ẩn hoặc hiện gợi ý phím | K | Tự ẩn |
 | Về điểm xuất phát | R | Menu tạm dừng → Về đầu đường mòn |
 
@@ -124,7 +135,7 @@ npm run preview
 ```
 
 - `npm test` kiểm tra địa hình, mực hồ, vị trí các mốc, độ dốc của đường mòn và tính lặp lại của bộ tạo số giả ngẫu nhiên, đường đi giữa mọi cặp mốc và cao độ dọc cầu, đồng lúa, hồ.
-- `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 13 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
+- `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 13 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
 - Để thử trên điện thoại cùng mạng Wi-Fi tin cậy, dùng `npm run dev -- --host 0.0.0.0`, mở địa chỉ mạng mà Vite hiển thị rồi nhấn Ctrl+C khi thử xong.
 
@@ -134,7 +145,8 @@ npm run preview
 2. Từ đồng lúa, chọn Rừng tràm Trà Sư và đi theo đường vàng đến đầu cầu phía nam. Chạy tới đầu cầu bên kia. Kiểm tra nhân vật không rơi xuống nước, rồi chọn Anh Vũ Sơn và tiếp tục lên núi.
 3. Thử Đến gần với mỗi núi, kiểm tra tên và cảnh quan rồi đi tới hình thoi. Mở lại bản đồ để kiểm tra dấu tích. Chọn hồ Tà Pạ, ngắm mặt nước và vách đá. Thử đi dọc bờ đến chùa Khmer.
 4. Trở về núi Cấm bằng R. Kiểm tra đi, chạy, nhảy, xoay camera, tạm dừng và đổi mức đồ họa. Tải lại trang để kiểm tra mức đồ họa đã lưu.
-5. Trên màn hình cảm ứng, thử dọc và ngang, mở hai nhóm địa danh, kéo danh sách, chọn Trà Sư và chạm Đến gần. Kéo cần, giữ Chạy và chạm Nhảy, thả các ngón rồi vuốt vùng trống để xoay góc nhìn.
+5. Trên màn hình cảm ứng, thử dọc và ngang, mở hai nhóm địa danh, kéo danh sách, chọn Trà Sư và chạm Đến gần. Kéo cần, chạm Chạy một lần và chạm Nhảy, thả các ngón rồi vuốt vùng trống để xoay góc nhìn. Kéo cần lần nữa để chạy tiếp rồi chạm Chạy để đi bộ.
+6. Tải lại trang để xem màn hình mở đầu. Nhấn W và nghe tiếng bước chân, thử đổi từ đi sang chạy, nhảy rồi dừng. Trên cầu Trà Sư, nghe tiếng đế giày gõ ván. Đặt âm lượng thấp rồi tải lại để kiểm tra mức đã lưu.
 
 ## Bản tĩnh và hiệu năng
 
