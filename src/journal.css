@@ -1,0 +1,162 @@
+.hud .objective { text-align: left; text-shadow: inherit }
+.objective:hover h2 { color: #fff2b1 }
+.progress-pages { display:flex; align-items:center; gap:6px; margin-top:6px; color:#ffe2a6; font-size:12px; font-weight:600 }
+.progress-pages kbd { height:18px; min-width:17px; margin-left:3px; font-size:10px; padding:0 3px; border-width:1px; opacity:.85 }
+.interaction {
+  position:absolute; bottom:15%; left:50%; transform:translateX(-50%); display:flex; align-items:center;
+  gap:10px; min-height:48px; padding:9px 20px; max-width:88vw; border-radius:30px;
+  font-weight:600; font-size:15px; color:#ffe39d; background:#11372ff0;
+  box-shadow:0 4px 14px #18342270, inset 0 0 0 3px #113a33, inset 0 0 0 4px #ffdc8a48;
+  border:1px solid #ffda87; white-space:nowrap;
+}
+.interaction:hover { background:#27523b }
+.interaction kbd { background:#ffdc88; border-color:#fff0c3; color:#17342b }
+.interaction.collected { color:#fff6d5; font-size:14px; pointer-events:none }
+.save-status { margin-top:6px; text-align:center }
+.panel .erase { color:#933919; font-size:13px; border:none; min-height:32px }
+dialog.panel.journal, dialog.panel.encounter {
+  background:#fdf8e9; border:1px solid #f5dca0; width:min(920px,94vw); max-height:94dvh;
+}
+dialog.panel.journal { overflow:hidden; height:min(702px,94dvh) }
+.notebook { display:flex; flex-direction:column; height:100% }
+.book-head { display:flex; align-items:center; gap:11px; padding:17px 62px 17px 25px; color:#ffe4a6; background:#143f36 }
+.book-head h2 { font-size:25px; color:#fffaea }
+.book-head span { display:flex; align-items:center; gap:7px; margin-left:auto; font-size:13px; font-weight:600 }
+.panel .book-head .close { color:#fff9dc; top:12px; right:12px }
+.panel .book-head .close:hover { color:#ffda76 }
+.book-tabs { display:flex; gap:6px; padding:0 20px; border-bottom:1px solid #e3d8bc; background:#f7efd9 }
+.book-tabs button {
+  display:flex; align-items:center; justify-content:center; gap:7px; padding:14px 3px 11px;
+  flex:1; font-weight:600; color:#6c684e; border-bottom:3px solid transparent;
+}
+.book-tabs button[aria-pressed=true] { color:#185345; border-color:#337560 }
+.book-tabs button:hover { color:#a56420 }
+.chapters { display:flex; flex:1; min-height:0 }
+.chapter-index { width:32%; overflow-y:auto; padding:16px 12px; border-right:1px solid #e3d8bc; background:#faf3e1 }
+.chapter-index button {
+  display:flex; align-items:center; gap:11px; width:100%; padding:8px 12px; height:calc(100% / 7);
+  min-height:60px; border-radius:11px; font-size:15px; font-weight:600; text-align:left; line-height:1.4;
+}
+.chapter-index button:hover { background:#f1e5c4 }
+.chapter-index button[aria-pressed=true] { background:#f5e1ae; box-shadow:inset 0 0 0 1px #d9b467 }
+.chapter-index button>b, .choices b {
+  display:grid; place-items:center; border-radius:50%; border:1px solid #c9af72; color:#86612a;
+  flex-shrink:0; width:30px; height:30px; font-size:14px; font-weight:600;
+}
+.chapter-index button[aria-pressed=true]>b, .choices .chosen b { color:#fff4ca; background:#185140; border-color:#185140 }
+.chapter-index small { font-weight:400; font-size:12px; margin-top:3px }
+.chapter-index button>svg { margin-left:auto; color:#926316; flex-shrink:0 }
+.chapter-picker { display:none }
+.chapter-detail { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column }
+.chapter-scroll, .entries { overflow-y:auto; flex:1; overscroll-behavior:contain }
+.chapter-scroll, .entries, .chapter-index, dialog.encounter { scrollbar-width:thin; scrollbar-color:#bead83 transparent }
+.painting { height:clamp(120px,21dvh,190px); width:100%; overflow:hidden }
+.painting svg { display:block }
+.chapter-text { padding:18px 28px }
+.ink { display:flex; align-items:center; gap:7px; font-size:12px; color:#846022; font-weight:600 }
+.panel.journal h3, .dialogue h2 { font:700 26px/1.3 var(--serif); letter-spacing:-.03em; margin-top:5px }
+.panel.journal p { margin:7px 0 10px; line-height:1.6 }
+.steps { list-style:none; padding:0; display:grid; gap:4px; margin:13px 0 0 }
+.steps li { display:flex; align-items:center; gap:9px; color:#726f59; line-height:1.5; padding:1px 0 }
+.steps li svg { flex-shrink:0 }
+.steps .checked { color:#34725e }
+.steps .current { color:#8a5416; font-weight:600 }
+.journal-actions { display:flex; gap:10px; padding:13px 28px 18px; background:#fdf8e9; border-top:1px solid #e9ddbd }
+.journal-actions button {
+  font-weight:600; display:flex; flex:1; gap:7px; align-items:center; justify-content:center;
+  border:1px solid #265642; border-radius:10px; min-height:43px;
+}
+.journal-actions button:hover { background:#f2e5c4 }
+.journal-actions button+button { background:#1d513f; color:#fff6da }
+.journal-actions button+button:hover { background:#316a4e }
+.diary { margin:17px 0 0; border-top:1px solid #d9c79d; padding-top:15px }
+.diary p { font: 500 17px/1.75 var(--serif); color:#4a4734 }
+.finale { border-radius:12px; padding:14px 17px; margin-top:16px; background:#f7eac5 }
+.panel .finale h3 { font:700 20px var(--serif); color:#875922 }
+.entries { padding:18px 26px 26px }
+.entry-heading { display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap; margin-bottom:16px }
+.entry-heading span { font-size:12px; margin-left:auto; color:#846531 }
+.entry-cards { display:grid; grid-template-columns:1fr 1fr; gap:13px }
+.entry-cards article { border-radius:13px; border:1px solid #dfd2ac; padding:16px 19px; background:#fffdf4 }
+.entry-cards .locked { background:#f4efdf; color:#6b6755; border-style:dashed }
+.entry-cards h4 { font:700 19px var(--serif); letter-spacing:-.02em; margin-top:6px }
+.entry-cards article button, .clue-buttons button, .text-action {
+  display:flex; align-items:center; gap:6px; color:#235740; font-size:13px; font-weight:600; min-height:36px;
+}
+.entry-cards article button:hover, .text-action:hover, .clue-buttons button:hover { text-decoration:underline }
+dialog.panel.encounter { width:min(490px,92vw); overscroll-behavior:contain }
+.conversation { position:relative }
+.conversation .painting { height:clamp(104px,20vh,163px) }
+.panel .conversation .close { border-radius:50%; width:36px; height:36px; background:#123b34de; color:#fff3d1 }
+.dialogue { padding:21px 28px 24px }
+.dialogue .primary { margin-top:19px }
+.dialogue p { margin:11px 0; line-height:1.68 }
+.recorded { display:flex; align-items:center; gap:9px; font-size:13px; color:#38644e; background:#eaf0d9; padding:10px 12px; border-radius:8px }
+.recorded svg { flex-shrink:0 }
+.choices { display:grid; gap:8px; margin:12px 0 4px }
+.choices button { display:flex; gap:12px; align-items:center; background:#fffdf6; border:1px solid #ded0aa; padding:8px 13px; border-radius:9px; text-align:left }
+.choices button:hover { background:#fbefcd }
+.choices .chosen { background:#e4eed8; border-color:#59906e }
+.choices .missed { border-color:#cc955f }
+.choices b { width:25px; height:25px; font-size:12px }
+.dialogue .wrong { color:#a43f23; font-size:13px; margin:9px 0 3px }
+.clue-buttons { display:flex; gap:18px }
+.text-action { margin:6px auto 0 }
+.clues { font-size:13px; color:#6e531d; padding:12px 16px; background:#f6eccf; border-radius:9px }
+.clues p { margin:6px 0 }
+@media(pointer:coarse),(max-width:760px) {
+  .progress-pages kbd,.interaction kbd { display:none }
+  .progress-pages { margin-top:3px; font-size:10px }
+  .objective { max-width:calc(100vw - 125px); padding-right:20px }
+  .interaction { gap:7px; min-height:43px; font-size:13px; bottom:calc(var(--bottom) + 145px); padding:7px 15px }
+}
+@media(max-width:735px),(max-height:530px) {
+  .book-head { padding:11px 47px 11px 15px; gap:8px }
+  .book-head h2 { font-size:19px }
+  .book-head span { font-size:11px; gap:4px }
+  .book-head>svg { width:19px }
+  .panel .book-head .close { top:4px; right:4px }
+  .book-tabs { padding:0 6px; gap:0 }
+  .book-tabs button { flex-direction:column; padding:7px 0 5px; font-size:11px; gap:2px }
+  .chapters { flex-direction:column }
+  .chapter-index { display:none }
+  .chapter-picker {
+    display:block; align-self:stretch; font:600 13px 'Be Vietnam Pro',sans-serif; min-height:39px;
+    padding:0 12px; margin:10px 14px; width:calc(100% - 28px); border-radius:9px;
+    background:#fbf2db; border:1px solid #d4bc84; color:#224734;
+  }
+  .chapter-text, .entries, .dialogue { padding:15px 18px }
+  .panel.journal h3, .dialogue h2 { font-size:22px }
+  .journal-actions { padding:10px 15px }
+  .entry-cards { grid-template-columns:1fr }
+  .entry-heading span { margin-left:0; width:100% }
+  .painting { height:auto; aspect-ratio:3 }
+  .diary p { font-size:16px }
+}
+@media(max-height:530px) and (orientation:landscape) {
+  .interaction { bottom:var(--bottom); font-size:12px; max-width:52vw; white-space:normal; padding:5px 12px }
+  .book-head { padding-block:7px }
+  .panel .book-head .close { top:0 }
+  .book-tabs button { flex-direction:row; gap:5px; padding:6px 0 }
+  .chapters { flex-direction:row }
+  .chapter-index { display:block; width:35%; padding:7px }
+  .chapter-index button { min-height:50px; gap:8px; padding:6px; font-size:12px }
+  .chapter-index small { font-size:10px }
+  .chapter-picker { display:none }
+  .chapter-text { padding:10px 14px }
+  .journal-actions { padding:6px 12px }
+  .journal-actions button { min-height:36px; font-size:12px }
+  .conversation .painting, .chapter-scroll .painting { display:none }
+  .dialogue .ink { padding-right:34px }
+  .dialogue { padding:16px 20px }
+  .dialogue p { margin:8px 0 }
+  .choices { gap:5px }
+  .choices button { padding:6px 12px }
+  .dialogue .primary { margin-top:12px }
+}
+@media(max-width:360px) {
+  .book-head>svg,.book-head span svg { display:none }
+  .book-head h2 { font-size:16px }
+  .book-tabs button { font-size:10px }
+  .interaction { font-size:12px }
+}

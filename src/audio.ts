@@ -31,6 +31,12 @@ function makeEngine(ctx: AudioContext) {
   const master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
+  // Làm dịu tiếng sỏi và tiếng gõ ván riêng cho bước đi bộ.
+  const softSteps = ctx.createBiquadFilter()
+  softSteps.type = 'lowpass'
+  softSteps.frequency.value = 1400
+  softSteps.Q.value = -3
+  softSteps.connect(master)
   const dirt = Array.from({ length: 4 }, () => sole(ctx, false))
   const planks = Array.from({ length: 3 }, () => sole(ctx, true))
   let index = 0
@@ -53,14 +59,21 @@ function makeEngine(ctx: AudioContext) {
   void forest().catch(() => {})
 
   function play(kind: 'step' | 'jump' | 'land', speed: number) {
-    if (ctx.state !== 'running' || useGame.getState().panel || document.hidden) return
+    const { panel, running } = useGame.getState()
+    if (ctx.state !== 'running' || panel || document.hidden) return
     const bank = onDeck(location.x, location.z) ? planks : dirt
     const source = ctx.createBufferSource()
     source.buffer = bank[index++ % bank.length]
     const gain = ctx.createGain()
-    gain.gain.value = kind === 'land' ? .98 : kind === 'jump' ? .42 : .39 + Math.min(7, speed) * .05
+    const level = kind === 'land' ? .98 : kind === 'jump' ? .42 : .39 + Math.min(7, speed) * .05
+    const walking = kind === 'step' && !running
+    if (walking) {
+      const now = ctx.currentTime
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(level * .25, now + .012)
+    } else gain.gain.value = level
     source.playbackRate.value = (kind === 'land' ? .76 : kind === 'jump' ? 1.38 : 1) * (.94 + Math.random() * .12)
-    source.connect(gain).connect(master)
+    source.connect(gain).connect(walking ? softSteps : master)
     source.start()
   }
   function update() {

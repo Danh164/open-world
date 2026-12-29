@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, Eye, Footprints, Landmark, Mountain, Navigation, Trees, Waves, Wheat, X } from 'lucide-react'
 import { location, useGame } from './game'
 import { bounds, channelX, heightAt, inField, randomSequence, tramDistance } from './terrain'
-import { distance, places, routeTo, trails, type Place, type Point } from './trails'
+import { spotById } from './story'
+import { distance, placeById, places, routeTo, trails, type Place, type Point } from './trails'
 import './map.css'
 
 const width = bounds.east - bounds.west
@@ -208,8 +209,9 @@ function Pin({ place, active, select, visited }: {
 
 export function Atlas() {
   const {target, visited, navigate, open}=useGame()
-  const [selected,select]=useState(target.id==='view'?places[0]:target)
-  const [mountains,setMountains]=useState(target.id==='view'||target.kind==='peak')
+  const home=placeById[spotById[target.id]?.home ?? target.id]
+  const [selected,select]=useState(home.id==='view'?places[0]:home)
+  const [mountains,setMountains]=useState(home.id==='view'||home.kind==='peak')
   const ref=useRef<HTMLCanvasElement>(null!)
   const route=useMemo(()=>routeTo(location,selected),[selected])
   const list=places.filter(p=>(p.kind==='peak')===mountains)
@@ -226,7 +228,7 @@ export function Atlas() {
   function filter(peaks:boolean) {
     setMountains(peaks)
     const group=places.filter(p=>(p.kind==='peak')===peaks)
-    select(group.find(p=>p===target)??group[0])
+    select(group.find(p=>p===home)??group[0])
     rows.current.scrollTop=0
   }
   return <div className="atlas">

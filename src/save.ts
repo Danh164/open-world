@@ -1,0 +1,49 @@
+import { bounds, floorAt, start } from './terrain.ts'
+import { emptyProgress, knownIds, nextTask, type Progress } from './story.ts'
+
+export const slot = 'that-son:journey:1'
+export type Position = { x:number; z:number; yaw:number; pitch:number }
+export type Journey = Progress & {
+  position: Position
+  tracked: string|null
+  destination: string
+}
+export function fresh():Journey {
+  return { ...emptyProgress(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
+}
+
+function safePosition(value:Position) {
+  if (!value || ![value.x,value.z,value.yaw,value.pitch].every(Number.isFinite)) return false
+  return value.x>=bounds.west+2 && value.x<=bounds.east-2 && value.z>=bounds.north+2 &&
+    value.z<=bounds.south-2 && floorAt(value.x,value.z)>.18 && Math.abs(value.yaw)<1e6 &&
+    value.pitch>=-.26 && value.pitch<=1.04
+}
+
+export function decode(raw:string|null):Journey {
+  const data=fresh()
+  if (!raw) return data
+  try {
+    const record=JSON.parse(raw)
+    if (record?.version!==1) return data
+    for (const key of Object.keys(knownIds) as (keyof Progress)[]) {
+      if (!Array.isArray(record[key])) continue
+      data[key]=knownIds[key].filter(id=>record[key].includes(id))
+    }
+    // Chỉ khôi phục những trang đã hoàn thành đủ các bước trước đó.
+    data.pages=data.pages.filter(id=>!nextTask(data,id))
+    if (safePosition(record.position)) {
+      const { x,z,yaw,pitch }=record.position
+      data.position={x,z,yaw,pitch}
+    }
+    data.tracked=knownIds.pages.includes(record.tracked) && !data.pages.includes(record.tracked)
+      ? record.tracked : null
+    if (knownIds.visited.includes(record.destination)) data.destination=record.destination
+    else if (!data.tracked && !data.pages.length) data.tracked='cam'
+    return data
+  } catch { return fresh() }
+}
+
+export function encode(p:Progress,tracked:string|null,destination:string,position:Position) {
+  return JSON.stringify({version:1, visited:p.visited, met:p.met, found:p.found, pages:p.pages,
+    tracked,destination,position})
+}

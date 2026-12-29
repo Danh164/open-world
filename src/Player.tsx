@@ -6,19 +6,21 @@ import {
   type RapierCollider, type RapierRigidBody,
 } from '@react-three/rapier'
 import { Group, MathUtils, Vector3 } from 'three'
+import { actionRange, closestSpot, people, spotById } from './story'
 import { Traveler } from './Traveler'
 import { footfall } from './audio'
-import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, spawnY, start, statue, tower } from './terrain'
+import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, start, statue, tower } from './terrain'
 import { areaAt, deck, distance as separation, places } from './trails'
 import { paddyObstacles } from './Paddies'
 import { quarryObstacles } from './Quarry'
 import { summitObstacles } from './Summits'
-import { defaults, input, location, useGame, view } from './game'
+import { defaults, input, location, origin, useGame, view } from './game'
 import { trunks } from './Flora'
 import { ForestObstacles, railing } from './Scenery'
 
 const radius = 0.315, half = 0.49, offset = radius + half
-const spawn: [number, number, number] = [start.x, spawnY + offset + 0.04, start.z]
+const spawnY = floorAt(origin.x,origin.z)
+const spawn: [number, number, number] = [origin.x, spawnY + offset + .08, origin.z]
 const obstacles = [...trunks, { ...post, r: 0.21 }].map(p => ({
   ...p, y: heightAt(p.x, p.z), h: p.r > 0.48 ? p.r : 4.5,
 }))
@@ -36,6 +38,7 @@ const bridge = (() => {
 export function Obstacles() {
   return <RigidBody type="fixed" colliders={false}>
     <ForestObstacles />
+    {people.map(({role,position:{x,z}})=><CylinderCollider key={role} args={[.82,.26]} position={[x,floorAt(x,z)+.82,z]}/>)}
     {[...quarryObstacles, ...summitObstacles].map(({x,z,h,r},i) => <CylinderCollider key={'bo'+i} args={[(h+4)/2,r]} position={[x,heightAt(x,z)+(h-4)/2,z]} />)}
     <TrimeshCollider args={bridge} />
     <CylinderCollider args={[4.39,4.56]} position={[statue.x, statue.y+4.36, statue.z]} />
@@ -92,7 +95,7 @@ export function Player() {
     return {
       controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
       motion: { speed: 0, grounded: false, vertical: 0, paused: false, jumped: false },
-      follow: { range: 5.6, y: spawnY, facing: 0, coyote: 0, buffer: 0, ready: false },
+      follow: { range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
     }
   }, [world, rapier])
   useEffect(() => () => { world.removeCharacterController(controller) }, [controller, world])
@@ -228,12 +231,14 @@ export function Player() {
     if (area !== state.area) useGame.setState({ area })
     if (state.visited.length < places.length) {
       const nearby = places.filter(p=>!state.visited.includes(p.id) && separation(p,location) < 3)
-      if (nearby.length) useGame.setState({ visited:[...state.visited,...nearby.map(p=>p.id)] })
+      if (nearby.length) state.visit(nearby.map(p=>p.id))
     }
-    if (meters < 3 && !state.reached) {
-      useGame.setState({ reached:true })
-      if (state.target.id === 'view') state.open('arrived')
-    }
+    const current=useGame.getState()
+    if (current.target!==state.target || current.panel) return
+    const nearest=closestSpot(current,location,current.target.id)?.id ?? null
+    if (current.nearby!==nearest) useGame.setState({nearby:nearest})
+    const reached=meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
+    if (reached!==current.reached) useGame.setState({reached})
   })
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>
     <CapsuleCollider ref={shape} args={[half, radius]} />

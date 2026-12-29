@@ -2,6 +2,7 @@ import { Suspense, useLayoutEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { DirectionalLight, PCFSoftShadowMap, Vector3 } from 'three'
+import { Discoveries } from './Discoveries'
 import { Sky } from './Sky'
 import { Ground } from './Ground'
 import { Player, Obstacles } from './Player'
@@ -78,6 +79,7 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <Sky />
       <Sun />
       <Scenery />
+      <Discoveries />
       <Flora quality={quality} />
       <Waypoint />
     </Suspense>
