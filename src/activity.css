@@ -1,0 +1,149 @@
+.day-button {
+  position:absolute; top:calc(var(--top) + 62px); right:var(--right); display:flex;
+  align-items:center; gap:7px; color:#fff6d9; padding:7px 10px 7px 13px; border-radius:30px;
+  border:1px solid #f6db9fb8; font-size:12px; font-weight:600; line-height:1.4;
+  box-shadow:0 3px 7px #0f271c44; background:linear-gradient(100deg,#102e2acf,#143d32ce)
+}
+.day-button:hover { background:#204b3b }
+.day-button svg,.day-button b { color:var(--gold) }
+.day-button b,.aboard p,.timing,.day-pick b,.result-box { font-variant-numeric:tabular-nums }
+.day-button kbd,.aboard kbd { min-width:19px; height:19px; font-size:11px; padding:0 4px; border-width:1px }
+.day-button em { width:4px; height:4px; margin:0 2px }
+.aboard svg { flex-shrink:0 }
+.panel.activities { width:min(528px,94vw) }
+.activities .divider { margin-block:13px 17px }
+.excursions { display:grid; grid-template-columns:1fr 1fr; gap:9px }
+.excursions button {
+  isolation:isolate; position:relative; overflow:hidden; display:grid; justify-items:start; text-align:left;
+  border-radius:12px; padding:14px; color:#fff8db; font-size:16px; font-weight:600; line-height:1.22;
+  background:linear-gradient(135deg,var(--shade) 20%,var(--light)); box-shadow:inset 0 0 0 1px #042f2421;
+}
+.excursions button:before,.excursions button:after {
+  content:''; position:absolute; pointer-events:none; z-index:-1
+}
+.excursions button:before {
+  width:42px; height:42px; background:#ffe1a3b0; right:17px; top:12px; border-radius:50%;
+  box-shadow:0 0 0 9px #fff2be18,0 0 0 20px #fff2be10; transition:transform .25s
+}
+.excursions button:after {
+  inset:0; background:linear-gradient(170deg,transparent,var(--shade) 90%),var(--shade);
+  opacity:.82; clip-path:polygon(0 28%,19% 43%,33% 32%,49% 50%,65% 40%,74% 29%,88% 45%,100% 37%,100% 100%,0 100%)
+}
+.excursions button:hover:before { transform:translateY(-6px) }
+.excursions button:disabled { filter:grayscale(.75); cursor:default }
+.excursions .road { --shade:#783d2a; --light:#ec9556 }
+.excursions .field { --shade:#874820; --light:#dcaf31 }
+.excursions .grove { --shade:#10473a; --light:#89b96b }
+.excursions .lake { --shade:#154255; --light:#4cbbc0 }
+.excursions svg { height:29px; width:29px; color:#ffe2a0; margin-bottom:14px; stroke-width:1.7 }
+.excursions small { color:inherit; font-size:12px; margin-top:4px; font-weight:400 }
+.day-pick { display:flex; align-items:center; justify-content:space-between; margin-top:21px }
+.day-pick b,.personal-best { color:#855c24; font-size:12px; font-weight:600 }
+.quality.times { margin:10px 0 6px }
+.quality.times button { font-size:12px; flex-direction:column; min-height:60px }
+.quality.seasons { margin:0 0 12px }
+.activities .primary { margin-top:14px }
+.race-illustration {
+  color:#fff8da; background:linear-gradient(110deg,#913716,#c67c25); display:flex; gap:11px;
+  justify-content:center; align-items:center; padding:13px; border-radius:12px
+}
+.personal-best { margin-top:12px }
+.result-box { display:grid; justify-items:center; gap:6px; margin-bottom:10px }
+.result-box svg { width:38px; color:#b66b19 }
+.result-box strong { font:700 34px var(--serif) }
+.result-box b { color:#9f5c10 }
+.race-pause { position:absolute; right:var(--right); top:var(--top) }
+.timing {
+  width:min(420px,calc(100% - 145px)); position:absolute; left:50%; top:var(--top); transform:translateX(-50%);
+  background:#102f2cef; padding:10px 22px 13px; border-radius:16px; border:1px solid #ffe7ac96;
+  box-shadow:0 5px 16px #102d2845; font-weight:600; font-size:14px; color:#fffbeb
+}
+.race-top,.endurance { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.race-top strong { color:var(--gold); font-size:20px }
+.race-line { position:relative; height:4px; border-radius:2px; margin:12px 3px 16px; background:#fff6d448 }
+.race-line i {
+  position:absolute; top:50%; width:12px; height:12px; border:2px solid #ffefd2; background:#3bc8b6;
+  box-shadow:0 1px 4px #18201280; border-radius:50%; transform:translate(-50%,-50%)
+}
+.race-line i+i { width:14px; height:14px; background:#e54d29; border-color:var(--gold) }
+.endurance { color:var(--gold); font-size:13px }
+.endurance div { flex:1; height:8px; background:#fffbeb29; border-radius:10px }
+.endurance i { display:block; background:linear-gradient(90deg,#ffb335,#ffe69d); height:100%; border-radius:inherit }
+.countdown,.race-flash {
+  position:absolute; top:27%; left:50%; transform:translateX(-50%); color:#fff4c8;
+  font:700 clamp(32px,5vw,65px) var(--serif); text-shadow:0 3px 3px #672a09,0 4px 12px #210f07da; white-space:nowrap
+}
+.race-flash {
+  top:calc(var(--top) + 117px); background:#142d24cc; border-radius:30px; font:600 15px 'Be Vietnam Pro',sans-serif;
+  padding:8px 17px; text-shadow:inherit; color:#ffdf83
+}
+.race-hints { right:50%; transform:translateX(50%); white-space:nowrap }
+@media(pointer:coarse),(max-width:760px) {
+  .day-button { top:calc(var(--top) + 153px); right:auto; left:var(--left); min-height:37px; padding:6px 12px }
+  .day-button kbd,.aboard kbd { display:none }
+  .day-button { font-size:11px; gap:5px }
+  .timing { padding:9px 14px; font-size:13px }
+  .race-top strong { font-size:16px }
+  .race-flash { top:calc(var(--top) + 99px); font-size:13px }
+}
+@media(max-width:540px) {
+  .day-button { top:calc(var(--top) + 137px) }
+  .timing { left:var(--left); transform:none; width:calc(100% - 85px) }
+  .activities h2 { font-size:22px }
+  .excursions { gap:6px }
+  .excursions button { padding:11px; font-size:14px }
+  .excursions svg { height:25px; width:25px; margin-bottom:11px }
+  .excursions small,.quality.times button,.day-pick b,.quality.seasons button { font-size:11px }
+  .quality.times button { padding:1px; line-height:1.2 }
+  .activities .paper { padding-inline:17px }
+  .race-top,.endurance { font-size:12px }
+}
+@media(max-height:500px) {
+  .day-button { top:calc(var(--top) + 135px); min-height:32px; padding:5px 8px; font-size:10px }
+  .day-button span { display:none }
+  .timing { width:min(310px,65vw); padding:6px 13px }
+  .race-line { margin:7px 3px 9px }
+  .race-top,.endurance { font-size:11px }
+  .race-flash { top:calc(var(--top) + 72px); font-size:11px; padding:5px 11px }
+}
+@media(min-width:550px) and (max-height:550px) {
+  .panel.activities { width:min(810px,96vw); max-height:calc(100dvh - 12px) }
+  .activities .paper {
+    display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto auto auto auto;
+    gap:6px 14px; padding:14px 20px 18px
+  }
+  .activities .book-title,.activities .divider { display:none }
+  .activities button.back { display:none }
+  .activities .close { top:9px; right:9px }
+  .activities h2 { grid-column:span 2; padding:4px; font-size:20px; margin-bottom:4px }
+  .activities .excursions { grid-row:2 / 7; gap:6px }
+  .activities .excursions button { font-size:13px; align-content:center; padding:9px }
+  .activities .excursions small { font-size:10px; margin-top:3px }
+  .activities .excursions svg { margin-bottom:6px; width:22px; height:22px }
+  .activities .excursions button:before { width:26px; height:26px; right:12px }
+  .activities .day-pick,.activities .quality,.activities .primary { margin:0 }
+  .day-pick h3 { font-size:13px }
+  .day-pick b { font-size:11px }
+  .activities .times button { min-height:49px; font-size:10px; line-height:1.15; padding:2px }
+  .activities .seasons button,.activities .primary { min-height:37px; font-size:12px }
+  .activities small { font-size:11px; line-height:1.3 }
+}
+@media(max-width:365px) {
+  .touch .run { right:calc(var(--right) + 54px); bottom:calc(var(--bottom) + 77px) }
+  .excursions button { font-size:13px }
+}
+@media(max-width:549px) and (max-height:670px) {
+  .panel.activities { max-height:calc(100dvh - 12px) }
+  .activities .paper { padding:18px 16px }
+  .activities .book-title { display:none }
+  .activities h2 { font-size:18px; margin:3px 24px }
+  .activities .divider { margin:9px 0 12px }
+  .activities .excursions button { padding:9px }
+  .activities .excursions small { font-size:10px }
+  .activities .excursions svg { margin-bottom:5px; width:21px; height:21px }
+  .activities .day-pick { margin-top:13px }
+  .activities .times button { min-height:50px; font-size:10px }
+  .activities .seasons { margin-bottom:7px }
+  .activities .primary { margin-top:10px }
+  .activities .paper>small { font-size:11px }
+}

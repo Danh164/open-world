@@ -13,11 +13,11 @@ const skin = '#eaa070', shirt = '#fff0cb', scarf = '#e73c2b', leather = '#743c27
 const pants = '#28495a', brass = '#ffd17c', hair = '#30232a'
 
 // Gộp mọi chi tiết cùng chuyển động vào một lưới, dùng chung vật liệu tô màu đỉnh.
-class Part {
+export class Part {
   private xyz: number[] = []
   private rgb: number[] = []
 
-  private add(color: string, shape: BufferGeometry, [x, y, z]: Point) {
+  add(color: string, shape: BufferGeometry, [x, y, z]: Point = [0,0,0]) {
     shape.translate(x, y, z)
     const p = shape.getAttribute('position')
     const c = new Color(color)
@@ -31,6 +31,12 @@ class Part {
 
   box(color: string, center: Point, size: Point) {
     this.add(color, new BoxGeometry(...size), center)
+  }
+
+  quad(color: string, a: Point, b: Point, c: Point, d: Point) {
+    const { r, g, b: blue } = new Color(color)
+    this.xyz.push(...a, ...b, ...c, ...a, ...c, ...d)
+    for (let i = 0; i < 6; i++) this.rgb.push(r, g, blue)
   }
 
   oval(color: string, center: Point, radii: Point, n = 8) {
@@ -87,7 +93,7 @@ class Part {
   }
 }
 
-function faceAndHat() {
+function faceAndHat(helmet: boolean) {
   const head = new Part()
   head.oval(skin, [0, .145, -.022], [.165, .183, .16], 14)
   head.oval(hair, [0, .162, .044], [.184, .19, .153], 12)
@@ -100,11 +106,25 @@ function faceAndHat() {
     head.oval('#fff2df', [.066*s, .143, -.176], [.005, .006, .004])
     head.oval('#ed8464', [.092*s, .095, -.148], [.026, .012, .008])
     head.rod(hair, [.046*s, .179, -.171], [.096*s, .181, -.148], .008)
-    head.rod('#973336', [.215*s, .235, -.02], [.094*s, .007, -.074], .011)
-    head.rod('#973336', [.094*s, .007, -.074], [0, -.012, -.09], .011)
+    const strap = helmet ? '#3a2930' : '#973336'
+    head.rod(strap, [(helmet ? .202 : .215)*s, helmet ? .135 : .235, -.02], [.094*s, .007, -.074], helmet ? .016 : .011)
+    head.rod(strap, [.094*s, .007, -.074], [0, -.012, -.09], helmet ? .016 : .011)
   }
   for (let i = -2; i <= 2; i++) {
     head.oval('#39272a', [i*.06, .077 + Math.abs(i)*.012, .135 - i*i*.012], [.052, .089, .047])
+  }
+
+  if (helmet) {
+    head.loft('#283b37', [[.162,.222,.233,.014],[.213,.23,.239,.014]], 16)
+    head.loft('#167069', [[.197,.23,.243,.014],[.267,.219,.236,.016],
+      [.343,.176,.193,.013],[.39,.101,.126,.012],[.407,.047,.065]], 16)
+    head.loft('#ffcf78', [[.223,.231,.244,.014],[.239,.229,.244,.014]], 16)
+    head.oval('#134841', [0,.204,-.187], [.213,.019,.117], 14)
+    for (const s of [-1,1]) {
+      head.oval('#25433f', [.188*s,.14,.012], [.036,.083,.093])
+      head.oval(brass, [.223*s,.153,-.018], [.008,.023,.023])
+    }
+    return head
   }
 
   // Nón lá, vành sẫm, các đường chỉ tròn và nan chạy từ chóp ra mép.
@@ -161,14 +181,14 @@ function shirtAndPack() {
 }
 
 const legLength = .356
-function createRig() {
+export function createRig(helmet = false) {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: .88 })
   const pelvis = new Part()
   pelvis.oval(pants, [0,.034,0], [.195,.121,.14])
   const root = new Group()
   const hips = pelvis.mesh(material, root, [0,.821,0])
   const chest = shirtAndPack().mesh(material, hips, [0,0,0])
-  const head = faceAndHat().mesh(material, chest, [0,.565,0])
+  const head = faceAndHat(helmet).mesh(material, chest, [0,.565,0])
   const tail = new Part()
   tail.loft(scarf, [[-.38,.056,.009,.064], [-.241,.065,.014,.01], [-.112,.049,.014,.024], [0,.032,.013]])
   tail.loft('#ffbd54', [[-.351,.06,.012,.053], [-.336,.062,.013,.047]])

@@ -1,8 +1,10 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
-  Settings2, Volume2, VolumeX, X,
+  Compass as Explore, CircleStop, Zap, Settings2, Volume2, VolumeX, X,
 } from 'lucide-react'
+import { Activities, DayButton, RaceHUD, RaceIntro, RaceOptions, RidingStatus } from './ActivityUI'
+import { heat, raceLength } from './activities'
 import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
@@ -81,7 +83,7 @@ function Look() {
 }
 
 function TouchControls() {
-  const { running, toggleRun } = useGame()
+  const { running, toggleRun, mode, toggleRide } = useGame()
   const thumb = useRef<HTMLSpanElement>(null!)
   const active = useRef<number | null>(null)
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -111,12 +113,24 @@ function TouchControls() {
       }}>
       <span ref={thumb} />
     </div>
+    {mode==='foot' ? <>
     <button className="run" aria-pressed={running}
       onPointerDown={e => { if (e.button === 0) toggleRun() }}
       onClick={e => { if (e.detail === 0) toggleRun() }}>
       <Footprints />Chạy
     </button>
     <button className="jump" onPointerDown={() => { input.jump = true }}><ArrowUp />Nhảy</button>
+    </> : <>
+      {mode!=='race' && <button className="run" onClick={toggleRide}>
+        <Footprints/>{mode==='bike'?'Xuống xe':'Lên bờ'}
+      </button>}
+      <button className="jump" onPointerDown={e=>{
+        e.currentTarget.setPointerCapture(e.pointerId)
+        input.action=true
+      }} onLostPointerCapture={()=>{input.action=false}} onPointerUp={()=>{input.action=false}}>
+        {mode==='race'?<><Zap/>Tăng tốc</>:<><CircleStop/>{mode==='boat'?'Dừng':'Phanh'}</>}
+      </button>
+    </>}
   </div>
 }
 
@@ -125,7 +139,13 @@ function Keys({ children, name }: { children: ReactNode; name: string }) {
 }
 
 function Hints() {
-  const running = useGame(s => s.running)
+  const {running,mode}=useGame()
+  if (mode!=='foot') return <div className="hints">
+    <Keys name="Tiến · Lùi"><kbd>W</kbd><kbd>S</kbd></Keys>
+    <Keys name="Rẽ"><kbd>A</kbd><kbd>D</kbd></Keys>
+    <Keys name={mode==='bike'?'Phanh':'Dừng'}><kbd>Space</kbd></Keys>
+    <Keys name={mode==='bike'?'Xuống xe':'Lên bờ'}><kbd>B</kbd></Keys>
+  </div>
   return <div className="hints">
     <Keys name="Di chuyển">{['W','A','S','D'].map(letter => <kbd key={letter}>{letter}</kbd>)}</Keys>
     <Keys name={running ? 'Tắt chạy' : 'Bật chạy'}><kbd className={running ? 'enabled' : ''}>Shift</kbd></Keys>
@@ -135,12 +155,13 @@ function Hints() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, mode } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
   if (panel) return <Menu />
+  if (mode==='race') return <main className="hud"><RaceHUD/><TouchControls/></main>
   return <main className="hud">
     <Look />
     <header>
@@ -156,16 +177,17 @@ export function Hud() {
       <button className="icon settings" aria-label="Cài đặt" title="Cài đặt" onClick={() => open('settings')}><Settings2 /></button>
       <button className="icon" aria-label="Tạm dừng" title="Tạm dừng (Esc)" onClick={() => open('pause')}><Pause fill="currentColor" size={20} /></button>
     </nav>
-    <button className="objective" onClick={()=>open('journal')} title="Nhật ký nhiệm vụ (J)">
+    <DayButton/>
+    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open('journal')} title="Nhật ký nhiệm vụ (J)">
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
         <p>{tracked ? taskName(target.id) : reached ? 'Đã đến nơi' : target.alias}</p>
         <div className="progress-pages"><BookOpen size={13}/> {pages.length}/7 trang <kbd>J</kbd></div>
       </div>
-    </button>
+    </button>}
     <Prompt/>
-    {!reached && <div id="destination"><Diamond /><span /></div>}
+    {mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
     <MiniMap />
     {showKeys && <Hints />}
     <TouchControls />
@@ -173,10 +195,11 @@ export function Hud() {
 }
 
 const titles = {
+  activities:'Hoạt động và thời gian',raceIntro:'Đua bò Bảy Núi',result:'Kết quả cuộc đua',
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
 function Menu() {
-  const { panel, open, restart, quality, setQuality, showKeys, volume, muted, setVolume, saving, newGame } = useGame()
+  const { panel, open, restart, quality, setQuality, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
   const dialog = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = dialog.current
@@ -187,14 +210,19 @@ function Menu() {
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
     {panel==='map' ? <Atlas /> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
-      {panel !== 'pause' && panel !== 'arrived' &&
-        <button className="back" aria-label="Về menu tạm dừng" onClick={() => open('pause')}><ChevronLeft /></button>}
+      {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
+        <button className="back" aria-label="Quay lại" onClick={() => open(panel==='raceIntro'?'activities':'pause')}><ChevronLeft /></button>}
       <button className="close" aria-label="Đóng" onClick={() => open(null)}><X /></button>
       <div className="book-title">Thất Sơn Huyền Bí</div>
-      <h2 id="title">{titles[panel]}</h2>
+      <h2 id="title">{panel==='result' && heat.rival<raceLength?'Bạn về nhất!':titles[panel]}</h2>
       <div className="divider"><em /></div>
+      {panel==='activities' && <Activities/>}
+      {panel==='raceIntro' && <RaceIntro/>}
+      {panel==='result' && <div className="menu-items"><RaceOptions result/></div>}
       {panel === 'pause' && <div className="menu-items">
         <button className="primary" onClick={() => open(null)}><Play fill="currentColor" /> Tiếp tục</button>
+        {mode==='race'?<RaceOptions/>:<>
+        <button onClick={() => open('activities')}><Explore/>Hoạt động và thời gian</button>
         <button onClick={() => open('map')}><MapPin />Bản đồ Thất Sơn</button>
         <button onClick={() => open('journal')}><BookMarked />Sổ tay khám phá</button>
         <button onClick={() => open('guide')}><BookOpen />Sổ hướng dẫn</button>
@@ -202,9 +230,10 @@ function Menu() {
         <button onClick={restart}><RotateCcw />Về đầu đường mòn</button>
         <small className="save-status">{saving?'Tự động lưu trên trình duyệt này':'Không thể lưu. Tiến trình chỉ giữ trong phiên này.'}</small>
         <button className="erase" onClick={()=>open('reset')}>Chơi lại từ đầu</button>
+        </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
@@ -212,7 +241,11 @@ function Menu() {
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>
+        <p>Nhấn đồng hồ để chọn xe máy, chèo xuồng, đua bò hoặc đổi giờ và mùa. Lên bờ hay xuống xe trước khi trò chuyện và tìm kỷ vật.</p>
         <dl className="controls">
+          <dt>Hoạt động · Giờ và mùa</dt><dd>V</dd>
+          <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
+          <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>
@@ -250,7 +283,7 @@ function Menu() {
         <p>Tôi đã tới nơi ông kể. Nhìn xuống con đường nhỏ quanh co giữa những tán thốt nốt, tôi chợt nhớ những buổi chiều ông chở tôi về nhà.</p>
         <p>Từ chiếc ghế gỗ bên đường, tôi nhìn thấy tháp chùa thấp thoáng trên cao. Đi tiếp thôi.</p>
       </>}
-      {panel !== 'pause' && panel !== 'reset' && <button className="primary" onClick={() => open(null)}>Tiếp tục khám phá</button>}
+      {['settings','guide','arrived'].includes(panel) && <button className="primary" onClick={() => open(null)}>Tiếp tục khám phá</button>}
     </div>}
   </dialog>
 }

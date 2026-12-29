@@ -7,6 +7,9 @@ import {
 } from '@react-three/rapier'
 import { Group, MathUtils, Vector3 } from 'three'
 import { actionRange, closestSpot, people, spotById } from './story'
+import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
+import { calendar, floodLevel } from './calendar'
+import { Ride } from './Rides'
 import { Traveler } from './Traveler'
 import { footfall } from './audio'
 import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, start, statue, tower } from './terrain'
@@ -82,18 +85,21 @@ function cameraRange(pivot: Vector3, ray: Vector3, max: number) {
 }
 
 export function Player() {
+  const mode=useGame(s=>s.mode)
   const { world, rapier } = useRapier()
   const body = useRef<RapierRigidBody>(null)
   const shape = useRef<RapierCollider>(null)
   const model = useRef<Group>(null)
   const shadow = useRef<ShadowType>(null!)
-  const { motion, pivot, ray, velocity, controller, follow, sight, down } = useMemo(() => {
+  const { drive, riding, motion, pivot, ray, velocity, controller, follow, sight, down } = useMemo(() => {
     const controller = world.createCharacterController(0.017)
     controller.enableSnapToGround(0.32)
     controller.setMaxSlopeClimbAngle(Math.PI * 0.29)
     controller.setMinSlopeSlideAngle(Math.PI * 0.30)
     return {
       controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
+      drive: { speed:0, heading:origin.yaw, mode:'foot' as Mode },
+      riding: { speed:0, steer:0, throttle:0, pitch:0, paused:false },
       motion: { speed: 0, grounded: false, vertical: 0, paused: false, jumped: false },
       follow: { range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
     }
@@ -102,20 +108,34 @@ export function Player() {
 
   useBeforePhysicsStep(() => {
     const player = body.current, collider = shape.current
-    if (!player || !collider || useGame.getState().panel) return
+    const state=useGame.getState()
+    const {mode,waterway}=state
+    if (!player || !collider || state.panel || mode==='race') return
+    const water=calendar.season==='flood' ? floodLevel : 0
+    if (mode!==drive.mode) {
+      Object.assign(drive,{mode,speed:0,heading:view.yaw})
+      Object.assign(riding,{speed:0,steer:0,throttle:0,pitch:0})
+      velocity.set(0,0,0)
+      follow.facing=-view.yaw
+      motion.speed=follow.buffer=0
+      motion.jumped=false
+      if (mode==='bike') view.pitch=Math.max(view.pitch,.105)
+    }
     if (input.reset || input.transfer) {
       const place = input.transfer
       const dest = place?.approach ?? start
       const look = place?.look ?? place
       const yaw = look ? Math.atan2(look.x-dest.x, dest.z-look.z) : 0
-      const pitch = place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
-      const y = floorAt(dest.x,dest.z)
+      const pitch = mode==='boat' ? .21 : place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
+      const y = mode==='boat' ? water : floorAt(dest.x,dest.z)
       input.reset = false
       input.transfer = null
-      Object.assign(view, defaults, { yaw, pitch })
+      drive.heading=yaw
+      drive.speed=0
+      Object.assign(view, defaults, { yaw, pitch, distance:mode==='boat'?6.65:defaults.distance })
       Object.assign(follow, { y, range: defaults.distance, facing: -yaw, coyote: 0, buffer: 0 })
       velocity.set(0, 0, 0)
-      const arrival = { ...dest, y:y + offset + (place ? 0.34 : 0.04) }
+      const arrival = { ...dest, y:y + offset + (mode==='boat'?0:place ? 0.34 : 0.04) }
       player.setTranslation(arrival, true)
       player.setNextKinematicTranslation(arrival)
       motion.speed = 0
@@ -128,15 +148,41 @@ export function Player() {
     view.yaw += (held('KeyE') - held('KeyQ')) * 2.35 * dt
     const right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + input.stickX
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
-    const speed = (useGame.getState().running ? 7 : 3.55) /
-      Math.max(1, Math.hypot(right, forward))
-    const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
-    const ax = (right * cos + forward * sin) * speed, az = (right * sin - forward * cos) * speed
-    velocity.x = MathUtils.damp(velocity.x, ax, 19, dt)
-    velocity.z = MathUtils.damp(velocity.z, az, 19, dt)
-    if (ax || az) {
-      const target = Math.atan2(-ax, -az) - follow.facing
-      follow.facing += Math.atan2(Math.sin(target), Math.cos(target)) * 0.23
+    const p = player.translation()
+    if (mode==='foot') {
+      const speed = (state.running ? 7 : 3.55) / Math.max(1, Math.hypot(right, forward))
+      const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
+      const ax = (right * cos + forward * sin) * speed, az = (right * sin - forward * cos) * speed
+      velocity.x = MathUtils.damp(velocity.x, ax, 19, dt)
+      velocity.z = MathUtils.damp(velocity.z, az, 19, dt)
+      if (ax || az) {
+        const target = Math.atan2(-ax, -az) - follow.facing
+        follow.facing += Math.atan2(Math.sin(target), Math.cos(target)) * 0.23
+      }
+    } else {
+      const brake=input.action || input.keys.has('Space')
+      const before=drive.heading
+      steer(drive,mode,forward,right,brake,dt)
+      riding.steer=clamp(right,-1,1)
+      riding.throttle=brake ? 0 : clamp(forward,-1,1)
+      follow.facing=-drive.heading
+      view.yaw+=drive.heading-before
+      if (Math.abs(drive.speed)>.4 && !held('KeyE','KeyQ')) {
+        const diff=drive.heading-view.yaw
+        view.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*.055
+      }
+      if (mode==='boat') {
+        const next=boatPosition(waterway,p,drive.heading,drive.speed*dt)
+        player.setNextKinematicTranslation({...next,y:water+offset})
+        motion.grounded=true
+        motion.speed=separation(next,p)/dt
+        return
+      }
+      const dx=Math.sin(drive.heading), dz=-Math.cos(drive.heading)
+      velocity.x=dx*drive.speed
+      velocity.z=dz*drive.speed
+      const rise=heightAt(p.x+dx*.6,p.z+dz*.6)-heightAt(p.x-dx*.6,p.z-dz*.6)
+      riding.pitch=MathUtils.damp(riding.pitch,clamp(Math.atan2(rise,1.2),-.76,.76),12,dt)
     }
     follow.coyote = motion.grounded ? 0.1 : follow.coyote - dt
     follow.buffer = input.jump ? 0.14 : follow.buffer - dt
@@ -147,7 +193,6 @@ export function Player() {
       footfall('jump')
       follow.buffer = follow.coyote = 0
     } else velocity.y = motion.grounded ? -1.6 : Math.max(-28, velocity.y - 20 * dt)
-    const p = player.translation()
     const delta = { x: velocity.x * dt, y: velocity.y * dt, z: velocity.z * dt }
     // Bù thành phần trượt ngang khi áp chuyển động lên mặt dốc đi bộ được.
     if (motion.grounded && velocity.y < 0 && Math.hypot(velocity.x, velocity.z) < 0.015) {
@@ -177,14 +222,24 @@ export function Player() {
     if (onDeck(p.x,p.z) && nextZ > -72 && nextZ < 64) {
       const mid = bridgeX(nextZ)
       delta.x = MathUtils.clamp(p.x + delta.x,mid-1.16,mid+1.16) - p.x
-    } else if (floorAt(p.x + delta.x, nextZ) < 0.24) {
-      if (floorAt(p.x + delta.x, p.z) < 0.24) delta.x = 0
-      if (floorAt(p.x + delta.x, nextZ) < 0.24) delta.z = 0
+    } else if (floorAt(p.x + delta.x, nextZ) < water+.24) {
+      // Nếu nước dâng khi nhân vật đang ở sát mép, vẫn cho phép đi ngược lên bờ.
+      const limit=Math.min(water+.24,floorAt(p.x,p.z))
+      if (floorAt(p.x + delta.x, p.z) < limit) delta.x = 0
+      if (floorAt(p.x + delta.x, nextZ) < limit) delta.z = 0
     }
     controller.computeColliderMovement(collider, delta)
     const step = controller.computedMovement()
     const x = MathUtils.clamp(p.x + step.x, bounds.west + 2, bounds.east - 2)
     const z = MathUtils.clamp(p.z + step.z, bounds.north + 2, bounds.south - 2)
+    if (mode==='bike') {
+      const notice=bikeRestricted({x,z})
+      if (notice) {
+        state.toggleRide()
+        useGame.setState({notice})
+        return
+      }
+    }
     player.setNextKinematicTranslation({ x, y: p.y + step.y, z })
     motion.grounded = controller.computedGrounded() && velocity.y <= 0
     if (motion.grounded && motion.jumped) {
@@ -197,8 +252,9 @@ export function Player() {
   })
 
   useFrame(({ camera }, frameTime) => {
-    motion.paused = useGame.getState().panel !== null
-    if (!model.current || motion.paused) return
+    riding.paused = motion.paused = useGame.getState().panel !== null
+    if (!model.current || motion.paused || mode==='race') return
+    location.speed=riding.speed=motion.speed
     const dt = Math.min(frameTime, 0.08)
     model.current.rotation.y = follow.facing
     model.current.getWorldPosition(pivot)
@@ -208,7 +264,7 @@ export function Player() {
     shadow.current.material.opacity = 0.53 / (1 + jumpHeight * 2)
     follow.y = MathUtils.damp(follow.y, y, motion.grounded ? 23 : 10, dt)
     const { yaw, pitch, distance } = view
-    const altitude = 1.4 + distance * 0.144
+    const altitude = (mode==='boat'?1.02:1.4) + distance * 0.144
     pivot.y = follow.y + altitude - Math.max(0, 4.6 - follow.range) * 0.23
     ray.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
     sight.origin = pivot
@@ -229,22 +285,24 @@ export function Player() {
     if (input.transfer || input.reset) return
     const area = areaAt(location).id
     if (area !== state.area) useGame.setState({ area })
+    if (state.mode==='boat') return
     if (state.visited.length < places.length) {
       const nearby = places.filter(p=>!state.visited.includes(p.id) && separation(p,location) < 3)
       if (nearby.length) state.visit(nearby.map(p=>p.id))
     }
     const current=useGame.getState()
     if (current.target!==state.target || current.panel) return
-    const nearest=closestSpot(current,location,current.target.id)?.id ?? null
+    const nearest=current.mode==='foot'?closestSpot(current,location,current.target.id)?.id ?? null:null
     if (current.nearby!==nearest) useGame.setState({nearby:nearest})
     const reached=meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
     if (reached!==current.reached) useGame.setState({reached})
   })
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>
     <CapsuleCollider ref={shape} args={[half, radius]} />
-    <group ref={model} position-y={-offset}>
-      <Traveler motion={motion} onStep={() => footfall('step', motion.speed)} />
-      <Shadow ref={shadow} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />
+    <group ref={model} position-y={-offset} visible={mode!=='race'}>
+      {mode==='foot' ? <Traveler motion={motion} onStep={() => footfall('step', motion.speed)} /> :
+        mode!=='race' && <Ride mode={mode} motion={riding}/>}
+      <Shadow ref={shadow} visible={mode!=='boat'} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />
     </group>
   </RigidBody>
 }

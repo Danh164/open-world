@@ -5,6 +5,7 @@ import {
   Group, IcosahedronGeometry, Mesh, OctahedronGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { bridgeX, channelX, heightAt, randomSequence, tram, tramDistance } from './terrain'
+import { floodLevel } from './calendar'
 import { useGame } from './game'
 
 type P = [number, number, number]
@@ -375,6 +376,9 @@ function marsh(lite: boolean) {
   const core = new Patch(lite), shores = new Patch(lite)
   const details = Array.from({length: 8},() => new Patch(lite))
   const tile = (z: number) => details[Math.min(7,Math.max(0, Math.floor((z+76)/18)))]
+  // Tách hoa, lá sen và cò ven luồng khỏi thân tràm, chân cầu và lau sậy bám đất.
+  const floating = Array.from({length: 4},() => new Patch(lite))
+  const raft = (z: number) => floating[Math.floor((z+76)/36)]
   for (let i = 0; i < 435; i++) {
     const z = cz+(rand()-0.5)*2*tram.rz
     const x = cx+(rand()-0.5)*2*tram.rx
@@ -398,14 +402,15 @@ function marsh(lite: boolean) {
   for (let i = 0; i < 86; i++) {
     const z = cz+100*(rand()-0.5)
     const x = channelX(z)+(i%2 ? 1 : -1)*(2.83+rand()*(i%2 ? 0.6 : 2.6))
-    if (Math.abs(z-cz+6) > 3.2 || x<channelX(z)) lotus(tile(z),x,z,rand)
-    if (i%4===0) lotus(tile(z),channelX(z)+7.07,z,rand)
+    if (Math.abs(z-cz+6) > 3.2 || x<channelX(z)) lotus(raft(z),x,z,rand)
+    if (i%4===0) lotus(raft(z),channelX(z)+7.07,z,rand)
   }
   for (const z of [-42,-11,-6,16,31,34]) {
     const side = z%2 || z===-6 ? 1 : -1
-    egret(tile(z),channelX(z)-side*3.13,z,side)
+    egret(raft(z),channelX(z)-side*3.13,z,side)
   }
-  sampan(tile(cz-6))
+  const boat = new Patch(lite)
+  sampan(boat)
   const foot: P = [deckX(-6)+2.6,0,-6]
   core.pole(0x81401f,foot,shift(foot,0,3.71,0),0.17,0.139,8)
   core.clump(0xca8b48,shift(foot,0,3.71,0),0.146,0.055,0.146)
@@ -420,12 +425,16 @@ function marsh(lite: boolean) {
     glints.face(0xc8f6df,shift(p,-r,0,0),shift(p,0,0,-0.045),shift(p,r,0,0),shift(p,0,0,0.045))
   }
   return { deck: core.geometry(), forest: shores.geometry(), sparkle: glints.geometry(),
+    rafts: floating.map(g=>g.geometry()), moored: boat.geometry(),
     accents: details.map(g=>g.geometry()), map: waterTexture(), sign: forestSign() }
 }
 
 function WaterAndTrees() {
   const lite = useGame(s => s.quality === 'low')
-  const { deck,forest,accents,sparkle,map,sign } = useMemo(() => marsh(lite),[lite])
+  const flood = useGame(s => s.season === 'flood')
+  const sailing = useGame(s => s.mode === 'boat' && s.waterway === 'trasu')
+  const level = flood ? floodLevel : 0
+  const { deck,forest,accents,rafts,moored,sparkle,map,sign } = useMemo(() => marsh(lite),[lite])
   const group = useRef<Group>(null!)
   const ripples = useRef<Mesh>(null!)
   useEffect(() => () => {
@@ -443,9 +452,9 @@ function WaterAndTrees() {
     }
   })
   return <group ref={group}>
-    <mesh position={[cx,0,cz]} rotation-x={-Math.PI/2} receiveShadow>
+    <mesh position={[cx,level,cz]} rotation-x={-Math.PI/2} receiveShadow>
       <planeGeometry args={[width,length]} />
-      <meshLambertMaterial map={map} />
+      <meshLambertMaterial map={map} color={flood ? '#d1f3ff' : '#fff'} />
     </mesh>
     <group position={[deckX(-6)+2.6,3,-6]} rotation-y={-0.34}>
       <mesh position-z={0.16} castShadow>
@@ -466,8 +475,14 @@ function WaterAndTrees() {
     {accents.map(g => <mesh key={g.uuid} geometry={g} userData={{near:true}} castShadow receiveShadow>
       <meshLambertMaterial vertexColors side={DoubleSide} />
     </mesh>)}
-    <mesh geometry={sparkle} ref={ripples}>
-      <meshBasicMaterial vertexColors side={DoubleSide} transparent opacity={0.55} />
+    {rafts.map(g => <mesh key={g.uuid} geometry={g} position-y={level} userData={{near:true}} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </mesh>)}
+    <mesh geometry={moored} position-y={level} visible={!sailing} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </mesh>
+    <mesh geometry={sparkle} ref={ripples} position-y={level} receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} transparent opacity={0.55} depthWrite={false} />
     </mesh>
   </group>
 }

@@ -203,6 +203,6 @@ export function Prompt() {
       {spot.person?'Trò chuyện · '+spot.name:spot.action==='page'?'Mở trang nhật ký':'Nhặt · '+spot.name}
     </button>
   }
-  if (notice) return <div className="interaction collected" role="status"><CheckCircle2 size={18}/>{notice} · {found.length}/14</div>
+  if (notice) return <div className="interaction collected" role="status"><CheckCircle2 size={18}/>{notice}{found.some(id=>spotById[id]?.name===notice) && <> · {found.length}/14</>}</div>
   return null
 }

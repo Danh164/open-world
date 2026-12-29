@@ -1,9 +1,11 @@
-import { Suspense, useLayoutEffect, useRef } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Suspense } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
-import { DirectionalLight, PCFSoftShadowMap, Vector3 } from 'three'
+import { Vector3 } from 'three'
 import { Discoveries } from './Discoveries'
-import { Sky } from './Sky'
+import { calendar, tick } from './calendar'
+import { Race } from './Race'
+import { Sky, Sun } from './Sky'
 import { Ground } from './Ground'
 import { Player, Obstacles } from './Player'
 import { Flora } from './Flora'
@@ -11,33 +13,14 @@ import { Scenery } from './Scenery'
 import { location, useGame } from './game'
 import { floorAt, spawnY } from './terrain'
 
-function Sun() {
-  const light = useRef<DirectionalLight>(null!)
-  const quality = useGame(s => s.quality)
-  const size = quality === 'high' ? 2048 : 1024
-  const gl = useThree(s => s.gl)
-  useLayoutEffect(() => {
-    gl.shadowMap.enabled = quality !== 'low'
-    gl.shadowMap.type = PCFSoftShadowMap
-    const shadow = light.current.shadow
-    shadow.map?.dispose()
-    shadow.map = null
-    shadow.mapSize.set(size, size)
-  }, [gl, quality, size])
-  useFrame(() => {
-    const sun = light.current
-    const x = Math.round(location.x), z = Math.round(location.z - 5)
-    const y = Math.round(location.y)
-    sun.position.set(x - 32, y + 27, z - 16)
-    sun.target.position.set(x, y, z)
-    sun.target.updateMatrixWorld()
-  })
-  return <>
-    <hemisphereLight args={['#fff9f3', '#efd8bb', 1.89]} />
-    <directionalLight ref={light} color="#fff2ce" intensity={2.46} castShadow={quality !== 'low'}
-      shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20}
-      shadow-camera-near={1} shadow-camera-far={85} shadow-bias={-0.00032} shadow-normalBias={0.018} />
-  </>
+function Clock() {
+  useFrame((_,dt)=>{
+    const state=useGame.getState()
+    if (!state.ready || state.panel) return
+    tick(calendar,Math.min(dt,.15))
+    if (state.season!==calendar.season) useGame.setState({season:calendar.season})
+  },-2)
+  return null
 }
 
 const destination = new Vector3()
@@ -63,6 +46,7 @@ function Waypoint() {
 
 export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
   const quality = useGame(s => s.quality)
+  const racing = useGame(s => s.mode==='race')
   const paused = useGame(s => !!s.panel)
   const dpr = { low: 0.76, medium: 1.0, high: 1.5 }[quality]
   return <Canvas onCreated={onCanvasReady} shadows flat dpr={[0.7, dpr]} frameloop={paused ? 'demand' : 'always'}
@@ -75,7 +59,9 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
         <Ground />
         <Obstacles />
         <Player />
+        {racing && <Race/>}
       </Physics>
+      <Clock />
       <Sky />
       <Sun />
       <Scenery />

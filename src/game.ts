@@ -1,10 +1,12 @@
+import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, type Mode, type Waterway } from './activities'
+import { calendar, parseWorld, type Season } from './calendar'
 import { create } from 'zustand'
 import { floorAt, start } from './terrain'
 import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask, spotById, type Progress } from './story'
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | null
 export type Quality = 'low' | 'medium' | 'high'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -29,24 +31,41 @@ export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
 function restore() {
   try { return decode(localStorage.getItem(slot)) } catch { return fresh() }
 }
+const worldSlot='that-son:world:1'
+function restoreWorld() {
+  try { return parseWorld(localStorage.getItem(worldSlot)) } catch { return parseWorld(null) }
+}
+const world=restoreWorld()
+Object.assign(calendar,world.time)
 const saved=restore()
 export const origin=saved.position
 export const view = { ...defaults, yaw:origin.yaw, pitch:origin.pitch }
 export const input = {
-  transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, jump: false, reset: false,
+  transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, jump: false, action:false, reset: false,
 }
 export function clearInput() {
   input.keys.clear()
   input.stickX = input.stickY = 0
-  input.jump = false
+  input.jump = input.action = false
 }
 
 const initial = saved.tracked ? goalFor(nextTask(saved,saved.tracked)!) : placeById[saved.destination]
 export const location = {
-  x:origin.x, y:floorAt(origin.x,origin.z), z:origin.z, yaw:view.yaw, meters:Math.round(distance(origin,initial)),
+  speed:0, x:origin.x, y:floorAt(origin.x,origin.z), z:origin.z, yaw:view.yaw, meters:Math.round(distance(origin,initial)),
 }
 
 type Game = Progress & {
+  mode:Mode
+  waterway:Waterway
+  best:number
+  record:boolean
+  season:Season
+  changeWorld:(hour:number,season:Season)=>void
+  board:(waterway:Waterway)=>void
+  toggleRide:()=>void
+  startRace:()=>void
+  finishRace:()=>void
+  leaveRace:()=>void
   tracked:string|null
   nearby:string|null
   encounter:string|null
@@ -77,6 +96,46 @@ type Game = Progress & {
 
 export const useGame = create<Game>((set, get) => ({
   ...readSound(),
+  mode:'foot', waterway:'trasu', best:world.best, record:false, season:calendar.season,
+  changeWorld(hour,season) {
+    Object.assign(calendar,{hour,season})
+    set({season,panel:null})
+  },
+  board(waterway) {
+    clearInput()
+    const {x,z,yaw}=boatStarts[waterway]
+    input.reset=false
+    input.transfer={ ...placeById[waterway], approach:{x,z}, look:{x:x+Math.sin(yaw), z:z-Math.cos(yaw)} }
+    set({mode:'boat',waterway,panel:null,nearby:null,notice:'',reached:false})
+  },
+  toggleRide() {
+    const {mode,waterway}=get()
+    if (mode==='race' || input.transfer || input.reset) return
+    clearInput()
+    if (mode==='boat') {
+      input.transfer={ ...placeById[waterway], approach:landing(waterway,location.z) }
+    }
+    const notice=mode==='foot' ? bikeRestricted(location) : ''
+    set({mode:mode==='foot' && !notice?'bike':'foot',panel:null,nearby:null,notice})
+  },
+  startRace() {
+    clearInput()
+    input.reset=false
+    input.transfer=null
+    Object.assign(heat,newHeat())
+    set({mode:'race',panel:null,record:false,nearby:null,notice:'',reached:false})
+  },
+  finishRace() {
+    const best=get().best
+    const record=!best || heat.time<best
+    clearInput()
+    set({panel:'result',record,best:record?heat.time:best})
+  },
+  leaveRace() {
+    clearInput()
+    input.transfer={...placeById.rice,approach:raceExit}
+    set({mode:'foot',panel:null,record:false})
+  },
   setVolume(value) {
     const sound = { volume: value > 0 ? Math.min(100, Math.round(value)) : get().volume, muted: value <= 0 }
     set(sound)
@@ -94,7 +153,7 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     input.reset=false
     input.transfer=travel ? target : null
-    set({ target, tracked:chapter, panel:null, reached:false, nearby:null })
+    set({ mode:travel?'foot':get().mode, target, tracked:chapter, panel:null, reached:false, nearby:null })
   },
   visit(ids) {
     const state=get()
@@ -109,7 +168,7 @@ export const useGame = create<Game>((set, get) => ({
   },
   interact() {
     const state=get()
-    if (state.panel || !state.ready || input.reset || input.transfer) return
+    if (state.mode!=='foot' || state.panel || !state.ready || input.reset || input.transfer) return
     const current=closestSpot(state,location,state.target.id)
     if (!current || current.id!==state.nearby) return
     const id=current.id
@@ -137,16 +196,18 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     input.reset=true
     input.transfer=null
-    set({ ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    Object.assign(calendar,{hour:8,season:'dry'})
+    set({ mode:'foot', best:0, season:'dry', ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
     clearInput()
     input.reset = false
     input.transfer = travel ? target : null
-    set({ target, tracked:null, panel:null, reached:false, nearby:null })
+    set({ mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null })
   },
   open(panel) {
+    if (get().panel==='result') return get().leaveRace()
     clearInput()
     set({ panel, notice:'' })
   },
@@ -158,7 +219,7 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     input.reset = true
     input.transfer = null
-    set({ panel: null, reached: false, tracked:null, target:placeById.view, nearby:null, notice:'' })
+    set({ mode:'foot', panel: null, reached: false, tracked:null, target:placeById.view, nearby:null, notice:'' })
   },
 }))
 
@@ -171,20 +232,28 @@ function advance(state:Game,updates:Partial<Progress>):Partial<Game> {
 }
 
 export function autoSave() {
-  let previous=''
+  let previous='', lastWorld=''
   function save() {
     const state=useGame.getState()
     if (!state.ready) return
     const dest=input.transfer
-    const point=input.reset ? start : dest?.approach ?? location
+    const pos=dest?.approach ?? location
+    const point=input.reset ? start : state.mode==='boat' ? landing(state.waterway,pos.z) :
+      state.mode==='race' ? raceExit : pos
     const look=dest?.look ?? dest
-    const yaw=input.reset?0:look?Math.atan2(look.x-point.x,point.z-look.z):view.yaw
+    const yaw=input.reset?0:state.mode==='race'?Math.PI/2:state.mode==='boat'?boatStarts[state.waterway].yaw:look?Math.atan2(look.x-point.x,point.z-look.z):view.yaw
     const position={ x:point.x, z:point.z, yaw, pitch:input.reset?defaults.pitch:view.pitch }
     const raw=encode(state,state.tracked,state.target.id,position)
-    if (raw===previous) return
+    const environment=JSON.stringify({...calendar,best:state.best})
     try {
-      localStorage.setItem(slot,raw)
-      previous=raw
+      if (raw!==previous) {
+        localStorage.setItem(slot,raw)
+        previous=raw
+      }
+      if (environment!==lastWorld) {
+        localStorage.setItem(worldSlot,environment)
+        lastWorld=environment
+      }
       if (!state.saving) useGame.setState({saving:true})
     } catch {
       if (state.saving) useGame.setState({saving:false})
@@ -192,7 +261,7 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages ||
-        a.target!==b.target || a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
+        a.season!==b.season || a.mode!==b.mode || a.target!==b.target || a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
   const timer=window.setInterval(save,1800)
   window.addEventListener('pagehide',save)
@@ -215,27 +284,28 @@ export function handleKeys() {
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey) return
-    const { ready, panel, open, restart, showKeys } = useGame.getState()
+    const { ready, mode, panel, open, restart, showKeys, toggleRide } = useGame.getState()
     if (!ready) return
     if (e.code === 'Escape' && !e.repeat) {
       open(panel ? null : 'pause')
       return
     }
-    if (!e.repeat && ['KeyM','KeyH','KeyJ'].includes(e.code)) {
-      const name = e.code === 'KeyM' ? 'map' : e.code==='KeyJ' ? 'journal' : 'guide'
+    if (mode!=='race' && !e.repeat && ['KeyM','KeyH','KeyJ','KeyV'].includes(e.code)) {
+      const name = e.code==='KeyV' ? 'activities' : e.code === 'KeyM' ? 'map' : e.code==='KeyJ' ? 'journal' : 'guide'
       open(panel === name ? null : name)
     }
     if (panel) return
+    if (e.code==='KeyB' && !e.repeat) toggleRide()
     if (e.code==='KeyF' && !e.repeat) useGame.getState().interact()
-    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+    if (mode==='foot' && (e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
       useGame.getState().toggleRun()
       return
     }
-    if (e.code === 'KeyR' && !e.repeat) restart()
+    if (mode!=='race' && e.code === 'KeyR' && !e.repeat) restart()
     if (e.code === 'KeyK' && !e.repeat) useGame.setState({ showKeys: !showKeys })
     if (move.includes(e.code)) {
       e.preventDefault()
-      if (!e.repeat && e.code === 'Space') input.jump = true
+      if (mode==='foot' && !e.repeat && e.code === 'Space') input.jump = true
       input.keys.add(e.code)
     }
   }

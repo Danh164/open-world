@@ -2,8 +2,10 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry,
-  Mesh, type MeshBasicMaterial,
+  Mesh, type MeshLambertMaterial,
 } from 'three'
+import { floodLevel } from './calendar'
+import { useGame } from './game'
 import { heightAt, quarryDistance, randomSequence, smooth, taPa } from './terrain'
 import { trailDistance } from './trails'
 
@@ -99,6 +101,7 @@ function surface() {
   g.setAttribute('position',new Float32BufferAttribute(points,3))
   g.setAttribute('color',new Float32BufferAttribute(colors,3))
   g.setIndex(faces)
+  g.computeVertexNormals()
   return g
 }
 
@@ -188,8 +191,10 @@ function scenery() {
 
 export function Quarry() {
   const {water,stone,plants,glints} = useMemo(scenery,[])
+  const flood = useGame(s => s.season === 'flood')
+  const level = flood ? floodLevel : 0
   const group = useRef<Group>(null!)
-  const ripples = useRef<Mesh<BufferGeometry,MeshBasicMaterial>>(null!)
+  const ripples = useRef<Mesh<BufferGeometry,MeshLambertMaterial>>(null!)
   const reeds = useRef<Mesh>(null!)
   useFrame(({camera,clock})=>{
     const d=(camera.position.x-cx)**2+(camera.position.z-cz)**2
@@ -204,9 +209,13 @@ export function Quarry() {
     ripples.current.material.opacity = .49+.12*Math.sin(t*1.32)
   })
   return <group ref={group}>
-    <mesh geometry={water}><meshBasicMaterial vertexColors /></mesh>
+    <mesh geometry={water} position-y={level} receiveShadow>
+      <meshLambertMaterial vertexColors color={flood ? '#c0eaff' : '#fff'} />
+    </mesh>
     <mesh geometry={stone} receiveShadow castShadow><meshLambertMaterial vertexColors side={DoubleSide} /></mesh>
     <mesh geometry={plants} ref={reeds}><meshLambertMaterial vertexColors side={DoubleSide} /></mesh>
-    <mesh geometry={glints} ref={ripples}><meshBasicMaterial vertexColors transparent depthWrite={false} /></mesh>
+    <mesh geometry={glints} ref={ripples} position-y={level} receiveShadow>
+      <meshLambertMaterial vertexColors transparent depthWrite={false} />
+    </mesh>
   </group>
 }

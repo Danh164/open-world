@@ -98,6 +98,15 @@ function paintMap(canvas: HTMLCanvasElement, full: boolean, route:Point[], targe
   ctx.scale(ratio,ratio)
   ctx.translate(-cx,-cz)
   ctx.drawImage(chart,bounds.west,bounds.north,width,height)
+  if (useGame.getState().season==='flood') {
+    ctx.fillStyle='#4aa7a0'
+    for (const top of [116,150]) {
+      ctx.fillRect(20,top,132,28)
+      ctx.fillStyle='#b9ebce'
+      for (let i=0;i<23;i++) ctx.fillRect(23+(i*41)%122,top+2+(i*7)%24,4,.8)
+      ctx.fillStyle='#4aa7a0'
+    }
+  }
   if (!reached && route.length) {
     path(ctx,[location,...route])
     ctx.strokeStyle='#805523'
@@ -169,7 +178,8 @@ function paintMap(canvas: HTMLCanvasElement, full: boolean, route:Point[], targe
 
 export function MiniMap() {
   const ref=useRef<HTMLCanvasElement>(null!)
-  const { open,target,reached }=useGame()
+  const { open,target,reached:arrived,mode,season }=useGame()
+  const reached=arrived || mode==='boat'
   useEffect(()=>{
     let x=Infinity,z=Infinity,angle=Infinity,origin={x,z}
     let route:Point[]=[]
@@ -187,7 +197,7 @@ export function MiniMap() {
     redraw()
     const timer=window.setInterval(redraw,65)
     return ()=>clearInterval(timer)
-  },[target,reached])
+  },[target,reached,season])
   return <button className="minimap" onClick={()=>open('map')} aria-label="Mở bản đồ" title="Bản đồ Thất Sơn (M)">
     <canvas ref={ref} width="300" height="300" />
     <div className="north">B</div><kbd>M</kbd>

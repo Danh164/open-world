@@ -8,6 +8,8 @@ import { Paddies } from './Paddies'
 import { Quarry } from './Quarry'
 import { Summits } from './Summits'
 import { Wetland } from './Wetland'
+import { floodLevel } from './calendar'
+import { useGame } from './game'
 import { clearingAt, trailDistance } from './trails'
 import { heightAt, khmer, lake, pathWidth, pathX, post, randomSequence, statue, tower } from './terrain'
 
@@ -102,6 +104,7 @@ function Grove({ batch }: { batch:typeof forest.trees }) {
 }
 
 function Lake() {
+  const flood = useGame(s => s.season === 'flood')
   const ripples = useRef<InstancedMesh>(null!)
   useLayoutEffect(() => {
     const random = randomSequence(627)
@@ -117,14 +120,14 @@ function Lake() {
     ripples.current.instanceMatrix.needsUpdate = true
   }, [])
   useFrame(({ clock }) => { ripples.current.position.x = Math.sin(clock.elapsedTime * 0.5) * 0.38 })
-  return <group position={[lake.x, 0, lake.z]}>
-    <mesh rotation-x={-Math.PI / 2}>
+  return <group position={[lake.x, flood ? floodLevel : 0, lake.z]}>
+    <mesh rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[58, 70]} />
-      <meshBasicMaterial color="#38b8b3" />
+      <meshLambertMaterial color={flood ? '#2a98a8' : '#38b8b3'} />
     </mesh>
-    <instancedMesh args={[undefined, undefined, 370]} ref={ripples}>
+    <instancedMesh args={[undefined, undefined, 370]} ref={ripples} receiveShadow>
       <circleGeometry args={[1, 5]} />
-      <meshBasicMaterial color="#b8f8e6" transparent opacity={0.64} />
+      <meshLambertMaterial color="#b8f8e6" transparent opacity={0.64} depthWrite={false} />
     </instancedMesh>
   </group>
 }
