@@ -107,6 +107,11 @@ try {
   await page.keyboard.press('g')
   await tap('.stove-trip')
   await measure('Bếp quê')
+  for (const [key,name] of [['home','Nhà mình'],['field','Luống bắp'],['coop','Chuồng gà']]) {
+    await page.keyboard.press('n')
+    await tap('[data-farm="'+key+'"]')
+    await measure(name)
+  }
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

@@ -9,6 +9,7 @@ import { Group, MathUtils, Vector3 } from 'three'
 import { actionRange, closestSpot, people, spotById } from './story'
 import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
 import { buildings, villageY, avoidTraffic, inMarket } from './village'
+import { farmAt, farmBuildings, farmPlaces } from './homestead'
 import { allSites, gardenProps, onPier, pondPalms, shoreStep, siteAt, stove } from './harvest'
 import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
@@ -47,7 +48,7 @@ export function Obstacles() {
     <CuboidCollider position={[stove.x,villageY+1.58,stove.z]} args={[stove.width/2,1.58,stove.depth/2]}/>
     {[...gardenProps,...pondPalms].map(({x,z,r,h})=><CylinderCollider key={'garden'+x+'-'+z}
       args={[h/2,r]} position={[x,villageY+h/2,z]}/>)}
-    {buildings.map(({x,z,width,depth,height},i)=><CuboidCollider key={'village'+i}
+    {[...buildings,...farmBuildings].map(({x,z,width,depth,height},i)=><CuboidCollider key={'village'+i}
       position={[x,villageY+height/2,z]} args={[width/2,height/2,depth/2]}/>) }
     {people.map(({role,position:{x,z}})=><CylinderCollider key={role} args={[.82,.26]} position={[x,floorAt(x,z)+.82,z]}/>)}
     {[...quarryObstacles, ...summitObstacles].map(({x,z,h,r},i) => <CylinderCollider key={'bo'+i} args={[(h+4)/2,r]} position={[x,heightAt(x,z)+(h-4)/2,z]} />)}
@@ -138,7 +139,8 @@ export function Player() {
       const dest = place?.approach ?? start
       const look = place?.look ?? place
       const yaw = look ? Math.atan2(look.x-dest.x, dest.z-look.z) : 0
-      const site=place?.kind==='garden' ? allSites.find(s=>s.id===place.id) : null
+      const site=place?.kind==='farm' ? farmPlaces.find(s=>s.id===place.id)
+        : place?.kind==='garden' ? allSites.find(s=>s.id===place.id) : null
       const pitch = site ? site.pitch : mode==='boat' ? .21 : place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
       const y = mode==='boat' ? water : floorAt(dest.x,dest.z)
       input.reset = false
@@ -323,11 +325,11 @@ export function Player() {
     }
     const current=useGame.getState()
     if (current.target!==state.target || current.panel) return
-    const site=siteAt(location)
+    const site=siteAt(location) ?? farmAt(location)
     const nearest=current.mode==='foot' ? site?.id ?? marketAction(location,calendar.hour)
       ?? closestSpot(current,location,current.target.id)?.id ?? null : null
     if (current.nearby!==nearest) useGame.setState({nearby:nearest})
-    const reached=current.target.kind==='garden' ? current.target.id===site?.id
+    const reached=current.target.kind==='garden' || current.target.kind==='farm' ? current.target.id===site?.id
       : current.target.kind==='market' ? inMarket(location) : meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
     if (reached!==current.reached) useGame.setState({reached})
   })

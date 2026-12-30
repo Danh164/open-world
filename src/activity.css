@@ -214,3 +214,33 @@
   .activities .excursions :is(.garden-trip,.market-trip) { grid-template-columns:1fr }
   .activities .excursions :is(.garden-trip,.market-trip) svg { display:none }
 }
+.activities .excursions .farm-trip {
+  --shade:#294768; --light:#569ca1; grid-column:1/-1; align-items:center;
+  grid-template-columns:auto 1fr auto; column-gap:9px; padding-block:9px
+}
+.activities .excursions .farm-trip svg { width:22px; height:22px; margin:0 }
+.activities .excursions .farm-trip small { margin:0 }
+.activities .excursions .farm-trip:before { right:38%; top:13px; opacity:.52 }
+@media(max-height:825px),(max-width:549px) {
+  .activities .excursions .farm-trip { padding:7px 10px; font-size:13px }
+  .activities .excursions .farm-trip small { font-size:10px }
+}
+@media (max-width:365px),(min-width:550px) and (max-width:680px) and (max-height:550px) {
+  .activities .excursions .farm-trip { column-gap:5px; padding:6px 7px }
+  .activities .excursions .farm-trip small { font-size:9px }
+}
+@media(max-height:625px) and (max-width:549px) {
+  .activities .excursions button { padding:5px }
+  .activities .excursions svg { margin-bottom:1px; height:16px }
+  .activities .weather-panel .day-pick { margin-top:5px }
+  .activities .quality.times button { min-height:40px }
+}
+@media(min-width:550px) and (max-height:350px) {
+  .activities .excursions svg { height:16px; margin-bottom:1px }
+  .activities .excursions .farm-trip { padding-block:4px }
+}
+@media(max-width:365px) and (max-height:590px) {
+  .activities .primary { margin-top:6px }
+  .activities .seasons { margin-bottom:4px }
+  .activities .excursions { gap:5px }
+}

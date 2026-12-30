@@ -15,7 +15,7 @@ const timber=0x804126, dark=0x4a2b23, gold=0xffbf52, cane=0xd69a51, jade=0x1d6e6
 const ivory=0xffedc2, clay=0xc74524, leaf=0x5c963d
 const cloth=[0xe36225,0x2e9b94,0x829f31,0xd34540]
 const tau=Math.PI*2
-const signs=[0x864023,0x105955,0x44612f,0x933c32]
+const signs=[0x864023,0x105955,0x44612f,0x933c32,0x914725]
 
 // Đổi hệ trục theo mặt tiền mỗi quầy rồi gộp đồ đạc vào lưới chung của chợ.
 class Workshop extends Batch {
@@ -70,7 +70,7 @@ class Boards extends Workshop {
   constructor(){
     super()
     this.canvas.width=1024
-    this.canvas.height=512
+    this.canvas.height=640
   }
   paint(index:number,label:string,y:number,z:number,w:number,h:number) {
     const ctx=this.canvas.getContext('2d')!
@@ -102,7 +102,7 @@ class Boards extends Workshop {
     ctx.fillText(label,width/2,height*.55,width*.75)
     ctx.restore()
     this.plane(0xffffff,[-w/2,y-h/2,z],[w/2,y-h/2,z],[w/2,y+h/2,z],[-w/2,y+h/2,z])
-    const l=(left+2)/1024,r=(left+width-2)/1024,b=1-(top+height-2)/512,t=1-(top+2)/512
+    const l=(left+2)/1024,r=(left+width-2)/1024,b=1-(top+height-2)/640,t=1-(top+2)/640
     this.uv.push(l,b,r,b,r,t,l,b,r,t,l,t)
   }
   build() {
@@ -189,6 +189,12 @@ function hall(g:Workshop,d:Workshop,glow:Workshop,boards:Boards) {
     for(const s of [-1,1]) d.rail(0xa7653a,[x,2.39,3.5],[x+.6*s,2.99,3.5],.081)
     if (i%2===0) lantern(d,glow,x+1.1,2.47,3.56)
   }
+  // Quầy nông sản nằm trong mái hiên, sát mặt trước nhà lồng.
+  d.box(dark,0,2.71,3.73,2.95,.72,.13)
+  boards.paint(5,'NÔNG SẢN',2.71,3.81,2.86,.65)
+  d.box(timber,0,.58,3.2,2.03,.85,.98)
+  d.box(cane,0,1,3.2,2.1,.1,1.03)
+  for(let i=-4;i<=4;i++) d.box(0xb16a38,i*.218,.6,3.71,.186,.67,.06)
   // Hàng thốt nốt phía sau nhà lồng, chừa lối đi trước các sạp.
   const random=randomSequence(721)
   for(const side of [-1,1]){
@@ -404,6 +410,16 @@ function marketplace() {
   for (let i=0;i<stalls.length;i++) {
     stall(shell,trim,lights,boards,i)
     produce(goods,i)
+  }
+  goods.move(88,36.18)
+  for (const side of [-1,1]) {
+    const x=side*.49
+    goods.rail(cane,[x,1.04,0],[x,1.28,0],.32,.45,12)
+    for (let i=0;i<9;i++) {
+      const a=i*tau/9
+      goods.oval(side===1?ivory:i%2?gold:leaf,x+.285*Math.sin(a),1.29,.285*Math.cos(a),.105,.14,.102)
+    }
+    goods.oval(side===1?ivory:gold,x,1.42,0,.16,.18,.14)
   }
   bunting(trim)
   paving(trim)

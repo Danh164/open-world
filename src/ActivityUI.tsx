@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, MoonStar, Motorbike, Pause, Play,
+import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, House, MoonStar, Motorbike, Pause, Play,
   RefreshCw, RotateCcw, Ship, Sprout, Store, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
 import { useGame, location } from './game'
 import { marketOpen } from './village'
@@ -81,6 +81,9 @@ export function Activities() {
       </button>
       <button className="garden-trip" onClick={()=>open('kitchen')}><Sprout/>
         <span>Vườn và bếp</span><small>Câu cá · Nấu ăn</small>
+      </button>
+      <button className="farm-trip" onClick={()=>open('farm')}><House/>
+        <span>Nhà mình</span><small>Trồng bắp · Nuôi gà · Mua bán</small>
       </button>
     </div>
     <section className="weather-panel">

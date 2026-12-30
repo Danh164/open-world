@@ -158,6 +158,11 @@ export function heightAt(x: number, z: number) {
     const edge=Math.max(46-x,x-130,26-z,z-80)
     y+=(villageY-y)*smooth(16,0,edge)
   }
+  // Sân nhà nối đường làng phía nam, chừa một khoảng dốc êm trước đồng lúa.
+  if (x>60 && x<118 && z>66 && z<114) {
+    const edge=Math.max(71-x,x-107,77-z,z-103)
+    y+=(villageY-y)*smooth(11,0,edge)
+  }
   // Dãy đồi thấp bao quanh rìa ngoài của vùng chơi.
   return y + smooth(286, 319, Math.max(Math.abs(x), Math.abs(z+24))) * (12 + 2.6 * Math.cos(x*0.07 + z*0.06))
 }

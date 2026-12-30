@@ -1,3 +1,4 @@
+import { inFarm } from './homestead.ts'
 import type { Point } from './trails'
 
 // Khu dân cư hư cấu dọc đường đi Trà Sư, mặt tiền hướng về trục z = 58.
@@ -13,7 +14,7 @@ export const stalls = [
   {x:94,z:41,face:-1,name:'Bún cá'},
 ] as const
 export const marketOpen = (hour:number)=>hour>=5 && hour<18
-export const inVillage = (x:number,z:number)=>x>=46 && x<=130 && z>=26 && z<=80
+export const inVillage = (x:number,z:number)=>inFarm(x,z) || (x>=46 && x<=130 && z>=26 && z<=80)
 export const inMarket = ({x,z}:Point)=>x>=83.5 && x<=92.5 && z>=37 && z<=51.2
 export const marketEntry = {x:88,z:53.5}
 export const pedestriansOnly = ({x,z}:Point)=>x>77 && x<99 && z>27 && z<52.7

@@ -3,6 +3,9 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useShallow } from 'zustand/react/shallow'
 import { Vector3 } from 'three'
+import { Farmhouse } from './Farmhouse'
+import { FarmYard } from './FarmYard'
+import { growthStage, tickFarm } from './farm'
 import { Garden } from './Garden'
 import { Pond } from './Pond'
 import { grow } from './harvest'
@@ -59,6 +62,18 @@ function Backyard() {
   return <Garden picked={picked}/>
 }
 
+function Farmstead() {
+  const level=useGame(s=>s.farm.level)
+  const hens=useGame(s=>s.farm.hens)
+  const fed=useGame(s=>s.farm.feed>0)
+  const eggs=useGame(s=>s.farm.nest)
+  const plots=useGame(useShallow(s=>s.farm.plots.map(growthStage)))
+  return <>
+    <Farmhouse level={level}/>
+    <FarmYard plots={plots} hens={hens} fed={fed} eggs={eggs}/>
+  </>
+}
+
 function Clock() {
   const elapsed=useRef(0)
   useFrame((_,dt)=>{
@@ -70,7 +85,8 @@ function Clock() {
     if (elapsed.current>=1) {
       elapsed.current-=1
       const harvest=grow(state.harvest)
-      if (harvest!==state.harvest) useGame.setState({harvest})
+      const farm=tickFarm(state.farm)
+      if (harvest!==state.harvest || farm!==state.farm) useGame.setState({harvest,farm})
     }
     evolveWeather(weather,forecast(calendar,state.weatherMode),step)
     rainSound(weather.rain)
@@ -89,7 +105,7 @@ function Waypoint() {
     const target = useGame.getState().target
     destination.set(target.x,floorAt(target.x,target.z)+2.6,target.z)
     projected.copy(destination).project(camera)
-    const nearSign = (target.kind==='market' && location.meters<=12) || (target.id==='garden-stove' && location.meters<=9)
+    const nearSign = (target.kind==='farm' && location.meters<=8) || (target.kind==='market' && location.meters<=12) || (target.id==='garden-stove' && location.meters<=9)
     const visible = !nearSign && Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
     pin.style.display = visible ? 'flex' : 'none'
     if (visible) {
@@ -138,6 +154,7 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <Market />
       <Pond />
       <Backyard />
+      <Farmstead />
       <Residents />
       <Commuters />
       <Discoveries />

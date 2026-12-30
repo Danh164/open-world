@@ -1,4 +1,5 @@
 import { bridgeX, goal, khmer, pathX, peaks, start, statue, tower } from './terrain.ts'
+import { farmPlaces, farmSites, inFarm } from './homestead.ts'
 import { allSites } from './harvest.ts'
 import { inVillage, marketEntry } from './village.ts'
 
@@ -7,7 +8,7 @@ export type Place = Point & {
   id: string
   name: string
   alias: string
-  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view' | 'market' | 'garden'
+  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view' | 'market' | 'garden' | 'farm'
   approach: Point
   look?: Point
 }
@@ -27,7 +28,7 @@ export const places: Place[] = [
   { id:'trasu', name:'Rừng tràm Trà Sư', alias:'Cầu gỗ', kind:'forest', x:bridgeX(-4),z:-4, approach:at(bridgeX(9),9) },
   { id:'market', name:'Chợ quê', alias:'Đường làng · 05:00–18:00', kind:'market', x:88,z:45, approach:marketEntry },
 ]
-export const placeById = Object.fromEntries([...places,...allSites].map(p => [p.id,p])) as Record<string, Place>
+export const placeById = Object.fromEntries([...places,...allSites,...farmPlaces].map(p => [p.id,p])) as Record<string, Place>
 export const deck = Array.from({ length:73 }, (_,i) => at(bridgeX(-76+i*2),-76+i*2))
 const road = (...points: [number, number][]) => points.map(([x,z]) => at(x,z))
 // Các nhánh gặp nhau tại đúng một nút chung. Đường lên núi Cấm giữ đường cong cũ.
@@ -47,7 +48,9 @@ export const trails: Point[][] = [
   deck,
   road([deck[72].x,68],[193,83],[178,88],[164,108],[166,140]),
   road([8,62],[31,71],[49,58],[75.5,58],[88,58],[99,58],[128,58],[142,76],[152,87],[178,88]),
-  road([88,58],[88,45],[88,38]),
+  road([88,58],[88,45],[88,39.45],[88,38]),
+  road([75.5,58],[74,62],[74,74],[74,83],[74,96],[79,96],[89,96],[99,96]),
+  road([89,96],[89,90.8]),
   road([88,45],[84,44.5],[75.5,44.5],[75.5,34],[71.3,34]),
   road([75.5,44.5],[75.5,58]),
   road([88,45],[92,44.5],[99,44.5],[105.3,44.5],[105.3,41],[111,38],[117.6,41]),
@@ -145,6 +148,7 @@ export function routeTo(from: Point, to: Point): Point[] {
 }
 
 export function areaAt(p:Point) {
+  if (inFarm(p.x,p.z)) return farmSites.home
   if (inVillage(p.x,p.z)) {
     if (p.x<=76 && p.z<=44) return placeById['garden-fish']
     if (p.x>=99 && p.z<=45) return placeById['garden-stove']

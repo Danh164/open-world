@@ -1,5 +1,6 @@
 import { bounds, channelX, heightAt, inField, randomSequence, tramDistance } from './terrain'
 import { trails, type Point } from './trails'
+import { farmBuildings } from './homestead'
 import { pond, stove, gardenProps } from './harvest'
 import { buildings } from './village'
 
@@ -89,7 +90,14 @@ export function drawChart(canvas:HTMLCanvasElement|OffscreenCanvas) {
     ctx.arc(tree.x,tree.z,2.5,0,Math.PI*2)
     ctx.fill()
   }
-  for (const {x,z,width:w,depth:d} of [...buildings,stove]) {
+  const [home,field,coop]=farmBuildings
+  for (const site of [field,coop]) {
+    ctx.fillStyle='#8a4927'
+    ctx.fillRect(site.x-site.width/2,site.z-site.depth/2,site.width,site.depth)
+    ctx.fillStyle=site===field?'#87b840':'#ffd373'
+    for(let i=-1;i<=1;i++) ctx.fillRect(site.x+2*i-.76,site.z-1.9,1.52,3.8)
+  }
+  for (const {x,z,width:w,depth:d} of [...buildings,stove,home]) {
     ctx.fillStyle='#64462e'
     ctx.fillRect(x-w/2,z-d/2+.9,w,d)
     ctx.fillStyle=z<49?'#bb492b':'#a66230'

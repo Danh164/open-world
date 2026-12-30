@@ -9,6 +9,7 @@ import { placeById, places } from './trails'
 import { chapters, chapterById, ending, isDone, nextTask, notes, objectives, people,
   spotById, spots, taskName } from './story'
 import { vendors } from './vendors'
+import { FarmPrompt } from './FarmUI'
 import { GardenPrompt } from './Kitchen'
 import { Offer } from './Bag'
 import { keepsakeBonus, pageBonus } from './pantry'
@@ -210,6 +211,7 @@ export function Prompt() {
     const timer=setTimeout(()=>useGame.setState({notice:''}),2400)
     return ()=>clearTimeout(timer)
   },[notice])
+  if (nearby?.startsWith('farm-')) return <FarmPrompt/>
   if (nearby?.startsWith('garden-')) return <GardenPrompt/>
   const vendor=vendors.find(v=>v.role===nearby)
   if (vendor || nearby==='market-closed') return <button className="interaction" onClick={interact}>

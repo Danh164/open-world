@@ -10,6 +10,8 @@ import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
 import { vendors } from './vendors'
+import { FarmPanel, farmTip } from './FarmUI'
+import { farmPlaces } from './homestead'
 import { Kitchen } from './Kitchen'
 import { Fishing } from './Fishing'
 import { allSites, limit } from './harvest'
@@ -174,13 +176,14 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
+  const field=target.kind==='farm' ? farmPlaces.find(site=>site.id===target.id) : undefined
   const garden=target.kind==='garden' ? allSites.find(site=>site.id===target.id) : undefined
   const gardenTip=garden && garden.key!=='stove' && harvest.stock[garden.key]>0
     ? 'Trong giỏ · '+harvest.stock[garden.key]+'/'+limit : target.alias
@@ -188,7 +191,7 @@ export function Hud() {
   const chatted=market ? vendors.filter(v=>met.includes(v.role)).length : 0
   const marketTip=nearby==='market-closed' ? 'Chợ mở lại lúc 05:00'
     : chatted===vendors.length ? 'Đã gặp đủ người bán' : 'Đến sát sạp để trò chuyện'
-  const objective=garden ? gardenTip : tracked ? taskName(target.id) : market && reached ? marketTip
+  const objective=field?.key==='trade' ? '05:00 – 18:00' : field ? farmTip(farm,field.key) : garden ? gardenTip : tracked ? taskName(target.id) : market && reached ? marketTip
     : reached ? 'Đã đến nơi' : target.alias
   return <main className="hud">
     <Look />
@@ -208,12 +211,12 @@ export function Hud() {
     </nav>
     <DayButton/>
     {meter && <Meter/>}
-    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(garden?'kitchen':'journal')} title={garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
+    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(field?'farm':garden?'kitchen':'journal')} title={field?'Nhà mình (N)':garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
         <p>{objective}</p>
-        <div className="progress-pages"><BookOpen size={13}/> {garden ? 'Đã nấu '+harvest.cooked.length+'/'+vendors.length+' món' : market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>{garden?'G':'J'}</kbd></div>
+        <div className="progress-pages"><BookOpen size={13}/> {field ? 'Nhà cấp '+farm.level+' · '+farm.store.corn+' bắp' : garden ? 'Đã nấu '+harvest.cooked.length+'/'+vendors.length+' món' : market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>{field?'N':garden?'G':'J'}</kbd></div>
       </div>
     </button>}
     <Prompt/>
@@ -240,7 +243,8 @@ function Menu() {
   if (!panel) return null
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
-    {panel==='fishing' ? <Fishing onCatch={catchFish} onClose={()=>open(null)} count={harvest.stock.fish} limit={limit}/>
+    {panel==='farm' || panel==='work' ? <FarmPanel key={panel}/>
+      : panel==='fishing' ? <Fishing onCatch={catchFish} onClose={()=>open(null)} count={harvest.stock.fish} limit={limit}/>
       : panel==='kitchen' ? <Kitchen/> : panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
         <button className="back" aria-label="Quay lại" onClick={() => open(panel==='raceIntro'?'activities':'pause')}><ChevronLeft /></button>}
@@ -265,13 +269,14 @@ function Menu() {
         </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, nguyên liệu, các món đã nấu, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, nguyên liệu, các món đã nấu, nhà, cây trồng, gà, kho nông sản, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp, nhấn F hoặc chạm Trò chuyện để ghi lại món ăn và kỷ niệm của ông.</p>
+        <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Thả câu, chờ phao chìm rồi nhấn Space hoặc chạm Giật cần. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
@@ -282,6 +287,7 @@ function Menu() {
           <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
+          <dt>Nhà mình · Nông sản</dt><dd>N</dd>
           <dt>Túi đồ · Vườn và bếp</dt><dd>I · G</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>

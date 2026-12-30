@@ -2,6 +2,8 @@ import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, raceLengt
 import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, reward, type Pantry } from './pantry'
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
+import { farmAt } from './homestead'
+import { newFarm, work, type Farm, type FarmAction } from './farm'
 import { cookMeal, gather, ingredientNames, newHarvest, siteAt, type Harvest } from './harvest'
 import { calendar, parseWorld, type Season } from './calendar'
 import { forecast, initialWeather, weather, type WeatherMode } from './weather'
@@ -12,7 +14,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | 'farm' | 'work' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -66,6 +68,8 @@ export const location = {
 }
 
 type Game = Progress & {
+  farm:Farm
+  manage:(action:FarmAction)=>boolean
   harvest:Harvest
   catchFish:()=>boolean
   cook:(role:string)=>boolean
@@ -120,6 +124,16 @@ export const useGame = create<Game>((set, get) => ({
   ...readSound(),
   pantry:saved.pantry,
   harvest:saved.harvest,
+  farm:saved.farm,
+  manage(action) {
+    const s=get()
+    const site=farmAt(location)
+    if (!site || s.panel!=='work' || s.mode!=='foot' || input.transfer || input.reset) return false
+    const changes=work(s,site.key,calendar.hour,action)
+    if (!changes) return false
+    set(changes)
+    return true
+  },
   catchFish() {
     const s=get()
     if (s.panel!=='fishing' || s.mode!=='foot' || siteAt(location)?.key!=='fish') return false
@@ -230,6 +244,8 @@ export const useGame = create<Game>((set, get) => ({
   interact() {
     const state=get()
     if (state.mode!=='foot' || state.panel || !state.ready || input.reset || input.transfer) return
+    const farm=farmAt(location)
+    if (farm && farm.id===state.nearby) return state.open('work')
     const site=siteAt(location)
     if (site && state.nearby===site.id) {
       const key=site.key
@@ -279,7 +295,7 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), harvest:newHarvest(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -348,7 +364,7 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry ||
-        a.harvest.stock!==b.harvest.stock ||
+        a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && !!a.panel) ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
@@ -369,7 +385,7 @@ export function turn(dx: number, dy: number) {
 }
 
 export function handleKeys() {
-  const shortcuts:Record<string,Panel>={KeyI:'bag',KeyV:'activities',KeyG:'kitchen',KeyM:'map',KeyJ:'journal',KeyH:'guide'}
+  const shortcuts:Record<string,Panel>={KeyN:'farm',KeyI:'bag',KeyV:'activities',KeyG:'kitchen',KeyM:'map',KeyJ:'journal',KeyH:'guide'}
   const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE',
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {

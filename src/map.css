@@ -170,3 +170,16 @@ dialog.panel.map {
   .pin-tapa .pin-name,.pin-dilac .pin-name { margin-right:1px }
   .pin-view .pin-name { bottom:calc(50% + 13px); margin-left:-1px; width:69px; white-space:normal }
 }
+.pin-farm-home .pin-name { top:auto; left:100%; margin:0 0 0 2px }
+@container (max-width:470px) {
+  .pin-farm-home { margin-left:5.2% }
+  .pin-farm-home::before {
+    content:''; position:absolute; z-index:-1; right:50%; height:2px;
+    width:calc(var(--size)*.052); background:#fff5ca
+  }
+  .pin-farm-home .pin-name { top:auto; right:100%; left:auto; margin:0 5px 0 0 }
+}
+@container (max-width:330px) {
+  .pin-market { margin-top:-2% }
+  .pin-trasu .pin-name { width:53px; right:-21px; font-size:9px }
+}

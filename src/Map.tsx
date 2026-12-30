@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, Eye, Footprints, Landmark, Mountain, Navigation, Store, Trees, Waves, Wheat, X } from 'lucide-react'
+import { Check, ChevronRight, House, Eye, Footprints, Landmark, Mountain, Navigation, Store, Trees, Waves, Wheat, X } from 'lucide-react'
 import { location, useGame } from './game'
 import { bounds } from './terrain'
 import { width, height, path } from './chart'
+import { farmSites } from './homestead'
 import { chartImage } from './mapSource'
 import { spotById } from './story'
 import { distance, placeById, places, routeTo, type Place, type Point } from './trails'
 import './map.css'
 
-const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store, garden:Trees }
+const farmPin={...farmSites.home,alias:'Trồng bắp · Nuôi gà'}
+const atlasPlaces=[...places,farmPin]
+const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store, garden:Trees, farm:House }
 
 function paintMap(canvas: HTMLCanvasElement, full: boolean, route:Point[], target:Place, reached:boolean) {
   const chart=chartImage()
@@ -146,12 +149,13 @@ function Pin({ place, active, select, visited }: {
 
 export function Atlas() {
   const {target, visited, navigate, open}=useGame()
-  const home=target.kind==='garden' ? placeById.market : placeById[spotById[target.id]?.home ?? target.id]
+  const home=target.kind==='farm' && target.id!==farmSites.trade.id ? farmPin
+    : target.kind==='garden' || target.kind==='farm' ? placeById.market : placeById[spotById[target.id]?.home ?? target.id]
   const [selected,select]=useState(home.id==='view'?places[0]:home)
   const [mountains,setMountains]=useState(home.id==='view'||home.kind==='peak')
   const ref=useRef<HTMLCanvasElement>(null!)
   const route=useMemo(()=>routeTo(location,selected),[selected])
-  const list=places.filter(p=>(p.kind==='peak')===mountains)
+  const list=atlasPlaces.filter(p=>(p.kind==='peak')===mountains)
   const rows=useRef<HTMLDivElement>(null!)
   useEffect(()=>{
     paintMap(ref.current,true,route,selected,false)
@@ -169,7 +173,7 @@ export function Atlas() {
   },[route,selected,mountains])
   function filter(peaks:boolean) {
     setMountains(peaks)
-    const group=places.filter(p=>(p.kind==='peak')===peaks)
+    const group=atlasPlaces.filter(p=>(p.kind==='peak')===peaks)
     select(group.find(p=>p===home)??group[0])
     rows.current.scrollTop=0
   }
