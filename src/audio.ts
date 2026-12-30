@@ -45,6 +45,77 @@ function sole(ctx: AudioContext, wood: boolean) {
   return buffer
 }
 
+type FishingCue = 'cast' | 'plop' | 'nibble' | 'bite' | 'hook' | 'reel' | 'land' | 'snap'
+
+// Tiếng nước gồm một bọt khí lớn lúc chạm mặt ao và những giọt nhỏ rơi muộn hơn.
+// Dùng bộ đệm đơn kênh ngắn, chỉ tạo khi hiệu ứng được nghe lần đầu.
+function fishingBuffer(ctx: AudioContext, kind: FishingCue) {
+  const rate = 24000
+  const seconds = {cast:.32, plop:.33, nibble:.16, bite:.46, hook:.23, reel:.125, land:.62, snap:.19}
+  const buffer = ctx.createBuffer(1, Math.ceil(seconds[kind]*rate), rate)
+  const samples = buffer.getChannelData(0)
+
+  function burst(start: number, duration: number, level: number, air = false) {
+    let low = 0, mid = 0
+    const first = Math.round(rate*start)
+    const count = Math.min(samples.length-first, Math.round(rate*duration))
+    for (let j = 0; j < count; j++) {
+      const x = j/count
+      const noise = Math.random()*2-1
+      low += (noise-low)*.06
+      mid += (noise-mid)*(air ? .11+.25*x : .44)
+      const envelope = air ? Math.sin(Math.PI*x)**2 : Math.min(1,j/26)*Math.exp(-6*x)
+      samples[first+j] += (mid-low)*envelope*level
+    }
+  }
+
+  function pulse(start: number, hz: number, level: number, decay: number) {
+    const first = Math.round(rate*start)
+    const end = Math.min(samples.length, first+Math.ceil(rate*decay*6))
+    for (let j = first; j < end; j++) {
+      const t = (j-first)/rate
+      const phase = Math.PI*2*hz*t*(1+.09*t/decay)
+      samples[j] += Math.sin(phase)*Math.min(1,t*900)*Math.exp(-t/decay)*level
+    }
+  }
+
+  switch (kind) {
+    case 'cast':
+      burst(0,.3,.22,true)
+      burst(.126,.15,.08)
+      break
+    case 'hook':
+      burst(0,.15,.26,true)
+      burst(.014,.06,.17)
+      pulse(.01,265,.11,.014)
+      break
+    case 'reel':
+      // Hai nấc nhỏ của guồng, có tiếng gõ đục xen với tiếng trượt.
+      for (const t of [0,.057]) {
+        burst(t,.028,.105)
+        pulse(t,730,.045,.005)
+      }
+      break
+    case 'snap':
+      burst(0,.068,.24)
+      pulse(0,490,.095,.023)
+      break
+    default: {
+      const strength = {nibble:.32, plop:.62, bite:.9, land:1}[kind]
+      const duration = seconds[kind]
+      pulse(0,390-212*strength,.19*strength,.026)
+      burst(0,duration*.74,.25*strength)
+      if (kind==='land') burst(.17,.42,.18)
+      const drops = Math.round(14*strength**2)
+      for (let i=0; i<drops; i++) {
+        const at = duration*(.08+.65*(i+Math.random())/drops)
+        pulse(at,440+Math.random()*960,.056*strength*(1-i/drops),.009)
+      }
+    }
+  }
+  return buffer
+}
+
 function makeEngine(ctx: AudioContext) {
   const master = ctx.createGain()
   master.gain.value = 0
@@ -57,6 +128,17 @@ function makeEngine(ctx: AudioContext) {
   softSteps.connect(master)
   const dirt = Array.from({ length: 4 }, () => sole(ctx, false))
   const planks = Array.from({ length: 3 }, () => sole(ctx, true))
+  const fishingBank: Partial<Record<FishingCue,AudioBuffer>> = {}
+  function fish(kind: FishingCue) {
+    const { ready, muted, panel } = useGame.getState()
+    if (!ready || muted || panel || document.hidden || ctx.state !== 'running') return
+    const source = ctx.createBufferSource()
+    source.buffer = fishingBank[kind] ??= fishingBuffer(ctx,kind)
+    source.playbackRate.value = .92 + Math.random()*.16
+    source.connect(master)
+    source.onended = () => source.disconnect()
+    source.start()
+  }
   let index = 0
   const request = new AbortController()
   async function loadLoop(name: string, ready: (buffer: AudioBuffer) => void) {
@@ -157,10 +239,14 @@ function makeEngine(ctx: AudioContext) {
     if (document.hidden && ctx.state === 'running') void ctx.suspend().catch(() => {})
     else if (audible && ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
-  return { play, rev, setRain, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
+  return { play, rev, fish, setRain, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
 }
 
 let engine: ReturnType<typeof makeEngine> | undefined
+export function fishingSound(kind: FishingCue) {
+  engine?.fish(kind)
+}
+
 export function rainSound(strength: number) {
   engine?.setRain(strength)
 }

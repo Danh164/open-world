@@ -2,9 +2,9 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, MathUtils,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3,
 } from 'three'
-import { createRig, joint, pair, Part } from './Traveler'
+import { armSolver, createRig, joint, pair, Part } from './Traveler'
 
 export type RideMode = 'bike' | 'boat'
 export type RideMotion = {
@@ -21,28 +21,6 @@ const turn = Math.PI * 2
 const red = '#ce3829', ruby = '#92281c', cream = '#ffe6ae', gold = '#efaa47'
 const chrome = '#b6c6c2', steel = '#596463', dark = '#252d33'
 const rim = '#60301f', timber = '#ab5b2e', honey = '#df944a', jade = '#16736c'
-
-// Tìm vị trí khuỷu tay trong hệ trục của ngực để cả hai bàn tay luôn
-// bám đúng tay lái hoặc cán dầm. Các véc-tơ được dùng lại qua các khung hình.
-function armSolver({ hips, chest }: Rig) {
-  const down = new Vector3(0,-1,0)
-  const axis = new Vector3(), first = new Vector3(), second = new Vector3()
-  const inverse = new Quaternion()
-  return ({ s, shoulder, elbow }: Side, hand: Vector3) => {
-    axis.copy(hand).sub(hips.position).applyQuaternion(inverse.copy(chest.quaternion).invert())
-      .sub(shoulder.position)
-    const distance = MathUtils.clamp(axis.length(), .04, .5249)
-    axis.normalize()
-    const along = (distance*distance + .27**2 - .255**2) / (2*distance)
-    const away = Math.sqrt(Math.max(0, .27**2 - along*along))
-    first.set(.68*s,-1,.4)
-    first.addScaledVector(axis, -first.dot(axis)).setLength(away).addScaledVector(axis, along)
-    second.copy(axis).multiplyScalar(distance).sub(first)
-    shoulder.quaternion.setFromUnitVectors(down, first.normalize())
-    elbow.quaternion.setFromUnitVectors(down, second.normalize())
-      .premultiply(inverse.copy(shoulder.quaternion).invert())
-  }
-}
 
 function leg({ s, hip, knee, foot }: Side, thigh: number, bend: number, spread: number) {
   hip.rotation.set(thigh, 0, s*spread, 'ZXY')

@@ -165,18 +165,6 @@ function footbridge(g:Batch,d:Batch,random:()=>number) {
     }
   }
 
-  // Cần tre tựa cọc, sợi cước và phao hai màu.
-  const rod=(t:number)=>vec(69.36-3.84*t,.14+1.68*t-.59*t*t,33.12-1.34*t)
-  for(let i=0;i<12;i++) {
-    const t=i/12, r=.036-.023*t
-    g.stem(rod(t),rod(t+1/12),r,r-.002,i<3?wood:bamboo)
-    d.stem(rod(t),rod(t+.009),r*1.2,r*1.2,i<3?gold:wood)
-  }
-  const end=rod(1)
-  const float=vec(end.x-.1,.04,end.z-.11)
-  d.stem(end,float,.005,.004,white,3)
-  d.stem(float,vec(float.x,.17,float.z),.05,.072,white,8)
-  d.stem(vec(float.x,.17,float.z),vec(float.x,.34,float.z),.072,.011,new Color(0xff5127),8)
   // Giỏ tre thắt miệng, đai đan và quai xách.
   const at=(h:number)=>vec(69.14,h,34.82)
   const profile=[[.1,.22],[.21,.33],[.43,.31],[.59,.18],[.64,.21]]
@@ -191,6 +179,23 @@ function footbridge(g:Batch,d:Batch,random:()=>number) {
   d.stem(at(.607),at(.609),.19,0,new Color(0x4b2b24),14)
   const handle=(a:number)=>at(.635+.32*Math.sin(a)).add(vec(.199*Math.cos(a),0,0))
   for(let i=0;i<10;i++) d.stem(handle(i*Math.PI/10),handle((i+1)*Math.PI/10),.021,.021,wood,5)
+}
+
+function spareRod() {
+  const g=new Batch()
+  // Cần tre tựa cọc, sợi cước và phao hai màu.
+  const rod=(t:number)=>vec(69.36-3.84*t,.14+1.68*t-.59*t*t,33.12-1.34*t)
+  for(let i=0;i<12;i++) {
+    const t=i/12, r=.036-.023*t
+    g.stem(rod(t),rod(t+1/12),r,r-.002,i<3?wood:bamboo)
+    g.stem(rod(t),rod(t+.009),r*1.2,r*1.2,i<3?gold:wood)
+  }
+  const end=rod(1)
+  const float=vec(end.x-.1,.04,end.z-.11)
+  g.stem(end,float,.005,.004,white,3)
+  g.stem(float,vec(float.x,.17,float.z),.05,.072,white,8)
+  g.stem(vec(float.x,.17,float.z),vec(float.x,.34,float.z),.072,.011,new Color(0xff5127),8)
+  return g.geometry()
 }
 
 function details() {
@@ -229,6 +234,8 @@ const rippleFade:MeshLambertMaterial['onBeforeCompile']=shader=>{
 
 export function Pond() {
   const {base,near,glints,rings,fade,fish,pose}=useMemo(details,[])
+  const rod=useMemo(spareRod,[])
+  const fishing=useGame(s=>!!s.fishing)
   const low=useGame(s=>s.quality==='low')
   const root=useRef<Group>(null!), close=useRef<Group>(null!)
   const light=useRef<Mesh>(null!)
@@ -258,7 +265,7 @@ export function Pond() {
       const rain=i>=(low?9:17)
       const phase=(t*(rain?1.1:.49)+i*.713)%1
       const a=i*2.4,r=i===0?0:.19+.64*Math.abs(Math.sin(i*3.73))
-      const x=i===0?65.42:pond.x+pond.rx*r*Math.cos(a), z=i===0?31.67:pond.z+pond.rz*r*Math.sin(a)
+      const x=i===0 && !fishing?65.42:pond.x+pond.rx*r*Math.cos(a), z=i===0 && !fishing?31.67:pond.z+pond.rz*r*Math.sin(a)
       pose.position.set(x,.049,z)
       pose.scale.setScalar((rain ? .28 : .61)*phase)
       fade.setX(i,1-smooth(.43,1,phase))
@@ -273,6 +280,7 @@ export function Pond() {
       <meshLambertMaterial vertexColors side={DoubleSide}/>
     </mesh>
     <group ref={close}>
+      <mesh geometry={rod} visible={!fishing}><meshLambertMaterial vertexColors side={DoubleSide}/></mesh>
       <mesh geometry={near} receiveShadow>
         <meshLambertMaterial vertexColors side={DoubleSide}/>
       </mesh>

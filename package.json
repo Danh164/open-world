@@ -1,6 +1,6 @@
 {
   "name": "that-son-huyen-bi",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +18,8 @@
     "test:village": "node tests/village.mjs",
     "test:weather": "node tests/weather.mjs",
     "test:activities": "node tests/activities.mjs",
-    "test:journey": "node --experimental-strip-types tests/journey.mjs"
+    "test:journey": "node --experimental-strip-types tests/journey.mjs",
+    "test:fishing": "node tests/fishing.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^5.2.5",

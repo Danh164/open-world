@@ -177,7 +177,7 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
@@ -194,7 +194,7 @@ export function Hud() {
     : chatted===vendors.length ? 'Đã gặp đủ người bán' : 'Đến sát sạp để trò chuyện'
   const objective=field?.key==='trade' ? '05:00 – 18:00' : field ? farmTip(farm,field.key) : garden ? gardenTip : tracked ? taskName(target.id) : market && reached ? marketTip
     : reached ? 'Đã đến nơi' : target.alias
-  return <main className="hud">
+  return <main className={fishing?'hud by-pond':'hud'}>
     <Look />
     <header>
       <Emblem />
@@ -212,7 +212,7 @@ export function Hud() {
     </nav>
     <DayButton/>
     {meter && <Meter/>}
-    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(field?'farm':garden?'kitchen':'journal')} title={field?'Nhà mình (N)':garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
+    {fishing ? <Fishing phase={fishing} count={harvest.stock.fish} limit={limit} onClose={stopFishing}/> : mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(field?'farm':garden?'kitchen':'journal')} title={field?'Nhà mình (N)':garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
@@ -220,11 +220,11 @@ export function Hud() {
         <div className="progress-pages"><BookOpen size={13}/> {field ? 'Nhà cấp '+farm.level+' · '+farm.store.corn+' bắp' : garden ? 'Đã nấu '+harvest.cooked.length+'/'+vendors.length+' món' : market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>{field?'N':garden?'G':'J'}</kbd></div>
       </div>
     </button>}
-    <Prompt/>
-    {mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
+    {!fishing && <Prompt/>}
+    {!fishing && mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
     <MiniMap />
-    {showKeys && <Hints />}
-    <TouchControls />
+    {!fishing && showKeys && <Hints />}
+    {!fishing && <TouchControls />}
   </main>
 }
 
@@ -234,7 +234,7 @@ const titles = {
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
 function Menu() {
-  const { panel, open, catchFish, harvest, restart, preset, setQuality, meter, setMeter, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
+  const { panel, open, restart, preset, setQuality, meter, setMeter, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
   const dialog = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = dialog.current
@@ -246,7 +246,6 @@ function Menu() {
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
     {panel==='farm' || panel==='work' ? <FarmPanel key={panel}/>
       : panel==='postcards' ? <Postcards/>
-      : panel==='fishing' ? <Fishing onCatch={catchFish} onClose={()=>open(null)} count={harvest.stock.fish} limit={limit}/>
       : panel==='kitchen' ? <Kitchen/> : panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
         <button className="back" aria-label="Quay lại" onClick={() => open(panel==='raceIntro'?'activities':'pause')}><ChevronLeft /></button>}
@@ -281,7 +280,7 @@ function Menu() {
         <p>Nhấn P hoặc mở Sổ tay → Bưu thiếp. Chọn một người để tìm món quà rồi ghé thăm họ. Khi trò chuyện, chọn Tặng quà và xác nhận. Chạm vào bưu thiếp để lật xem lời ông. Mỗi người giữ một tấm, bạn có thể sưu tập theo thứ tự tùy thích.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
-        <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Thả câu, chờ phao chìm rồi nhấn Space hoặc chạm Giật cần. Chọn Đến bếp và nhấn F để nấu.</p>
+        <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Tại ao, nhấn F để thả câu. Chờ phao chìm hẳn rồi nhấn Space hoặc chạm Giật cần. Giữ để thu dây, nhả khi dây căng, kéo tiếp khi lực giảm. Nhấn Esc hoặc chạm Cất cần để dừng. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>

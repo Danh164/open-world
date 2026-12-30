@@ -1,11 +1,12 @@
-import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, raceLength, type Mode, type Waterway } from './activities'
+import { bikeRestricted, clamp, boatStarts, heat, landing, newHeat, raceExit, raceLength, type Mode, type Waterway } from './activities'
 import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, reward, type Pantry } from './pantry'
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
 import { cardFor, closed, giftStop, present, type Trip } from './postcards'
 import { farmAt } from './homestead'
 import { newFarm, work, type Farm, type FarmAction } from './farm'
-import { cookMeal, gather, ingredientNames, newHarvest, siteAt, type Harvest } from './harvest'
+import { cookMeal, gather, ingredientNames, limit, newHarvest, siteAt, type Harvest } from './harvest'
+import { advanceLine, fishingPose, pullLine, readyLine, type Phase } from './angling'
 import { calendar, parseWorld, type Season } from './calendar'
 import { forecast, initialWeather, weather, type WeatherMode } from './weather'
 import { initialQuality, type Preset, type Quality } from './performance'
@@ -15,7 +16,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | 'farm' | 'work' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'farm' | 'work' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -75,7 +76,8 @@ type Game = Progress & {
   farm:Farm
   manage:(action:FarmAction)=>boolean
   harvest:Harvest
-  catchFish:()=>boolean
+  fishing:Phase|null
+  stopFishing:()=>void
   cook:(role:string)=>boolean
   pantry:Pantry
   purchase:()=>boolean
@@ -164,13 +166,11 @@ export const useGame = create<Game>((set, get) => ({
     set(changes)
     return true
   },
-  catchFish() {
-    const s=get()
-    if (s.panel!=='fishing' || s.mode!=='foot' || siteAt(location)?.key!=='fish') return false
-    const harvest=gather(s.harvest,'fish')
-    if (!harvest) return false
-    set({harvest})
-    return true
+  fishing:null,
+  stopFishing() {
+    if (!get().fishing) return
+    releaseRod()
+    set({fishing:null})
   },
   cook(role) {
     const s=get()
@@ -273,13 +273,21 @@ export const useGame = create<Game>((set, get) => ({
   },
   interact() {
     const state=get()
-    if (state.mode!=='foot' || state.panel || !state.ready || input.reset || input.transfer) return
+    if (state.mode!=='foot' || state.panel || state.fishing || !state.ready || input.reset || input.transfer) return
     const farm=farmAt(location)
     if (farm && farm.id===state.nearby) return state.open('work')
     const site=siteAt(location)
     if (site && state.nearby===site.id) {
       const key=site.key
-      if (key==='fish') return state.open('fishing')
+      if (key==='fish') {
+        clearInput()
+        angler.line=readyLine(state.harvest.stock.fish>=limit)
+        angler.clock=angler.orbit=angler.tilt=0
+        fishingPose.active=true
+        fishingPose.reel=0
+        set({fishing:angler.line.phase,notice:''})
+        return
+      }
       if (key==='stove') return state.open('kitchen')
       const harvest=gather(state.harvest,key)
       if (!harvest) return state.open('kitchen')
@@ -337,7 +345,8 @@ export const useGame = create<Game>((set, get) => ({
   open(panel) {
     if (get().panel==='result') return get().leaveRace()
     clearInput()
-    set({ panel, notice:'' })
+    releaseRod()
+    set({ panel, fishing:null, notice:'' })
   },
   setMeter(meter) {
     try { localStorage.setItem('that-son:fps',meter?'on':'off') } catch { /* Giữ trong phiên */ }
@@ -409,7 +418,55 @@ export function autoSave() {
   }
 }
 
+// Chỉ lưu giai đoạn ở Zustand. Không buộc toàn bộ giao diện vẽ lại mỗi khung hình.
+export const angler={
+  line:readyLine(), held:new Set<string>(), clock:0, orbit:0, tilt:0,
+}
+function releaseRod() {
+  angler.held.clear()
+  fishingPose.active=false
+}
+
+export function pressRod(source:string) {
+  const state=useGame.getState()
+  if (!state.fishing || state.panel || angler.held.has(source)) return
+  if (state.harvest.stock.fish>=limit) return state.stopFishing()
+  angler.held.add(source)
+  if (angler.held.size>1) return
+  const line=pullLine(angler.line,false)
+  if (line===angler.line) return
+  angler.line=line
+  useGame.setState({fishing:line.phase})
+}
+export function tickFishing(seconds:number) {
+  const state=useGame.getState()
+  if (!state.fishing || state.panel || document.hidden) return
+  if (state.mode!=='foot' || input.reset || input.transfer || siteAt(location)?.key!=='fish') {
+    state.stopFishing()
+    return
+  }
+  const dt=Math.min(seconds,.10)
+  angler.clock+=dt
+  const line=advanceLine(angler.line,dt,angler.held.size>0)
+  angler.line=line
+  if (line.phase===state.fishing) return
+  if (line.phase==='caught') {
+    const harvest=gather(state.harvest,'fish')
+    if (harvest) {
+      useGame.setState({fishing:'caught',harvest})
+      return
+    }
+    line.phase='full'
+  }
+  useGame.setState({fishing:line.phase})
+}
+
 export function turn(dx: number, dy: number) {
+  if (useGame.getState().fishing) {
+    angler.orbit=clamp(angler.orbit+dx*.003,-.34,.34)
+    angler.tilt=clamp(angler.tilt+dy*.002,-.12,.18)
+    return
+  }
   view.yaw += dx * 0.005
   view.pitch = Math.min(1.04, Math.max(-0.26, view.pitch + dy * 0.004))
 }
@@ -420,8 +477,24 @@ export function handleKeys() {
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey) return
-    const { ready, mode, panel, open, restart, showKeys, toggleRide } = useGame.getState()
+    const { ready, mode, panel, open, restart, showKeys, toggleRide, fishing, stopFishing } = useGame.getState()
     if (!ready) return
+    if (fishing) {
+      if (e.code==='Escape') {
+        e.preventDefault()
+        if (!e.repeat) stopFishing()
+        return
+      }
+      if (e.code==='Space' || e.code==='KeyF') {
+        e.preventDefault()
+        if (!e.repeat) pressRod(e.code)
+        return
+      }
+      if (e.code==='KeyB'||e.code==='KeyR'||move.includes(e.code) && e.code!=='KeyQ' && e.code!=='KeyE') {
+        if (e.repeat) return
+        stopFishing()
+      }
+    }
     if (e.code === 'Escape' && !e.repeat) {
       open(panel ? null : 'pause')
       return
@@ -446,7 +519,7 @@ export function handleKeys() {
       input.keys.add(e.code)
     }
   }
-  function keyup(e: KeyboardEvent) { input.keys.delete(e.code) }
+  function keyup(e: KeyboardEvent) { input.keys.delete(e.code); angler.held.delete(e.code) }
   function blur() {
     const game = useGame.getState()
     clearInput()

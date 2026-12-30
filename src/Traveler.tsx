@@ -4,6 +4,7 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh,
   MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Sphere, SphereGeometry, Vector3,
 } from 'three'
+import { fishingPose } from './angling'
 import { weather } from './weather'
 
 type Motion = { speed: number; grounded: boolean; vertical: number; paused: boolean }
@@ -398,6 +399,64 @@ export function createRig(helmet = false) {
   return { root, hips, chest, head, ribbon, sides, material, syncPose }
 }
 
+type Rig = ReturnType<typeof createRig>
+
+// Đưa điểm nắm từ hệ trục nhân vật về vai, rồi giải tam giác vai, khuỷu và bàn tay.
+// Dùng chung cho cần câu, tay lái và cán dầm.
+export function armSolver({ hips, chest }: Rig, elbowZ = .4) {
+  const down = new Vector3(0,-1,0)
+  const axis = new Vector3(), first = new Vector3(), second = new Vector3()
+  const inverse = new Quaternion()
+  return ({ s, shoulder, elbow }: Rig['sides'][number], hand: Vector3) => {
+    axis.copy(hand).sub(hips.position).applyQuaternion(inverse.copy(hips.quaternion).invert())
+      .sub(chest.position).applyQuaternion(inverse.copy(chest.quaternion).invert()).sub(shoulder.position)
+    const distance = MathUtils.clamp(axis.length(), .04, .5249)
+    axis.normalize()
+    const along = (distance*distance + .27**2 - .255**2) / (2*distance)
+    const away = Math.sqrt(Math.max(0, .27**2 - along*along))
+    first.set(.68*s,-1,elbowZ)
+    first.addScaledVector(axis, -first.dot(axis)).setLength(away).addScaledVector(axis, along)
+    second.copy(axis).multiplyScalar(distance).sub(first)
+    shoulder.quaternion.setFromUnitVectors(down, first.normalize())
+    elbow.quaternion.setFromUnitVectors(down, second.normalize())
+      .premultiply(inverse.copy(shoulder.quaternion).invert())
+  }
+}
+
+function anglerStance(rig: Rig) {
+  const { hips, chest, head, ribbon, sides } = rig
+  // Hướng khuỷu tay ra trước để cẳng tay đỡ cần không xuyên ngang ngực.
+  const reach = armSolver(rig,-.78), hand = new Vector3()
+  return (time: number) => {
+    const { grip, pitch, strain, reel } = fishingPose
+    const raised = MathUtils.smoothstep(pitch,.12,1.06)
+    const breath = Math.sin(2.6*time)
+    hips.position.set(0,.806-.041*strain,0)
+    hips.rotation.y = 0
+    chest.position.y = .005*breath
+    chest.rotation.set(-.092+.119*raised+.085*strain+.007*breath, .068-.074*strain, -.025*strain)
+    head.rotation.set(-.164+.128*raised-chest.rotation.x, -chest.rotation.y-.045, .02*strain)
+    ribbon.rotation.set(-.67+.097*Math.sin(weather.elapsed*3.1), .03*breath, -1.07)
+    // Chân trái trước, chân phải sau, giữ hai bàn chân trên ván khi hạ trọng tâm.
+    const height = hips.position.y-.112
+    const bend = Math.acos(Math.hypot(.106,height)/(2*legLength))
+    for (const side of sides) {
+      const { s, hip, knee, foot } = side
+      hip.rotation.set(Math.atan2(-.106*s,height)+bend,0,0)
+      knee.rotation.x = -2*bend
+      foot.rotation.x = 2*bend-hip.rotation.x
+      hand.set(grip.x,grip.y,grip.z)
+      if (s===-1) {
+        hand.x -= .045
+        hand.y += -.135*Math.sin(pitch)+.025*Math.sin(reel)
+        hand.z += .135*Math.cos(pitch)-.025*Math.cos(reel)
+      }
+      reach(side,hand)
+    }
+    rig.syncPose()
+  }
+}
+
 // Một vòng chạy của một chân. Mỗi hàng cách nhau 1/10 vòng, theo thứ tự
 // tầm với trước hông (m), độ nhấc đế giày (m), góc mũi giày (rad).
 // Chân trụ trong 20% đầu vòng. Sau khi đạp đất, gót co lên rồi gối dẫn bước.
@@ -418,6 +477,7 @@ function sampleRun(phase: number, channel: number) {
 
 export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => void }) {
   const rig = useMemo(createRig, [])
+  const fish = useMemo(()=>anglerStance(rig),[rig])
   const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
   useEffect(() => () => {
     rig.root.traverse(obj => {
@@ -434,6 +494,12 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     const anim = state.current
     const speed = Math.min(motion.speed, 7)
     anim.time += dt
+    if (fishingPose.active) {
+      anim.walk = anim.run = anim.air = 0
+      anim.phase = .88
+      fish(anim.time)
+      return
+    }
     anim.walk = MathUtils.damp(anim.walk, Math.min(speed/1.8, 1), 14, dt)
     anim.run = MathUtils.damp(anim.run, MathUtils.smoothstep(speed, 3.55, 6.5), 13, dt)
     anim.air = MathUtils.damp(anim.air, motion.grounded ? 0 : 1, 19, dt)
@@ -484,9 +550,9 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       hip.rotation.z = -.02*shift
       knee.rotation.x = -2*bend
       foot.rotation.x = toe - hip.rotation.x + 2*bend
-      shoulder.rotation.x = -(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72
-      shoulder.rotation.z = s*(.18 + .03*breath + .07*sprint + .045*rain + air*(motion.vertical < 0 ? .86 : .44))
-      elbow.rotation.x = .225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46
+      shoulder.rotation.set(-(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72, 0,
+        s*(.18 + .03*breath + .07*sprint + .045*rain + air*(motion.vertical < 0 ? .86 : .44)))
+      elbow.rotation.set(.225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46,0,0)
     }
     rig.syncPose()
   })

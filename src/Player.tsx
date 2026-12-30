@@ -15,13 +15,14 @@ import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
 import { Ride } from './Rides'
 import { Traveler } from './Traveler'
+import { FishingRig } from './FishingRig'
 import { footfall, motorSound } from './audio'
 import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, start, statue, tower } from './terrain'
 import { areaAt, deck, distance as separation, places } from './trails'
 import { paddyObstacles } from './Paddies'
 import { quarryObstacles } from './Quarry'
 import { summitObstacles } from './Summits'
-import { defaults, input, location, origin, useGame, view } from './game'
+import { angler, defaults, input, location, origin, useGame, view } from './game'
 import { trunks } from './Flora'
 import { ForestObstacles, railing } from './Scenery'
 
@@ -95,6 +96,7 @@ function cameraRange(pivot: Vector3, ray: Vector3, max: number) {
 
 export function Player() {
   const mode=useGame(s=>s.mode)
+  const fishing=useGame(s=>!!s.fishing)
   const runningTicks=useRef(0)
   const lastCamera=useMemo(()=>({pivot:new Vector3(Infinity,0,0),yaw:0,pitch:0,distance:0,range:0}),[])
   const { world, rapier } = useRapier()
@@ -112,7 +114,7 @@ export function Player() {
       drive: { speed:0, heading:origin.yaw, mode:'foot' as Mode },
       riding: { speed:0, steer:0, throttle:0, pitch:0, paused:false },
       motion: { speed: 0, grounded: false, vertical: 0, paused: false, jumped: false },
-      follow: { range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
+      follow: { fishing:0, range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
     }
   }, [world, rapier])
   useEffect(() => () => { world.removeCharacterController(controller) }, [controller, world])
@@ -160,7 +162,13 @@ export function Player() {
     }
     const dt = 1 / 60
     const held = (a: string, b = '') => Number(input.keys.has(a) || input.keys.has(b))
-    view.yaw += (held('KeyE') - held('KeyQ')) * 2.35 * dt
+    const swivel=(held('KeyE') - held('KeyQ')) * 2.35 * dt
+    if (state.fishing) {
+      angler.orbit=clamp(angler.orbit+swivel*.47,-.34,.34)
+      velocity.x=velocity.z=0
+      const delta=Math.PI/2-follow.facing
+      follow.facing+=Math.atan2(Math.sin(delta),Math.cos(delta))*.25
+    } else view.yaw+=swivel
     const right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + input.stickX
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
     const p = player.translation()
@@ -275,7 +283,7 @@ export function Player() {
     if (p.y < -2 || !Number.isFinite(p.y)) input.reset = true
   })
 
-  useFrame(({ camera }, frameTime) => {
+  useFrame(({ camera, size }, frameTime) => {
     riding.paused = motion.paused = useGame.getState().panel !== null
     if (!model.current || motion.paused || mode==='race') return
     location.speed=riding.speed=motion.speed
@@ -305,12 +313,27 @@ export function Player() {
       Object.assign(lastCamera,{yaw,pitch,distance,range})
     }
     follow.range=Math.min(lastCamera.range,MathUtils.damp(follow.range,lastCamera.range,10,dt))
-    camera.position.copy(pivot).addScaledVector(ray, follow.range)
-    camera.rotation.set(-pitch, -yaw, 0, 'YXZ')
+    // Trượt lại gần vai khi buông câu. Giữ nguyên góc nhìn khám phá để trả lại khi cất cần.
+    follow.fishing=MathUtils.damp(follow.fishing,fishing?1:0,8,dt)
+    let heading=yaw, elevation=pitch, range=follow.range
+    if (follow.fishing>.001) {
+      const blend=follow.fishing
+      const aspect=size.width/size.height
+      const offset=clamp(aspect*.38,.16,.83)
+      const aim=-Math.PI/2-offset+angler.orbit*Math.min(1,aspect)
+      heading+=Math.atan2(Math.sin(aim-yaw), Math.cos(aim-yaw))*blend
+      elevation=MathUtils.lerp(pitch,.255+angler.tilt,blend)
+      range=MathUtils.lerp(range,5.28,blend)
+      pivot.x-=2.06*blend
+      pivot.y=MathUtils.lerp(pivot.y,follow.y+1.06,blend)
+      ray.set(-Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),Math.cos(heading)*Math.cos(elevation))
+    }
+    camera.position.copy(pivot).addScaledVector(ray, range)
+    camera.rotation.set(-elevation, -heading, 0, 'YXZ')
     camera.updateMatrixWorld()
     const state = useGame.getState()
     const meters = separation(pivot, state.target)
-    Object.assign(location, { x, y, z, yaw, meters: Math.round(meters) })
+    Object.assign(location, { x, y, z, yaw:heading, meters: Math.round(meters) })
     if (!follow.ready) {
       follow.ready = true
       useGame.setState({ ready: true })
@@ -338,6 +361,7 @@ export function Player() {
     <group ref={model} position-y={-offset} visible={mode!=='race'}>
       {mode==='foot' ? <Traveler motion={motion} onStep={() => footfall('step', motion.speed)} /> :
         mode!=='race' && <Ride mode={mode} motion={riding}/>}
+      {fishing && <FishingRig/>}
       <Shadow ref={shadow} visible={mode!=='boat'} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />
     </group>
   </RigidBody>

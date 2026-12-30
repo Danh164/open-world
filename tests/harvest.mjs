@@ -52,19 +52,38 @@ try {
     assert.ok(x>=68.25 && Math.abs(z-34)<.82)
   } finally { await page.keyboard.up('w') }
   await tap('.garden-action')
-  await phase('idle')
-  await tap('.cast-action')
   await phase('waiting')
+  assert.equal(await page.getByRole('dialog').count(),0)
+  assert.ok(await page.locator('canvas').first().isVisible())
+  assert.equal(await page.evaluate(()=>game.useGame.getState().panel),null)
   await press('Space')
   await phase('early')
   assert.equal((await saved()).harvest.stock.fish,0)
   await press('Space')
+  await phase('nibble')
   await phase('bite')
   await tap('.cast-action')
+  await phase('fight')
+  assert.equal((await saved()).harvest.stock.fish,0)
+  // Giữ và nhả theo vạch lực đang hiển thị, không can thiệp vào mô phỏng.
+  const nextPull=high=>page.waitForFunction(high=>{
+    const ui=document.querySelector('.angling')
+    if (ui.dataset.phase!=='fight') return true
+    const value=parseFloat(ui.querySelector('.pull-range span').style.left)
+    return high ? value>=68 : value<29
+  },high)
+  for (let i=0;i<18;i++) {
+    await page.keyboard.down('Space')
+    await nextPull(true)
+    await page.keyboard.up('Space')
+    await nextPull(false)
+    if (await page.locator('.angling').getAttribute('data-phase')!=='fight') break
+  }
   await phase('caught')
   assert.equal((await saved()).harvest.stock.fish,1)
-  await button('Đóng').tap()
-  console.log('Đã đi hết cầu ván, giật sớm một lần rồi câu được cá bằng phím và cảm ứng.')
+  await button('Cất cần').tap()
+  assert.equal(await page.locator('.angling').count(),0)
+  console.log('Đã câu ngay trên cầu, giật sớm rồi thu dây thành công bằng phím và cảm ứng.')
 
   await page.setViewportSize({width:640,height:360})
   for(const [i,key] of ['mango','palm','flower','rice'].entries()) {

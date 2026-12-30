@@ -1,96 +1,75 @@
-dialog.panel.fishing {
-  width:min(680px,94vw); max-height:95dvh; border:1px solid #f4d598; background:#fffaeb;
-  overscroll-behavior:contain
+/* Điều khiển trực tiếp trên cầu ván, để trống toàn bộ vùng nước. */
+.angling { position:absolute; inset:0; pointer-events:none }
+.by-pond .fish-strip {
+  display:flex; align-items:center; justify-content:space-between; gap:20px;
+  position:absolute; bottom:var(--bottom); left:50%; transform:translateX(-50%);
+  border-radius:20px; padding:11px 13px 10px 19px;
+  width:min(490px,90vw); min-height:96px;
+  color:#fffaeb; background:linear-gradient(113deg,#0e332ef2,#113c33eb);
+  border:1px solid #fce3988c; box-shadow:0 5px 22px #0f2e3142;
 }
-.fishing-title {
-  display:flex; align-items:center; gap:11px; color:#ffdf92; padding:15px 68px 15px 23px;
-  background:linear-gradient(120deg,#104037,#255a45)
+.fish-copy { flex:1; min-width:0; font-size:13px; line-height:1.4 }
+.fish-lead,.cast-action,.stow-rod,.rod-meter { display:flex; align-items:center; gap:8px }
+.fish-lead { color:#ffdf8c }
+.fish-lead strong { font:700 19px/1.3 var(--serif) }
+.fish-lead span {
+  font-size:12px; font-weight:600; font-variant-numeric:tabular-nums;
+  color:#ffefa9; background:#fff2bd1c; padding:2px 7px; border-radius:12px; margin-left:auto
 }
-.fishing-title h2 { color:#fff8e7; font-size:26px }
-.fishing-title b {
-  border-radius:18px; padding:4px 13px; margin-left:auto; font-size:13px; line-height:1.55;
-  background:#ffe3a0; color:#6c4519; font-variant-numeric:tabular-nums
+.fish-lead svg { flex:none }
+.fish-copy small { margin-top:4px; color:#fff8dc; font-size:12px; line-height:1.45 }
+.fishing-controls { display:grid; justify-items:center; align-items:center; gap:3px; flex:none }
+.cast-action,.stow-rod { justify-content:center; padding:6px 12px; touch-action:none; font-weight:600; text-shadow:none; -webkit-touch-callout:none }
+.cast-action { min-height:46px; width:100%; color:#263e2f; background:#ffdf93; border-radius:13px; font-size:14px; box-shadow:0 3px #b18340 }
+.cast-action:hover { background:#ffedba }
+.cast-action:active,.angling[data-held=true][data-phase=fight] .cast-action { transform:translateY(2px); box-shadow:0 1px #805824; background:#ffce63 }
+.cast-action:disabled { opacity:.7 }
+.cast-action kbd,.stow-rod kbd { font-size:11px; min-width:0; height:20px; color:white; padding-inline:5px }
+.stow-rod { font-size:12px; color:#f9efd0; min-height:32px; gap:5px }
+.stow-rod:hover { color:#ffdc88 }
+.rod-meter { margin-top:5px; font-size:11px; color:#fff7dc }
+.rod-meter>span { min-width:48px }
+.pull-range,.line-length,.bite-timer { height:7px; flex:1; background:#0d241e; border-radius:5px; position:relative }
+.pull-range { background:linear-gradient(to right,#80b8da 12%,#6cd89d 12% 63%,#ffd367 63% 74%,#ff714d 74%) }
+.pull-range span { position:absolute; top:-4px; left:32%; transform:translateX(-50%); background:white; border-radius:3px; width:5px; height:15px; box-shadow:0 0 0 1px #1a201a }
+.line-length span,.bite-timer span { display:block; height:100%; background:#ffe190; border-radius:inherit; transform:scaleX(0); transform-origin:left }
+.bite-timer { height:5px; margin-top:7px }
+.angling[data-phase=bite] .cast-action,.angling[data-phase=fight][data-pull=high] .cast-action { color:white; background:#bd4a26; box-shadow:0 3px #692915 }
+.angling[data-phase=fight][data-pull=high] small { color:#ffbc8a; font-weight:600 }
+.release-label,.angling[data-phase=fight][data-pull=high][data-held=true] .rod-label { display:none }
+.angling[data-phase=fight][data-pull=high][data-held=true] .release-label { display:inline }
+.angling[data-phase=fight][data-pull=low] small { color:#ace1ff; font-weight:600 }
+.strike-pin { visibility:hidden;
+  position:absolute; left:0; top:0; display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+  color:#fffbdc; background:#b33d19; border:2px solid #ffe8a2; box-shadow:0 2px 9px #29140059; font:bold 22px/1 var(--serif)
 }
-.panel .fishing-title .close { color:#fff7d9; top:11px; right:12px; border-radius:50% }
-.panel .fishing-title .close:focus-visible { outline:2px solid #ffe5a3; outline-offset:-3px }
-.panel .fishing-title .close:hover { background:#ffffff1c; color:#ffda7b }
-.pond-view { display:block; width:100%; height:clamp(196px,min(44dvh,41vw),300px) }
-.pond-float { animation:pond-bob 1.9s ease-in-out alternate infinite; transform-origin:374px 208px }
-.pond-shadow { animation:pond-swim 5s ease-in-out alternate infinite }
-.pond-shimmer { animation:pond-glitter 2.5s ease-in-out alternate infinite }
-.pond-ripple { animation:pond-wave 1.8s linear infinite }
-.pond-catch,.pond-bite,.pond-hook { display:none; transform-origin:374px 150px }
-.angling[data-phase=waiting] .pond-line { transform-origin:365px 59px; animation:pond-feed .48s ease-out }
-.angling[data-phase=waiting] .pond-float { animation:pond-throw .48s ease-out,pond-bob .82s .48s ease-in-out alternate infinite }
-.angling[data-phase=bite] .pond-float { animation:pond-tug .24s ease-in-out alternate infinite }
-.angling[data-phase=bite] .pond-bite { display:block; animation:pond-alert .33s ease-out alternate infinite }
-.angling[data-phase=caught] :is(.pond-float,.pond-line) { display:none }
-.angling[data-phase=caught] .pond-catch { display:block; animation:pond-land .46s ease-out both }
-.angling[data-phase=caught] .pond-hook { display:block; animation:pond-haul .46s ease-out both; transform-origin:363px 59px }
-.angling[data-hidden=true] .pond-view * { animation-play-state:paused }
-@keyframes pond-bob { to { transform:translateY(4px) rotate(7deg) } }
-@keyframes pond-swim { to { transform:translate(-82px,-7px) } }
-@keyframes pond-glitter { to { transform:translateX(8px); opacity:.35 } }
-@keyframes pond-wave { from { transform:scale(.28); opacity:.8 } to { transform:scale(1.3); opacity:0 } }
-@keyframes pond-throw { from { transform:translate(-10px,-87px) } }
-@keyframes pond-feed { from { transform:scale(.38) } }
-@keyframes pond-haul { from { transform:scaleY(4) } 62% { transform:scaleY(.44) } to { transform:scaleY(1) } }
-@keyframes pond-tug {
-  from { transform:translateY(22px) rotate(11deg) }
-  to { transform:translateY(40px) rotate(-10deg) }
+@media(pointer:coarse),(max-width:800px) {
+  .angling kbd { display:none }
+  .cast-action { min-width:118px }
+  .by-pond .fish-strip { gap:12px; width:min(413px,94vw); padding:10px 12px; border-radius:16px }
+  .fish-copy small { font-size:11px }
+  .fish-lead strong { font-size:16px }
+  .fish-lead { gap:5px }
+  .fish-lead span { font-size:11px }
+  .stow-rod { min-height:36px }
 }
-@keyframes pond-alert { from { transform:scale(.96) } to { transform:scale(1.08) } }
-@keyframes pond-land {
-  from { transform:translateY(90px) scale(.35); opacity:.2 }
-  62% { transform:translateY(-12px) scale(1.2) }
-  to { transform:translateY(0) }
-}
-.bite-timer { height:6px; background:#dcb870 }
-.bite-timer span { display:none; height:100%; background:#ffe17d; transform-origin:left }
-.angling[data-phase=bite] .bite-timer { background:#574433 }
-.angling[data-phase=bite] .bite-timer span { display:block }
-.fishing-body {
-  display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:20px;
-  padding:20px 24px 22px
-}
-.fishing-body h3 { font:700 23px/1.26 var(--serif); letter-spacing:-.02em }
-.panel .fishing-body p { font-size:13px; line-height:1.5; min-height:3em; color:#535338; margin:6px 0 0 }
-.cast-action {
-  display:flex; align-items:center; justify-content:center; gap:9px; background:#20503f; color:#fff7dc;
-  border:1px solid #1f4b38; border-radius:11px; font-size:15px; font-weight:600; min-height:50px;
-  padding:10px 16px; min-width:184px; box-shadow:0 3px 0 #113d2e
-}
-.cast-action:hover { background:#32664d }
-.cast-action:active { transform:translateY(2px); box-shadow:none }
-.cast-action kbd { height:22px; font-size:11px; padding-inline:6px }
-.angling[data-phase=bite] h3 { color:#983814 }
-.angling[data-phase=bite] .cast-action { background:#ffcc54; color:#513215; border-color:#de952e; box-shadow:0 3px 0 #995218 }
-.angling[data-phase=bite] kbd { color:#fffbdf }
-@media(max-width:599px) and (orientation:portrait) {
-  .fishing-body { grid-template-columns:1fr; text-align:center; gap:15px; padding:17px 18px 21px }
-  .panel .fishing-body p { text-align:center; font-size:12px }
-  .fishing-body h3 { font-size:21px }
-  .pond-view { height:clamp(170px,54vw,286px) }
-}
-@media(max-width:600px),(max-height:520px) {
-  .fishing-title { gap:8px; padding:12px 53px 12px 15px }
-  .fishing-title h2 { font-size:21px }
-  .fishing-title b { padding:4px 9px; font-size:11px }
-  .panel .fishing-title .close { top:5px; right:6px }
-  .cast-action { min-width:140px }
+@media(max-width:430px) {
+  .cast-action { min-width:98px; min-height:53px; font-size:13px; gap:6px; padding:5px 8px }
+  .stow-rod { min-height:39px }
+  .by-pond .fish-strip { min-height:118px; gap:11px }
+  .fish-lead svg { display:none }
+  .fish-lead strong { font-size:15px }
+  .fish-copy small { font-size:11px }
+  .rod-meter>span { min-width:43px }
 }
 @media(max-height:520px) and (orientation:landscape) {
-  dialog.panel.fishing { width:min(680px,94vw,160dvh) }
-  .pond-view { height:min(48dvh,42vw) }
-  .fishing-body { padding:10px 15px 13px; column-gap:13px }
-  .fishing-body h3 { font-size:18px }
-  .panel .fishing-body p { font-size:12px; margin-top:3px }
-  .cast-action { font-size:14px; gap:7px; padding:8px 10px; min-height:44px }
-}
-@media(pointer:coarse),(max-width:600px) {
-  .cast-action kbd { display:none }
-}
-@media(prefers-reduced-motion:reduce) {
-  .angling .pond-view * { animation:none !important }
-  .angling[data-phase=bite] .pond-float { transform:translateY(22px) rotate(-12deg) }
+  .by-pond .fish-strip { left:auto; right:var(--right); bottom:max(7px,env(safe-area-inset-bottom)); transform:none;
+    padding:5px 9px 5px 13px; gap:12px; min-height:74px; width:min(422px,76vw) }
+  .fishing-controls { gap:1px }
+  .cast-action { padding:5px 9px; font-size:13px; min-height:40px }
+  .fish-lead strong { font-size:15px }
+  .fish-lead span { padding-block:0 }
+  .rod-meter,.fish-copy small { margin-top:2px; line-height:1.25 }
+  .by-pond .day-button,.by-pond .minimap { display:none }
+  .stow-rod { padding-block:2px; min-height:32px }
 }
