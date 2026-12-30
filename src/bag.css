@@ -1,0 +1,141 @@
+.bag-icon { position:relative }
+.bag-icon span {
+  display:grid; place-content:center; position:absolute; bottom:-3px; right:-4px; border-radius:14px;
+  min-width:19px; height:19px; color:#213d30; background:#ffdc84; font-weight:600; font-size:11px;
+  border:1px solid #ffefba; box-shadow:0 1px 4px #142b2361
+}
+.bag-icon span.buff { right:50%; transform:translateX(50%); bottom:-7px; padding-inline:5px; font-variant-numeric:tabular-nums }
+@media(max-width:375px) {
+  .hud header .emblem { display:none }
+  .hud header { left:var(--left); top:var(--top); max-width:calc(100vw - 158px) }
+  .hud header h1 { font-size:16px }
+}
+@media(min-width:911px) and (max-width:1060px) {
+  .hud .compass { width:20vw }
+}
+.vendor-offer {
+  display:grid; grid-template-columns:80px minmax(0,1fr) auto; gap:12px; align-items:center; margin:16px 0 4px;
+  border:1px solid #dbc38f; border-radius:13px; padding:12px 11px;
+  background:linear-gradient(108deg,#f7e1a5,#fbefcf 42%,#f9eac5)
+}
+.vendor-offer b,.food-info h3 { font:700 16px/1.3 var(--serif); color:#653618; letter-spacing:-.02em }
+.vendor-offer small,.food-info small { font-size:11px; margin:4px 0 }
+.offer-dish { height:68px }
+.offer-info,.wallet,.wallet>*,.purchase,.bag-bottom button,.bag-top strong,.boost-line {
+  display:flex; align-items:center; gap:6px; font-weight:600
+}
+.offer-info { font-size:11px; color:#356049 }
+.wallet { margin-top:9px; justify-content:space-between; gap:5px; font-size:12px }
+.wallet span,.bag-top strong { color:#835518 }
+.wallet button { min-height:40px; padding:6px 11px; border-radius:9px; border:1px solid #d5c9a7 }
+.wallet button:hover { background:#eee6cc }
+.purchase,.bag-bottom button,.consume {
+  background:#20503f; color:#fff6d4; font-size:13px; font-weight:600; min-height:41px;
+  justify-content:center; border-radius:9px; padding:8px 12px; line-height:1.3
+}
+.purchase:hover,.bag-bottom button:hover,.consume:hover { background:#2a6852 }
+.purchase:disabled,.consume:disabled { color:#725e40; background:#eee6cf; cursor:default }
+dialog.panel.bag {
+  width:min(706px,94vw); max-height:95dvh; background:#fdf8e9; border:1px solid #f4d598;
+  overscroll-behavior:contain; text-align:left
+}
+.bag-top {
+  display:flex; align-items:center; gap:11px; color:#ffdf92; padding:18px 66px 18px 26px;
+  background:linear-gradient(123deg,#104037,#275b46)
+}
+.bag-top h2 { color:#fff8e7; font-size:26px }
+.bag-top span { font-size:13px; margin-left:auto; font-weight:600 }
+.bag-top strong { border-radius:15px; padding:3px 12px; font-size:13px; background:#ffe3a0; color:#6c4519 }
+.panel .bag-top .close { color:#fffae5; top:14px }
+.panel .bag-top .close:hover { color:#ffda7b }
+.bag-body { padding:22px 25px }
+.boost-line { gap:10px; font-size:14px }
+.boost-line b { font-variant-numeric:tabular-nums; color:#775128; font-size:13px }
+.boost-track { flex:1; height:9px; border-radius:6px; background:#e8ddc2; overflow:hidden }
+.boost-track i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#d78a2b,#ffc753) }
+.panel p.bag-message { font-size:13px; color:#506149; margin:4px 0 17px }
+.bag-items { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.bag-card {
+  display:grid; grid-template-columns:39% 1fr; align-items:center;
+  column-gap:10px; row-gap:6px; border-radius:14px; border:1px solid #e1d1ae;
+  padding:13px; background:linear-gradient(120deg,var(--wash),#fffcf2 65%)
+}
+.bag-card.baker { --wash:#ffe8ae }
+.bag-card.orchard { --wash:#ffdcc9 }
+.bag-card.greens { --wash:#dceab7 }
+.bag-card.broth { --wash:#cae4dc }
+.food-art { grid-row:span 2; width:100%; aspect-ratio:1.2 }
+.food-info span { display:block; font-size:12px; font-weight:600 }
+.consume { min-height:35px }
+.bag-bottom { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:19px }
+.bag-bottom small { font-size:12px }
+.bag-bottom button { flex:none }
+@media(max-width:520px) {
+  .vendor-offer { grid-template-columns:72px 1fr; padding:10px; column-gap:12px; row-gap:7px }
+  .purchase { grid-column:1/-1 }
+  .wallet { font-size:11px }
+  .wallet button { padding:5px 7px }
+  .bag-items { grid-template-columns:1fr; gap:8px }
+  .bag-card { grid-template-columns:24% 1fr auto; padding:10px; gap:9px }
+  .bag-top { padding:14px 46px 14px 15px; gap:7px }
+  .bag-top h2 { font-size:21px }
+  .bag-top span,.bag-top strong { font-size:11px }
+  .bag-top strong { padding:3px 7px }
+  .panel .bag-top .close { top:7px; right:6px }
+  .bag-body { padding:15px }
+  .boost-line { gap:6px; font-size:12px }
+  .boost-line b,.panel p.bag-message { font-size:11px }
+  .food-art { grid-row:auto }
+  .food-info h3 { font-size:15px }
+  .food-info small { margin:2px 0 }
+  .food-info span { font-size:11px }
+  .consume { padding:7px; min-width:47px; min-height:42px }
+  .bag-bottom { margin-top:12px }
+  .bag-bottom small { font-size:10px }
+  .bag-bottom button { font-size:12px; padding-inline:9px }
+}
+@media(max-width:365px) {
+  .bag-top>svg,.wallet button svg,.boost-line svg { display:none }
+  .bag-body { padding:12px 10px }
+  .bag-card { padding:7px; gap:6px }
+  .food-info h3 { font-size:14px }
+  .food-info small { display:none }
+  .dialogue:has(.vendor-offer) { padding-inline:15px }
+}
+@media(min-width:521px) and (max-width:679px), (min-width:521px) and (max-height:560px) {
+  .bag-card { grid-template-columns:25% 1fr auto; padding:7px; gap:7px }
+  .food-art { grid-row:auto }
+  .bag-items { gap:7px }
+  .bag-body { padding:10px 14px }
+  .bag-top { padding-block:9px }
+  .panel .bag-top .close { top:6px }
+  .bag-top h2 { font-size:21px }
+  .boost-line { font-size:12px }
+  .food-info h3 { font-size:14px }
+  .food-info small { display:none }
+  .food-info span,.bag-bottom small { font-size:11px }
+  .panel p.bag-message { margin:0 0 6px; font-size:11px }
+  .consume { padding:6px; font-size:11px; min-width:41px }
+  .bag-bottom { margin-top:8px }
+  .bag-bottom button { min-height:35px; font-size:12px }
+}
+@media(max-height:530px) and (orientation:landscape) {
+  dialog.panel.encounter:has(.vendor-offer) { width:min(650px,94vw) }
+  .dialogue:has(.vendor-offer) { padding:11px 18px }
+  .dialogue:has(.vendor-offer) p { font-size:12px; line-height:1.45; margin:5px 0 }
+  .vendor-offer { margin-top:7px; padding:4px 10px }
+  .wallet { margin-top:5px }
+}
+.panel .bag-top .close:focus-visible { outline:2px solid #ffe5a3; outline-offset:-3px; border-radius:50% }
+@media (max-height:330px) and (orientation:landscape) {
+  .bag-body { padding-block:7px }
+  .bag-items { gap:5px }
+  .bag-bottom { margin-top:6px }
+}
+@media(max-width:520px) and (max-height:680px) {
+  .conversation:has(.vendor-offer) .painting { height:76px }
+  .dialogue:has(.vendor-offer) { padding-block:12px }
+  .dialogue:has(.vendor-offer) p { margin-block:7px; line-height:1.5 }
+  .vendor-offer { margin-top:10px }
+  .wallet { margin-top:6px }
+}

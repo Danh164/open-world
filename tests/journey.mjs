@@ -116,6 +116,7 @@ try {
     const saved=await record()
     assert.deepEqual(saved.pages,chapters.slice(0,i+1).map(c=>c.id))
     assert.equal(saved.found.length,2*(i+1))
+    assert.equal(saved.pantry.coins,20+12*(i+1))
     await button('Tiếp tục khám phá').tap()
     console.log('Đã mở trang',i+1,chapter.title)
   }
@@ -140,6 +141,7 @@ try {
   await button('Chơi lại từ đầu').tap()
   await button('Xóa tiến trình và chơi lại').tap()
   const reset=await record()
+  assert.equal(reset.pantry.coins,20)
   assert.deepEqual([reset.pages,reset.found,reset.visited,reset.met],[[],[],[],[]])
   assert.deepEqual(errors,[])
   console.log('Đạt 7/7 trang, đủ 14 kỷ vật, hội thoại, món ăn, lưu, tải lại và chơi lại.')

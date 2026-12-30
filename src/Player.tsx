@@ -90,6 +90,7 @@ function cameraRange(pivot: Vector3, ray: Vector3, max: number) {
 
 export function Player() {
   const mode=useGame(s=>s.mode)
+  const runningTicks=useRef(0)
   const lastCamera=useMemo(()=>({pivot:new Vector3(Infinity,0,0),yaw:0,pitch:0,distance:0,range:0}),[])
   const { world, rapier } = useRapier()
   const body = useRef<RapierRigidBody>(null)
@@ -116,6 +117,8 @@ export function Player() {
     const state=useGame.getState()
     const {mode,waterway}=state
     if (!player || !collider || state.panel || mode==='race') return
+    const boosted=state.pantry.boost>0
+    if (!boosted) runningTicks.current=0
     const water=calendar.season==='flood' ? floodLevel : 0
     if (mode!==drive.mode) {
       Object.assign(drive,{mode,speed:0,heading:view.yaw})
@@ -155,7 +158,7 @@ export function Player() {
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
     const p = player.translation()
     if (mode==='foot') {
-      const speed = (state.running ? 7 : 3.55) / Math.max(1, Math.hypot(right, forward))
+      const speed = (state.running ? (boosted ? 8.4 : 7) : 3.55) / Math.max(1, Math.hypot(right, forward))
       const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
       const ax = (right * cos + forward * sin) * speed, az = (right * sin - forward * cos) * speed
       velocity.x = MathUtils.damp(velocity.x, ax, 19, dt)
@@ -253,6 +256,13 @@ export function Player() {
       footfall('land')
     }
     motion.speed = Math.hypot(step.x, step.z) / dt
+    // Chỉ trừ giây khi thực sự chạy. Rapier dùng bước thời gian cố định 1/60 giây.
+    if (mode==='foot' && boosted && state.running && (right || forward) && motion.speed>.5) {
+      if (++runningTicks.current>=60) {
+        runningTicks.current=0
+        useGame.setState({pantry:{...state.pantry,boost:Math.max(0,state.pantry.boost-1)}})
+      }
+    }
     motion.vertical = velocity.y
     if (p.y < -2 || !Number.isFinite(p.y)) input.reset = true
   })

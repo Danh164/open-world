@@ -1,16 +1,18 @@
 import { bounds, floorAt, start } from './terrain.ts'
 import { insideBuilding, marketEntry } from './village.ts'
+import { newPantry, readPantry, type Pantry } from './pantry.ts'
 import { emptyProgress, knownIds, nextTask, type Progress } from './story.ts'
 
 export const slot = 'that-son:journey:1'
 export type Position = { x:number; z:number; yaw:number; pitch:number }
 export type Journey = Progress & {
+  pantry: Pantry
   position: Position
   tracked: string|null
   destination: string
 }
 export function fresh():Journey {
-  return { ...emptyProgress(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
+  return { ...emptyProgress(), pantry:newPantry(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
 }
 
 function safePosition(value:Position) {
@@ -32,6 +34,7 @@ export function decode(raw:string|null):Journey {
     }
     // Chỉ khôi phục những trang đã hoàn thành đủ các bước trước đó.
     data.pages=data.pages.filter(id=>!nextTask(data,id))
+    data.pantry=readPantry(record.pantry,data.found.length,data.pages.length)
     if (safePosition(record.position)) {
       const { x,z,yaw,pitch }=record.position
       data.position=insideBuilding(record.position) ? {...marketEntry,yaw:0,pitch:.025} : {x,z,yaw,pitch}
@@ -44,7 +47,7 @@ export function decode(raw:string|null):Journey {
   } catch { return fresh() }
 }
 
-export function encode(p:Progress,tracked:string|null,destination:string,position:Position) {
+export function encode(p:Progress & {pantry?:Pantry},tracked:string|null,destination:string,position:Position) {
   return JSON.stringify({version:1, visited:p.visited, met:p.met, found:p.found, pages:p.pages,
-    tracked,destination,position})
+    tracked,destination,position,pantry:p.pantry ?? newPantry(p.found.length,p.pages.length)})
 }

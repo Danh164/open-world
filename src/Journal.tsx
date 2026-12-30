@@ -9,6 +9,8 @@ import { placeById, places } from './trails'
 import { chapters, chapterById, ending, isDone, nextTask, notes, objectives, people,
   spotById, spots, taskName } from './story'
 import { vendors } from './vendors'
+import { Offer } from './Bag'
+import { keepsakeBonus, pageBonus } from './pantry'
 import { Panorama } from './Panorama'
 import './journal.css'
 
@@ -163,8 +165,7 @@ export function Encounter() {
       <div className="ink"><MessageCircle size={16}/>{vendor.work} · Lời kể hư cấu</div>
       <h2 id="title">{vendor.name}</h2>
       {vendor.lines.map(line=><p key={line}>{line}</p>)}
-      <div className="recorded"><BookOpen size={18}/><span>Đã ghi vào sổ tay · {vendor.dish}</span></div>
-      <button className="primary" onClick={()=>game.open(null)}>Chào tạm biệt<ArrowRight size={17}/></button>
+      <Offer vendor={vendor}/>
     </div>
   </div>
   const spot=spotById[game.encounter!]!
@@ -188,6 +189,7 @@ export function Encounter() {
         </button>
       </> : solved ? <>
         <Diary id={id}/>
+        <div className="recorded"><Sparkles size={16}/>Thưởng mở trang · {pageBonus} xu</div>
         <button className="primary" onClick={()=>game.open('journal')}><BookOpen size={18}/>Mở sổ tay</button>
         <button className="text-action" onClick={()=>game.open(null)}>Tiếp tục khám phá</button>
       </> : next!==id ? <>
@@ -220,6 +222,6 @@ export function Prompt() {
       {spot.person?'Trò chuyện · '+spot.name:spot.action==='page'?'Mở trang nhật ký':'Nhặt · '+spot.name}
     </button>
   }
-  if (notice) return <div className="interaction collected" role="status"><CheckCircle2 size={18}/>{notice}{found.some(id=>spotById[id]?.name===notice) && <> · {found.length}/14</>}</div>
+  if (notice) return <div className="interaction collected" role="status"><CheckCircle2 size={18}/>{notice}{found.some(id=>spotById[id]?.name===notice) && <> · {found.length}/14 · +{keepsakeBonus} xu</>}</div>
   return null
 }

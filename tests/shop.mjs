@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+
+const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:5202,hmr:false}})
+const errors=[]
+let browser
+try {
+  await server.listen()
+  browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  page.setDefaultTimeout(22000)
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if (m.type()==='error') errors.push(m.text())})
+  await page.addInitScript(()=>{
+    localStorage.setItem('that-son:settings:1','low')
+    localStorage.setItem('that-son:sound:1',JSON.stringify({muted:true,volume:40}))
+    if (!localStorage.getItem('that-son:journey:1')) {
+      // Hành trình trước khi có túi đồ. Đã có một kỷ vật, đứng trước sạp bánh.
+      localStorage.setItem('that-son:journey:1',JSON.stringify({version:1,found:['cam-0'],
+        position:{x:86.25,z:48,yaw:0,pitch:.03},tracked:null,destination:'market'}))
+    }
+  })
+  const boot=async()=>{
+    await page.goto(server.resolvedUrls.local[0])
+    await page.locator('.hud').waitFor({timeout:45000})
+    await page.locator('#splash').waitFor({state:'detached'})
+    await page.evaluate(async()=>{
+      const entry=performance.getEntriesByType('resource').find(e=>e.name.includes('/src/game.ts'))
+      window.game=await import(entry.name)
+    })
+  }
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const keys=page.keyboard
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('that-son:journey:1')).pantry)
+  const loaf=()=>button('Ăn Bánh bò thốt nốt').tap()
+  const waitNear=role=>page.waitForFunction(id=>game.useGame.getState().nearby===id,role)
+  const buy=page.locator('.purchase')
+  await boot()
+  await waitNear('baker')
+  assert.equal((await saved()).coins,23)
+  assert.equal(await page.evaluate(()=>game.useGame.getState().purchase()),false)
+  await keys.press('f')
+  await buy.tap()
+  await buy.tap()
+  const bag=await saved()
+  assert.equal(bag.coins,17)
+  assert.equal(bag.items.baker,2)
+  await page.locator('.wallet button').first().tap()
+  await loaf()
+  assert.equal((await saved()).boost,30)
+  assert.equal((await saved()).items.baker,1)
+  await keys.press('i')
+  await boot()
+  assert.equal((await saved()).coins,17)
+  assert.equal((await saved()).items.baker,1)
+  await keys.press('Shift')
+  await page.waitForTimeout(1200)
+  assert.equal((await saved()).boost,30)
+  // Trục giữa hai dãy sạp thông thoáng. Đo vận tốc khi chạy về phía bắc.
+  await keys.down('w')
+  await page.waitForFunction(()=>game.location.speed>8.1,{},{timeout:8000})
+  await page.waitForFunction(()=>game.useGame.getState().pantry.boost===29)
+  await keys.up('w')
+  await keys.press('Shift')
+  await keys.press('i')
+  await page.waitForTimeout(1150)
+  assert.equal((await saved()).boost,29)
+  await loaf()
+  assert.equal((await saved()).boost,59)
+  assert.ok(await button('Ăn Bánh bò thốt nốt').isDisabled())
+  await keys.press('Escape')
+  console.log('Bản lưu cũ được cộng thưởng một lần. Đã thử mua, ăn, tốc độ chạy, dừng và tải lại.')
+
+  await page.setViewportSize({width:640,height:360})
+  await keys.press('v')
+  await page.locator('.market-trip').tap()
+  await page.waitForFunction(()=>!game.input.transfer && Math.abs(game.location.z-53.5)<.2)
+  await keys.down('w')
+  await page.waitForFunction(()=>game.location.z<48.4)
+  await keys.up('w')
+  await keys.down('a')
+  await waitNear('baker')
+  await keys.up('a')
+  await page.locator('.interaction').tap()
+  for(let i=0;i<5;i++) await buy.tap()
+  assert.ok(await buy.isDisabled())
+  assert.equal((await saved()).coins,2)
+  assert.equal((await saved()).items.baker,5)
+  await button('Chào tạm biệt').tap()
+  await button('Túi đồ').tap()
+  for(let i=0;i<4;i++) await loaf()
+  assert.equal((await saved()).boost,179)
+  assert.equal((await saved()).items.baker,1)
+  assert.ok(await button('Ăn Bánh bò thốt nốt').isDisabled())
+  await boot()
+  assert.equal((await saved()).boost,179)
+  assert.equal((await saved()).coins,2)
+  await button('Tạm dừng').tap()
+  await button('Chơi lại từ đầu').tap()
+  await button('Xóa tiến trình và chơi lại').tap()
+  assert.deepEqual(await saved(),{coins:20,boost:0,items:{baker:0,orchard:0,greens:0,broth:0}})
+  assert.deepEqual(errors,[])
+  console.log('Đã thử thiếu xu, chặn ăn vượt 180 giây, xoay màn hình, lưu sau mua và chơi lại.')
+} finally {
+  await Promise.all([browser?.close(),server.close()])
+}

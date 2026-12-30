@@ -3,6 +3,7 @@ import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, MoonStar, Motor
   RefreshCw, RotateCcw, Ship, Store, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
 import { useGame, location } from './game'
 import { marketOpen } from './village'
+import { raceBonus } from './pantry'
 import { placeById } from './trails'
 import { calendar, clockText, seasonName } from './calendar'
 import { forecast, weatherNames, weatherOptions } from './weather'
@@ -111,7 +112,7 @@ export function RaceIntro() {
     <p>Bạn cầm cương đôi bò trắng đeo khăn đỏ. Sau ba giây đếm ngược, hai đội tự xuất phát trên ruộng bùn.</p>
     <p><strong>Rẽ trái, phải</strong> bằng A, D hoặc cần cảm ứng để đi giữa hai cọc vàng. Mỗi cổng hồi thêm sức. Lỡ cổng sẽ mất đà.</p>
     <p><strong>Giữ Space hoặc nút Tăng tốc</strong> khi còn sức. Thả ra để hồi sức. Đội về đích trước sẽ thắng.</p>
-    <small>Đường đua và luật chơi được sáng tạo riêng cho trò chơi.</small>
+    <small>Về nhất nhận {raceBonus} xu. Đường đua và luật chơi được sáng tạo riêng cho trò chơi.</small>
     <button className="primary" onClick={startRace}><Play size={18}/>Vào đường đua</button>
     {!!best && <div className="personal-best">Kỷ lục của bạn · {time(best)}</div>}
   </>
@@ -124,6 +125,7 @@ export function RaceOptions({result=false}:{result?:boolean}) {
       <Trophy size={38}/><strong>{time(heat.time)}</strong>
       <span>{heat.cleared}/{gates.length} cổng vàng · {heat.rival<raceLength?'Hạng nhất':'Hạng nhì'}</span>
       <b>{record?'Kỷ lục cá nhân mới!':'Kỷ lục của bạn · '+time(best)}</b>
+      {heat.rival<raceLength && <b>Thưởng về nhất · +{raceBonus} xu</b>}
     </div>}
     <button className={result?'primary':''} onClick={startRace}><RotateCcw/>Đua lại</button>
     <button onClick={leaveRace}><Footprints/>Rời đường đua</button>

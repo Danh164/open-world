@@ -10,6 +10,7 @@ import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
 import { vendors } from './vendors'
+import { Bag, BagButton } from './Bag'
 import { Atlas, MiniMap } from './Map'
 import { placeById } from './trails'
 import { autoSave, handleKeys, input, location, turn, useGame, view } from './game'
@@ -194,6 +195,7 @@ export function Hud() {
     <Compass />
     <nav aria-label="Trò chơi">
       <button className="icon atlas-icon" aria-label="Bản đồ Thất Sơn" title="Bản đồ Thất Sơn (M)" onClick={() => open('map')}><MapIcon /></button>
+      <BagButton/>
       <button className="icon" aria-label="Sổ tay khám phá" title="Sổ tay khám phá (J)" onClick={() => open('journal')}><BookMarked /></button>
       <button className="icon settings" aria-label="Cài đặt" title="Cài đặt" onClick={() => open('settings')}><Settings2 /></button>
       <button className="icon" aria-label="Tạm dừng" title="Tạm dừng (Esc)" onClick={() => open('pause')}><Pause fill="currentColor" size={20} /></button>
@@ -217,6 +219,7 @@ export function Hud() {
 }
 
 const titles = {
+  bag:'Túi đồ',
   activities:'Hoạt động và thời tiết',raceIntro:'Đua bò Bảy Núi',result:'Kết quả cuộc đua',
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
@@ -231,7 +234,7 @@ function Menu() {
   if (!panel) return null
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
-    {panel==='map' ? <Atlas /> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
+    {panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
         <button className="back" aria-label="Quay lại" onClick={() => open(panel==='raceIntro'?'activities':'pause')}><ChevronLeft /></button>}
       <button className="close" aria-label="Đóng" onClick={() => open(null)}><X /></button>
@@ -255,13 +258,14 @@ function Menu() {
         </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp, nhấn F hoặc chạm Trò chuyện để ghi lại món ăn và kỷ niệm của ông.</p>
+        <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>
         <p>Nhấn đồng hồ để chọn xe máy, chèo xuồng, đua bò hoặc đổi giờ, mùa và thời tiết. Mỗi ngày dài 12 phút, mùa đổi lúc nửa đêm. Lên bờ hay xuống xe trước khi trò chuyện và tìm kỷ vật.</p>
@@ -270,6 +274,7 @@ function Menu() {
           <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
+          <dt>Túi đồ</dt><dd>I</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>
           <dt>Nhảy</dt><dd>Space</dd>

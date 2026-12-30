@@ -1,4 +1,5 @@
-import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, type Mode, type Waterway } from './activities'
+import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, raceLength, type Mode, type Waterway } from './activities'
+import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, reward, type Pantry } from './pantry'
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
 import { calendar, parseWorld, type Season } from './calendar'
@@ -10,7 +11,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -64,6 +65,9 @@ export const location = {
 }
 
 type Game = Progress & {
+  pantry:Pantry
+  purchase:()=>boolean
+  eat:(role:string)=>boolean
   mode:Mode
   waterway:Waterway
   best:number
@@ -110,6 +114,25 @@ type Game = Progress & {
 
 export const useGame = create<Game>((set, get) => ({
   ...readSound(),
+  pantry:saved.pantry,
+  purchase() {
+    const state=get()
+    const role=state.encounter
+    if (state.panel!=='encounter' || state.mode!=='foot' || !role ||
+        marketAction(location,calendar.hour)!==role) return false
+    const pantry=buyFood(state.pantry,role)
+    if (!pantry) return false
+    set({pantry})
+    return true
+  },
+  eat(role) {
+    const state=get()
+    if (state.panel!=='bag' || state.mode==='race') return false
+    const pantry=eatFood(state.pantry,role)
+    if (!pantry) return false
+    set({pantry})
+    return true
+  },
   mode:'foot', waterway:'trasu', best:world.best, record:false, season:calendar.season,
   weatherMode:world.weatherMode,
   changeWorld(hour,season,weatherMode=get().weatherMode) {
@@ -141,10 +164,12 @@ export const useGame = create<Game>((set, get) => ({
     set({mode:'race',panel:null,record:false,nearby:null,notice:'',reached:false})
   },
   finishRace() {
-    const best=get().best
+    const {mode,panel,best,pantry}=get()
+    if (mode!=='race' || panel || !heat.finished) return
     const record=!best || heat.time<best
     clearInput()
-    set({panel:'result',record,best:record?heat.time:best})
+    set({panel:'result',record,best:record?heat.time:best,
+      pantry:heat.rival<raceLength ? reward(pantry,raceBonus) : pantry})
   },
   leaveRace() {
     clearInput()
@@ -197,7 +222,7 @@ export const useGame = create<Game>((set, get) => ({
     const id=current.id
     if (current.action==='pick') {
       const found=[...state.found,id]
-      set({ ...advance(state,{found}), nearby:null, notice:current.name })
+      set({ ...advance(state,{found}), pantry:reward(state.pantry,keepsakeBonus), nearby:null, notice:current.name })
       return
     }
     clearInput()
@@ -212,7 +237,7 @@ export const useGame = create<Game>((set, get) => ({
     const pages=[...state.pages,id]
     const next=chapters.find(chapter=>!pages.includes(chapter.id))
     const target=next ? goalFor(nextTask({...state,pages},next.id)!) : placeById[id]
-    set({ pages, target, tracked:next?.id??null, reached:!next, nearby:null })
+    set({ pages, target, pantry:reward(state.pantry,pageBonus), tracked:next?.id??null, reached:!next, nearby:null })
     return true
   },
   newGame() {
@@ -222,7 +247,7 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -290,7 +315,7 @@ export function autoSave() {
     }
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
-    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages ||
+    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
@@ -321,8 +346,8 @@ export function handleKeys() {
       open(panel ? null : 'pause')
       return
     }
-    if (mode!=='race' && !e.repeat && ['KeyM','KeyH','KeyJ','KeyV'].includes(e.code)) {
-      const name = e.code==='KeyV' ? 'activities' : e.code === 'KeyM' ? 'map' : e.code==='KeyJ' ? 'journal' : 'guide'
+    if (mode!=='race' && !e.repeat && ['KeyM','KeyH','KeyJ','KeyV','KeyI'].includes(e.code)) {
+      const name = e.code==='KeyI' ? 'bag' : e.code==='KeyV' ? 'activities' : e.code === 'KeyM' ? 'map' : e.code==='KeyJ' ? 'journal' : 'guide'
       open(panel === name ? null : name)
     }
     if (panel) return

@@ -161,3 +161,12 @@ dialog.panel.map {
   .pin-khmer .pin-name { white-space: normal; width: 46px; left: auto; margin-left: 0 }
   .pin-nuoc .pin-name { font-size: 9px; padding: 2px 3px }
 }
+
+@container (max-width: 530px) {
+  .pin-market .pin-name { top:auto; bottom:auto; right:100%; margin:0 3px 0 0 }
+  .pin-trasu .pin-name { white-space:normal; width:64px; right:-15px }
+  .pin-khmer .pin-name { top:100%; bottom:auto; left:auto; right:20%; margin:3px 0 0; width:max-content }
+  .pin-rice .pin-name { left:16%; margin-top:3px }
+  .pin-tapa .pin-name,.pin-dilac .pin-name { margin-right:1px }
+  .pin-view .pin-name { bottom:calc(50% + 13px); margin-left:-1px; width:69px; white-space:normal }
+}
