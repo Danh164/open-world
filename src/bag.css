@@ -102,6 +102,12 @@ dialog.panel.bag {
   .food-info small { display:none }
   .dialogue:has(.vendor-offer) { padding-inline:15px }
 }
+@media(max-width:365px) and (max-height:595px) {
+  .bag-body { padding-block:8px }
+  .bag-items { gap:5px }
+  .panel p.bag-message { margin-bottom:8px }
+  .bag-bottom { margin-top:7px }
+}
 @media(min-width:521px) and (max-width:679px), (min-width:521px) and (max-height:560px) {
   .bag-card { grid-template-columns:25% 1fr auto; padding:7px; gap:7px }
   .food-art { grid-row:auto }

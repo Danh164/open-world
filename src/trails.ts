@@ -1,4 +1,5 @@
 import { bridgeX, goal, khmer, pathX, peaks, start, statue, tower } from './terrain.ts'
+import { allSites } from './harvest.ts'
 import { inVillage, marketEntry } from './village.ts'
 
 export type Point = { x: number; z: number }
@@ -6,7 +7,7 @@ export type Place = Point & {
   id: string
   name: string
   alias: string
-  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view' | 'market'
+  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view' | 'market' | 'garden'
   approach: Point
   look?: Point
 }
@@ -26,7 +27,7 @@ export const places: Place[] = [
   { id:'trasu', name:'Rừng tràm Trà Sư', alias:'Cầu gỗ', kind:'forest', x:bridgeX(-4),z:-4, approach:at(bridgeX(9),9) },
   { id:'market', name:'Chợ quê', alias:'Đường làng · 05:00–18:00', kind:'market', x:88,z:45, approach:marketEntry },
 ]
-export const placeById = Object.fromEntries(places.map(p => [p.id,p])) as Record<string, Place>
+export const placeById = Object.fromEntries([...places,...allSites].map(p => [p.id,p])) as Record<string, Place>
 export const deck = Array.from({ length:73 }, (_,i) => at(bridgeX(-76+i*2),-76+i*2))
 const road = (...points: [number, number][]) => points.map(([x,z]) => at(x,z))
 // Các nhánh gặp nhau tại đúng một nút chung. Đường lên núi Cấm giữ đường cong cũ.
@@ -45,8 +46,14 @@ export const trails: Point[][] = [
   road([193,-155],[207,-141],[214,-117],[205,-93],[deck[0].x,-76]),
   deck,
   road([deck[72].x,68],[193,83],[178,88],[164,108],[166,140]),
-  road([8,62],[31,71],[49,58],[88,58],[128,58],[142,76],[152,87],[178,88]),
+  road([8,62],[31,71],[49,58],[75.5,58],[88,58],[99,58],[128,58],[142,76],[152,87],[178,88]),
   road([88,58],[88,45],[88,38]),
+  road([88,45],[84,44.5],[75.5,44.5],[75.5,34],[71.3,34]),
+  road([75.5,44.5],[75.5,58]),
+  road([88,45],[92,44.5],[99,44.5],[105.3,44.5],[105.3,41],[111,38],[117.6,41]),
+  road([99,44.5],[99,58]),
+  road([104.4,34.9],[111,38],[117.6,34]),
+  road([111,38],[111,35.1]),
   road([-209,-60],[-197,-83],[-185,-116],[-169,-148],[-144,-161],[-118,-161],[-89,-174],[-53,-158],
     [-24,-162],[11,-143],[47,-152],[86,-138],[113,-116]),
   road([-39,147],[-36,159],[-17,164]),
@@ -138,7 +145,11 @@ export function routeTo(from: Point, to: Point): Point[] {
 }
 
 export function areaAt(p:Point) {
-  if (inVillage(p.x,p.z)) return placeById.market
+  if (inVillage(p.x,p.z)) {
+    if (p.x<=76 && p.z<=44) return placeById['garden-fish']
+    if (p.x>=99 && p.z<=45) return placeById['garden-stove']
+    return placeById.market
+  }
   if (p.x>15 && p.x<156 && p.z>112 && p.z<182) return placeById.rice
   if (Math.hypot((p.x-203)/65,(p.z+4)/74)<1) return placeById.trasu
   if (p.x>-54 && distance(p,khmer)<26) return placeById.khmer

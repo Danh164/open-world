@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, MoonStar, Motorbike, Pause, Play,
-  RefreshCw, RotateCcw, Ship, Store, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
+  RefreshCw, RotateCcw, Ship, Sprout, Store, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
 import { useGame, location } from './game'
 import { marketOpen } from './village'
 import { raceBonus } from './pantry'
@@ -77,7 +77,10 @@ export function Activities() {
         <span>Xuồng hồ Tà Pạ</span><small>Khám phá lòng hồ</small>
       </button>
       <button className="market-trip" onClick={()=>navigate(placeById.market,true)}><Store/>
-        <span>Ghé chợ quê</span><small>{marketOpen(calendar.hour)?'Đang họp chợ':'Chợ nghỉ'} · 05:00–18:00</small>
+        <span>Ghé chợ quê</span><small>{marketOpen(calendar.hour)?'05:00–18:00':'Chợ nghỉ'}</small>
+      </button>
+      <button className="garden-trip" onClick={()=>open('kitchen')}><Sprout/>
+        <span>Vườn và bếp</span><small>Câu cá · Nấu ăn</small>
       </button>
     </div>
     <section className="weather-panel">

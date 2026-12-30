@@ -8,7 +8,7 @@ import { spotById } from './story'
 import { distance, placeById, places, routeTo, type Place, type Point } from './trails'
 import './map.css'
 
-const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store }
+const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store, garden:Trees }
 
 function paintMap(canvas: HTMLCanvasElement, full: boolean, route:Point[], target:Place, reached:boolean) {
   const chart=chartImage()
@@ -146,7 +146,7 @@ function Pin({ place, active, select, visited }: {
 
 export function Atlas() {
   const {target, visited, navigate, open}=useGame()
-  const home=placeById[spotById[target.id]?.home ?? target.id]
+  const home=target.kind==='garden' ? placeById.market : placeById[spotById[target.id]?.home ?? target.id]
   const [selected,select]=useState(home.id==='view'?places[0]:home)
   const [mountains,setMountains]=useState(home.id==='view'||home.kind==='peak')
   const ref=useRef<HTMLCanvasElement>(null!)

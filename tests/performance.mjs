@@ -100,6 +100,13 @@ try {
   await tap('.day-button')
   await tap('.market-trip')
   await measure('Chợ quê')
+  await tap('.day-button')
+  await tap('.garden-trip')
+  await tap('[data-trip="fish"]')
+  await measure('Ao làng')
+  await page.keyboard.press('g')
+  await tap('.stove-trip')
+  await measure('Bếp quê')
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

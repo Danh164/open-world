@@ -10,6 +10,9 @@ import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
 import { vendors } from './vendors'
+import { Kitchen } from './Kitchen'
+import { Fishing } from './Fishing'
+import { allSites, limit } from './harvest'
 import { Bag, BagButton } from './Bag'
 import { Atlas, MiniMap } from './Map'
 import { placeById } from './trails'
@@ -171,18 +174,21 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
+  const garden=target.kind==='garden' ? allSites.find(site=>site.id===target.id) : undefined
+  const gardenTip=garden && garden.key!=='stove' && harvest.stock[garden.key]>0
+    ? 'Trong giỏ · '+harvest.stock[garden.key]+'/'+limit : target.alias
   const market=target.kind==='market'
   const chatted=market ? vendors.filter(v=>met.includes(v.role)).length : 0
   const marketTip=nearby==='market-closed' ? 'Chợ mở lại lúc 05:00'
     : chatted===vendors.length ? 'Đã gặp đủ người bán' : 'Đến sát sạp để trò chuyện'
-  const objective=tracked ? taskName(target.id) : market && reached ? marketTip
+  const objective=garden ? gardenTip : tracked ? taskName(target.id) : market && reached ? marketTip
     : reached ? 'Đã đến nơi' : target.alias
   return <main className="hud">
     <Look />
@@ -202,12 +208,12 @@ export function Hud() {
     </nav>
     <DayButton/>
     {meter && <Meter/>}
-    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open('journal')} title="Nhật ký nhiệm vụ (J)">
+    {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(garden?'kitchen':'journal')} title={garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
         <p>{objective}</p>
-        <div className="progress-pages"><BookOpen size={13}/> {market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>J</kbd></div>
+        <div className="progress-pages"><BookOpen size={13}/> {garden ? 'Đã nấu '+harvest.cooked.length+'/'+vendors.length+' món' : market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>{garden?'G':'J'}</kbd></div>
       </div>
     </button>}
     <Prompt/>
@@ -224,7 +230,7 @@ const titles = {
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
 function Menu() {
-  const { panel, open, restart, preset, setQuality, meter, setMeter, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
+  const { panel, open, catchFish, harvest, restart, preset, setQuality, meter, setMeter, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
   const dialog = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = dialog.current
@@ -234,7 +240,8 @@ function Menu() {
   if (!panel) return null
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
-    {panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
+    {panel==='fishing' ? <Fishing onCatch={catchFish} onClose={()=>open(null)} count={harvest.stock.fish} limit={limit}/>
+      : panel==='kitchen' ? <Kitchen/> : panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
         <button className="back" aria-label="Quay lại" onClick={() => open(panel==='raceIntro'?'activities':'pause')}><ChevronLeft /></button>}
       <button className="close" aria-label="Đóng" onClick={() => open(null)}><X /></button>
@@ -258,13 +265,14 @@ function Menu() {
         </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, nguyên liệu, các món đã nấu, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp, nhấn F hoặc chạm Trò chuyện để ghi lại món ăn và kỷ niệm của ông.</p>
+        <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Thả câu, chờ phao chìm rồi nhấn Space hoặc chạm Giật cần. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>
@@ -274,7 +282,7 @@ function Menu() {
           <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
-          <dt>Túi đồ</dt><dd>I</dd>
+          <dt>Túi đồ · Vườn và bếp</dt><dd>I · G</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>
           <dt>Nhảy</dt><dd>Space</dd>

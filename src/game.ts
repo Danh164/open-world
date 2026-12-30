@@ -2,6 +2,7 @@ import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, raceLengt
 import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, reward, type Pantry } from './pantry'
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
+import { cookMeal, gather, ingredientNames, newHarvest, siteAt, type Harvest } from './harvest'
 import { calendar, parseWorld, type Season } from './calendar'
 import { forecast, initialWeather, weather, type WeatherMode } from './weather'
 import { initialQuality, type Preset, type Quality } from './performance'
@@ -11,7 +12,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -65,6 +66,9 @@ export const location = {
 }
 
 type Game = Progress & {
+  harvest:Harvest
+  catchFish:()=>boolean
+  cook:(role:string)=>boolean
   pantry:Pantry
   purchase:()=>boolean
   eat:(role:string)=>boolean
@@ -115,6 +119,23 @@ type Game = Progress & {
 export const useGame = create<Game>((set, get) => ({
   ...readSound(),
   pantry:saved.pantry,
+  harvest:saved.harvest,
+  catchFish() {
+    const s=get()
+    if (s.panel!=='fishing' || s.mode!=='foot' || siteAt(location)?.key!=='fish') return false
+    const harvest=gather(s.harvest,'fish')
+    if (!harvest) return false
+    set({harvest})
+    return true
+  },
+  cook(role) {
+    const s=get()
+    if (s.panel!=='kitchen' || s.mode!=='foot' || siteAt(location)?.key!=='stove' || input.transfer) return false
+    const meal=cookMeal(s.harvest,s.pantry,role)
+    if (!meal) return false
+    set(meal)
+    return true
+  },
   purchase() {
     const state=get()
     const role=state.encounter
@@ -209,6 +230,17 @@ export const useGame = create<Game>((set, get) => ({
   interact() {
     const state=get()
     if (state.mode!=='foot' || state.panel || !state.ready || input.reset || input.transfer) return
+    const site=siteAt(location)
+    if (site && state.nearby===site.id) {
+      const key=site.key
+      if (key==='fish') return state.open('fishing')
+      if (key==='stove') return state.open('kitchen')
+      const harvest=gather(state.harvest,key)
+      if (!harvest) return state.open('kitchen')
+      const amount=harvest.stock[key]-state.harvest.stock[key]
+      set({harvest,notice:'+'+amount+' '+ingredientNames[key].toLocaleLowerCase('vi')})
+      return
+    }
     const vendor=marketAction(location,calendar.hour)
     if (vendor && vendor===state.nearby) {
       if (vendor==='market-closed') return state.open('activities')
@@ -247,14 +279,14 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), harvest:newHarvest(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
     clearInput()
     input.reset = false
     input.transfer = travel ? target : null
-    set({ mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null })
+    set({ mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null, notice:'' })
   },
   open(panel) {
     if (get().panel==='result') return get().leaveRace()
@@ -316,6 +348,7 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry ||
+        a.harvest.stock!==b.harvest.stock ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
@@ -336,6 +369,7 @@ export function turn(dx: number, dy: number) {
 }
 
 export function handleKeys() {
+  const shortcuts:Record<string,Panel>={KeyI:'bag',KeyV:'activities',KeyG:'kitchen',KeyM:'map',KeyJ:'journal',KeyH:'guide'}
   const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE',
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
@@ -346,9 +380,10 @@ export function handleKeys() {
       open(panel ? null : 'pause')
       return
     }
-    if (mode!=='race' && !e.repeat && ['KeyM','KeyH','KeyJ','KeyV','KeyI'].includes(e.code)) {
-      const name = e.code==='KeyI' ? 'bag' : e.code==='KeyV' ? 'activities' : e.code === 'KeyM' ? 'map' : e.code==='KeyJ' ? 'journal' : 'guide'
+    if (mode!=='race' && !e.repeat && Object.hasOwn(shortcuts,e.code)) {
+      const name = shortcuts[e.code]
       open(panel === name ? null : name)
+      return
     }
     if (panel) return
     if (e.code==='KeyB' && !e.repeat) toggleRide()

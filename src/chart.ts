@@ -1,5 +1,6 @@
 import { bounds, channelX, heightAt, inField, randomSequence, tramDistance } from './terrain'
 import { trails, type Point } from './trails'
+import { pond, stove, gardenProps } from './harvest'
 import { buildings } from './village'
 
 export const width = bounds.east - bounds.west
@@ -73,7 +74,22 @@ export function drawChart(canvas:HTMLCanvasElement|OffscreenCanvas) {
     ctx.strokeStyle='#ffe1a2'
     ctx.stroke()
   }
-  for (const {x,z,width:w,depth:d} of buildings) {
+  ctx.beginPath()
+  ctx.ellipse(pond.x,pond.z,pond.rx,pond.rz,0,0,Math.PI*2)
+  ctx.fillStyle='#2e9d9f'
+  ctx.fill()
+  ctx.strokeStyle='#fbe9ac'
+  ctx.lineWidth=1
+  ctx.stroke()
+  ctx.fillStyle='#af7038'
+  ctx.fillRect(68,32.8,3.6,2.4)
+  for (const tree of gardenProps) {
+    ctx.fillStyle='#32714c'
+    ctx.beginPath()
+    ctx.arc(tree.x,tree.z,2.5,0,Math.PI*2)
+    ctx.fill()
+  }
+  for (const {x,z,width:w,depth:d} of [...buildings,stove]) {
     ctx.fillStyle='#64462e'
     ctx.fillRect(x-w/2,z-d/2+.9,w,d)
     ctx.fillStyle=z<49?'#bb492b':'#a66230'

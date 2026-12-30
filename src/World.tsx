@@ -1,7 +1,11 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
+import { useShallow } from 'zustand/react/shallow'
 import { Vector3 } from 'three'
+import { Garden } from './Garden'
+import { Pond } from './Pond'
+import { grow } from './harvest'
 import { Market } from './Market'
 import { Residents } from './Residents'
 import { Hamlet } from './Hamlet'
@@ -50,12 +54,24 @@ function FrameBudget() {
   return null
 }
 
+function Backyard() {
+  const picked=useGame(useShallow(s=>Object.keys(s.harvest.wait)))
+  return <Garden picked={picked}/>
+}
+
 function Clock() {
+  const elapsed=useRef(0)
   useFrame((_,dt)=>{
     const state=useGame.getState()
     if (!state.ready || state.panel) return
     const step=Math.min(dt,.15)
     tick(calendar,step)
+    elapsed.current+=step
+    if (elapsed.current>=1) {
+      elapsed.current-=1
+      const harvest=grow(state.harvest)
+      if (harvest!==state.harvest) useGame.setState({harvest})
+    }
     evolveWeather(weather,forecast(calendar,state.weatherMode),step)
     rainSound(weather.rain)
     dailyLife(location,calendar.hour,weather.rain,step)
@@ -73,7 +89,8 @@ function Waypoint() {
     const target = useGame.getState().target
     destination.set(target.x,floorAt(target.x,target.z)+2.6,target.z)
     projected.copy(destination).project(camera)
-    const visible = !(target.kind==='market' && location.meters<=12) && Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
+    const nearSign = (target.kind==='market' && location.meters<=12) || (target.id==='garden-stove' && location.meters<=9)
+    const visible = !nearSign && Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
     pin.style.display = visible ? 'flex' : 'none'
     if (visible) {
       const x = (1 + projected.x) * size.width * 0.5, y = (1 - projected.y) * size.height * 0.5
@@ -119,6 +136,8 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <Scenery />
       <Hamlet />
       <Market />
+      <Pond />
+      <Backyard />
       <Residents />
       <Commuters />
       <Discoveries />

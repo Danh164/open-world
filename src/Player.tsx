@@ -9,6 +9,7 @@ import { Group, MathUtils, Vector3 } from 'three'
 import { actionRange, closestSpot, people, spotById } from './story'
 import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
 import { buildings, villageY, avoidTraffic, inMarket } from './village'
+import { allSites, gardenProps, onPier, pondPalms, shoreStep, siteAt, stove } from './harvest'
 import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
 import { Ride } from './Rides'
@@ -43,6 +44,9 @@ const bridge = (() => {
 export function Obstacles() {
   return <RigidBody type="fixed" colliders={false}>
     <ForestObstacles />
+    <CuboidCollider position={[stove.x,villageY+1.58,stove.z]} args={[stove.width/2,1.58,stove.depth/2]}/>
+    {[...gardenProps,...pondPalms].map(({x,z,r,h})=><CylinderCollider key={'garden'+x+'-'+z}
+      args={[h/2,r]} position={[x,villageY+h/2,z]}/>)}
     {buildings.map(({x,z,width,depth,height},i)=><CuboidCollider key={'village'+i}
       position={[x,villageY+height/2,z]} args={[width/2,height/2,depth/2]}/>) }
     {people.map(({role,position:{x,z}})=><CylinderCollider key={role} args={[.82,.26]} position={[x,floorAt(x,z)+.82,z]}/>)}
@@ -134,7 +138,8 @@ export function Player() {
       const dest = place?.approach ?? start
       const look = place?.look ?? place
       const yaw = look ? Math.atan2(look.x-dest.x, dest.z-look.z) : 0
-      const pitch = mode==='boat' ? .21 : place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
+      const site=place?.kind==='garden' ? allSites.find(s=>s.id===place.id) : null
+      const pitch = site ? site.pitch : mode==='boat' ? .21 : place?.id === 'tapa' ? 0.155 : place?.kind === 'temple' ? -0.108 : defaults.pitch
       const y = mode==='boat' ? water : floorAt(dest.x,dest.z)
       input.reset = false
       input.transfer = null
@@ -237,6 +242,7 @@ export function Player() {
       if (floorAt(p.x + delta.x, nextZ) < limit) delta.z = 0
     }
     avoidTraffic(p,delta)
+    shoreStep(p,delta)
     controller.computeColliderMovement(collider, delta)
     const step = controller.computedMovement()
     const x = MathUtils.clamp(p.x + step.x, bounds.west + 2, bounds.east - 2)
@@ -274,6 +280,8 @@ export function Player() {
     if (mode === 'bike') motorSound(riding.speed, riding.throttle)
     const dt = Math.min(frameTime, 0.08)
     model.current.rotation.y = follow.facing
+    const stepUp=onPier(location) ? .103 : 0
+    model.current.position.y=MathUtils.damp(model.current.position.y,stepUp-offset,28,dt)
     model.current.getWorldPosition(pivot)
     const { x, y, z } = pivot
     const jumpHeight = motion.grounded ? 0 : Math.max(0, y - floorAt(x,z))
@@ -315,10 +323,12 @@ export function Player() {
     }
     const current=useGame.getState()
     if (current.target!==state.target || current.panel) return
-    const nearest=current.mode==='foot' ? marketAction(location,calendar.hour)
+    const site=siteAt(location)
+    const nearest=current.mode==='foot' ? site?.id ?? marketAction(location,calendar.hour)
       ?? closestSpot(current,location,current.target.id)?.id ?? null : null
     if (current.nearby!==nearest) useGame.setState({nearby:nearest})
-    const reached=current.target.kind==='market' ? inMarket(location) : meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
+    const reached=current.target.kind==='garden' ? current.target.id===site?.id
+      : current.target.kind==='market' ? inMarket(location) : meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
     if (reached!==current.reached) useGame.setState({reached})
   })
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>

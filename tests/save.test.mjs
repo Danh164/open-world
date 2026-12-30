@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { decode, encode, fresh } from '../src/save.ts'
+import { newHarvest } from '../src/harvest.ts'
 import { newPantry, eatFood, buyFood } from '../src/pantry.ts'
 import { knownIds, nextTask, objectives } from '../src/story.ts'
 import { bounds, bridgeX, lake, start, taPa, tram } from '../src/terrain.ts'
@@ -14,7 +15,7 @@ test('Mỗi hành trình mới có vị trí xuất phát và bộ sưu tập đ
   initial.found.push('cam-0')
   initial.pages.push('cam')
   assert.deepEqual(fresh(), {
-    pantry:newPantry(),
+    pantry:newPantry(), harvest:newHarvest(),
     position: { ...start, yaw: 0, pitch: .025 },
     visited: [], met: [], found: [], pages: [], tracked: 'cam', destination: 'view',
   })
@@ -30,7 +31,7 @@ test('Bản lưu rỗng, hỏng hoặc sai phiên bản trở về hành trình 
 test('Lưu và phục hồi vị trí trên cầu, góc nhìn và đích đặt tay', () => {
   const progress = { visited: ['rice', 'trasu'], met: ['boat'], found: ['ket-1'], pages: [] }
   const raw = encode({ ...progress, panel: 'pause', running: true }, null, 'trasu', bridge)
-  const expected = { ...progress, pantry:newPantry(1), tracked: null, destination: 'trasu', position: bridge }
+  const expected = { ...progress, harvest:newHarvest(), pantry:newPantry(1), tracked: null, destination: 'trasu', position: bridge }
   assert.deepEqual(JSON.parse(raw), { version: 1, ...expected })
   assert.deepEqual(decode(raw), expected)
 })
@@ -93,7 +94,7 @@ test('Phục hồi đủ bảy trang, bỏ theo dõi chương đã xong và gi�
   const saved = read({ ...knownIds, pages: [...knownIds.pages.toReversed(), 'cam'], tracked: 'ket',
     destination: 'ket', position: bridge })
   assert.equal(saved.pages.length, 7)
-  assert.deepEqual(saved, { ...knownIds, pantry:newPantry(14,7), position: bridge, tracked: null, destination: 'ket' })
+  assert.deepEqual(saved, { ...knownIds, harvest:newHarvest(), pantry:newPantry(14,7), position: bridge, tracked: null, destination: 'ket' })
   assert.deepEqual(decode(encode(saved, saved.tracked, saved.destination, saved.position)), saved)
 })
 

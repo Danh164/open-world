@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Backpack, BookOpenCheck, Coins, Footprints, ShoppingBasket, Store, X } from 'lucide-react'
+import { Backpack, BookOpenCheck, Coins, Footprints, ShoppingBasket, Sprout, Store, X } from 'lucide-react'
 import { inMarket } from './village'
 import { location, useGame } from './game'
 import { vendors } from './vendors'
@@ -73,7 +73,7 @@ export function Bag() {
         <span className="boost-track"><i style={{width:100*boost/maxBoost+'%'}}/></span>
         <b>{clock(boost)} / {clock(maxBoost)}</b>
       </div>
-      <p className="bag-message" role="status">{message || (n===0 ? 'Túi còn trống. Ghé các sạp ở chợ quê để mua quà.' :
+      <p className="bag-message" role="status">{message || (n===0 ? 'Tự nấu ở bếp hoặc mua quà ở chợ quê.' :
         'Ăn một phần để lấy sức. Thời gian chỉ giảm khi chạy.')}</p>
       <div className="bag-items">
         {vendors.map(({role,dish,name})=>{
@@ -95,6 +95,7 @@ export function Bag() {
       </div>
       <div className="bag-bottom">
         <small>Kỷ vật +{keepsakeBonus} xu · Trang nhật ký +{pageBonus} xu · Đua bò về nhất +{raceBonus} xu</small>
+        <button className="bag-garden" onClick={()=>open('kitchen')}><Sprout size={17}/>Vườn và bếp</button>
         <button onClick={()=>here?open(null):navigate(placeById.market,true)}>
           <Store size={17}/>{here?'Về lại chợ':'Ghé chợ quê'}
         </button>

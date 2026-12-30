@@ -192,12 +192,25 @@
 
 .activities .excursions .market-trip {
   --shade:#803737; --light:#ef9955;
-  grid-column:1/-1; grid-template-columns:auto 1fr; column-gap:13px;
+}
+.activities .excursions .garden-trip { --shade:#35511d; --light:#a9bb42 }
+.activities .excursions :is(.market-trip,.garden-trip) {
+  grid-template-columns:auto 1fr; column-gap:8px;
   align-content:center; padding-block:10px
 }
-.activities .excursions .market-trip svg { margin:0; grid-row:span 2; align-self:center }
-.activities .excursions .market-trip:before { top:5px; right:12% }
+.activities .excursions :is(.market-trip,.garden-trip) svg { margin:0; grid-row:span 2; align-self:center }
+.activities .excursions :is(.market-trip,.garden-trip):before { top:9px; right:-5px; opacity:.48 }
+@media (max-width:720px) {
+  .activities .excursions :is(.market-trip,.garden-trip) { padding-inline:8px; column-gap:5px }
+  .activities .excursions :is(.market-trip,.garden-trip) svg { width:19px }
+}
 @media (max-height:380px) and (orientation:landscape), (max-height:675px) and (orientation:portrait) {
-  .activities .excursions .market-trip { padding-block:6px }
-  .activities .excursions > button:not(.market-trip) { padding-block:5px }
+  .activities .excursions :is(.market-trip,.garden-trip) { padding-block:6px }
+  .activities .excursions > button:not(.market-trip,.garden-trip) { padding-block:5px }
+}
+@media (min-width:550px) and (max-width:620px) and (max-height:380px) {
+  .activities .paper { padding-inline:15px; column-gap:10px }
+  .activities .excursions button { font-size:12px; padding-inline:6px }
+  .activities .excursions :is(.garden-trip,.market-trip) { grid-template-columns:1fr }
+  .activities .excursions :is(.garden-trip,.market-trip) svg { display:none }
 }

@@ -1,5 +1,6 @@
 import { bridgeX, channelX, heightAt, khmer, onDeck, quarryDistance, statue, tower } from './terrain.ts'
 import { distance, type Point } from './trails.ts'
+import { onPier } from './harvest.ts'
 import { pedestriansOnly } from './village.ts'
 
 export type Mode='foot'|'bike'|'boat'|'race'
@@ -19,6 +20,7 @@ export function landing(place:Waterway,z:number) {
   return {x:bridgeX(pier),z:pier}
 }
 export function bikeRestricted(p:Point) {
+  if (onPier(p) || (p.x>98 && p.x<124 && p.z>27 && p.z<45)) return 'Xin xuống xe ở khu vực này'
   if (pedestriansOnly(p)) return 'Xin xuống xe trong sân chợ'
   if (onDeck(p.x,p.z)) return 'Cầu gỗ dành cho người đi bộ'
   if (distance(p,tower)<15 || distance(p,statue)<12 || distance(p,khmer)<14)

@@ -206,7 +206,7 @@ function garden(g:Batch,trim:Batch,index:number) {
   for(let i=0;i<8;i++) g.clump(p(-3.7+i,.63,-5-rand()),p(1.06,.7+rand()*.61,.95),shrub,rand)
 }
 
-function buildHome(g:Batch,trim:Batch,glass:Batch,index:number) {
+function buildHome(g:Batch,trim:Batch,glass:Batch,index:number,withPalm:boolean) {
   const [plaster,shutters,tiles,border,style]=styles[index%styles.length]
   const wall=new Color(plaster),door=new Color(shutters),frame=new Color(border)
   const floor=.45+.08*(index%3), h=floor+2.83+.095*(index%4)
@@ -261,7 +261,7 @@ function buildHome(g:Batch,trim:Batch,glass:Batch,index:number) {
   }
   if(index%3===1) laundry(trim,floor)
   if(index%3===0 || index%5===1) vine(trim,index%2 ? 1 : -1,h,index)
-  garden(g,trim,index)
+  if (withPalm) garden(g,trim,index)
 }
 
 // Các căn cùng dãy dùng một lưới, chi tiết sân vườn nằm cuối bộ đệm.
@@ -275,7 +275,7 @@ function street() {
     blocks.set(key,b)
     const nodes=[b.shell,b.trim,lamps]
     const start=nodes.map(n=>n.positions.length)
-    buildHome(b.shell,b.trim,lamps,Math.round(x/10)+(face>0?3:0))
+    buildHome(b.shell,b.trim,lamps,Math.round(x/10)+(face>0?3:0),face<0 || x<100)
     nodes.forEach(({positions},i)=>{
       for(let k=start[i];k<positions.length;k+=3) {
         positions[k]=x+face*positions[k]
