@@ -1,9 +1,10 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Vector3 } from 'three'
 import { Discoveries } from './Discoveries'
 import { calendar, tick } from './calendar'
+import { adapt, autoLevels, newBudget, pixelRatio, readings } from './performance'
 import { Race } from './Race'
 import { Sky, Sun } from './Sky'
 import { Ground } from './Ground'
@@ -12,6 +13,34 @@ import { Flora } from './Flora'
 import { Scenery } from './Scenery'
 import { location, useGame } from './game'
 import { floorAt, spawnY } from './terrain'
+
+function FrameBudget() {
+  const preset=useGame(s=>s.preset)
+  const budget=useMemo(()=>({...newBudget(),level:useGame.getState().level}),[preset])
+  const sample=useMemo(()=>({last:0,frames:0,elapsed:0}),[preset])
+  useFrame(()=>{
+    const {ready,panel,meter}=useGame.getState()
+    if (!ready || panel || document.hidden || (!meter && preset!=='auto')) {
+      sample.last=sample.frames=sample.elapsed=0
+      return
+    }
+    const now=performance.now()
+    const prev=sample.last
+    sample.last=now
+    const dt=now-prev
+    if (!prev || dt>1000) return
+    sample.frames++
+    sample.elapsed+=dt
+    if (sample.elapsed<1000) return
+    const fps=sample.frames*1000/sample.elapsed
+    Object.assign(readings,{fps:Math.round(fps),ms:Math.round(1000/fps)})
+    sample.frames=sample.elapsed=0
+    if (preset==='auto' && adapt(budget,fps)) {
+      useGame.setState({level:budget.level,quality:autoLevels[budget.level].quality})
+    }
+  })
+  return null
+}
 
 function Clock() {
   useFrame((_,dt)=>{
@@ -48,8 +77,17 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
   const quality = useGame(s => s.quality)
   const racing = useGame(s => s.mode==='race')
   const paused = useGame(s => !!s.panel)
-  const dpr = { low: 0.76, medium: 1.0, high: 1.5 }[quality]
-  return <Canvas onCreated={onCanvasReady} shadows flat dpr={[0.7, dpr]} frameloop={paused ? 'demand' : 'always'}
+  const preset=useGame(s=>s.preset)
+  const level=useGame(s=>s.level)
+  const ratio=()=>pixelRatio(preset,level,window.innerWidth,window.innerHeight,window.devicePixelRatio)
+  const [dpr,setRatio]=useState(ratio)
+  useEffect(()=>{
+    const resize=()=>setRatio(ratio())
+    resize()
+    window.addEventListener('resize',resize)
+    return ()=>window.removeEventListener('resize',resize)
+  },[preset,level])
+  return <Canvas onCreated={onCanvasReady} shadows flat dpr={dpr} frameloop={paused ? 'demand' : 'always'}
     camera={{ fov: 58, near: 0.05, far: 620, position: [0, spawnY + 3, 43.6] }}
     gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}>
     <color attach="background" args={['#9ed7dc']} />
@@ -62,6 +100,7 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
         {racing && <Race/>}
       </Physics>
       <Clock />
+      <FrameBudget/>
       <Sky />
       <Sun />
       <Scenery />

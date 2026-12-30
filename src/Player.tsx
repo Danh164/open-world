@@ -86,6 +86,7 @@ function cameraRange(pivot: Vector3, ray: Vector3, max: number) {
 
 export function Player() {
   const mode=useGame(s=>s.mode)
+  const lastCamera=useMemo(()=>({pivot:new Vector3(Infinity,0,0),yaw:0,pitch:0,distance:0,range:0}),[])
   const { world, rapier } = useRapier()
   const body = useRef<RapierRigidBody>(null)
   const shape = useRef<RapierCollider>(null)
@@ -267,11 +268,17 @@ export function Player() {
     const altitude = (mode==='boat'?1.02:1.4) + distance * 0.144
     pivot.y = follow.y + altitude - Math.max(0, 4.6 - follow.range) * 0.23
     ray.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
-    sight.origin = pivot
-    sight.dir = ray
-    const hit = world.castRay(sight, distance, true, rapier.QueryFilterFlags.ONLY_FIXED)
-    const length = cameraRange(pivot, ray, hit ? Math.max(1.1, hit.timeOfImpact - 0.26) : distance)
-    follow.range = Math.min(length, MathUtils.damp(follow.range, length, 10, dt))
+    // Vật cản là tĩnh. Không dò lại cả tia khi người chơi đứng yên.
+    if (lastCamera.pivot.distanceToSquared(pivot)>.000001 || lastCamera.yaw!==yaw ||
+        lastCamera.pitch!==pitch || lastCamera.distance!==distance) {
+      sight.origin=pivot
+      sight.dir=ray
+      const hit=world.castRay(sight,distance,true,rapier.QueryFilterFlags.ONLY_FIXED)
+      const range=cameraRange(pivot,ray,hit?Math.max(1.1,hit.timeOfImpact-.26):distance)
+      lastCamera.pivot.copy(pivot)
+      Object.assign(lastCamera,{yaw,pitch,distance,range})
+    }
+    follow.range=Math.min(lastCamera.range,MathUtils.damp(follow.range,lastCamera.range,10,dt))
     camera.position.copy(pivot).addScaledVector(ray, follow.range)
     camera.rotation.set(-pitch, -yaw, 0, 'YXZ')
     camera.updateMatrixWorld()

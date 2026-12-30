@@ -1,8 +1,10 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Box3, Sphere, Vector3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MeshLambertMaterial } from 'three'
+import { Box3, Fog, Sphere, Vector3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MeshLambertMaterial } from 'three'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { bounds, heightAt, inField, onDeck, pathWidth, pathX, quarryDistance, randomSequence, smooth } from './terrain'
+import { farIndices } from './terrainLod'
+import { useGame } from './game'
 import { trailDistance } from './trails'
 
 // Lưới dày hơn ở đường mòn cũ. Các ô hiển thị và bộ va chạm dùng chung đỉnh.
@@ -66,7 +68,7 @@ function landscape() {
   const grid = new BufferGeometry()
   grid.setAttribute('position',new BufferAttribute(vertices,3))
   grid.setAttribute('color',new Float32BufferAttribute(colors,3))
-  const chunks: BufferGeometry[] = []
+  const chunks: {geometry:BufferGeometry; full:number; far:number}[] = []
   let cursor = 0
   for (let row=1; row<rows.length; row+=40) {
     for (let col=1; col<stride; col+=40) {
@@ -81,18 +83,25 @@ function landscape() {
         }
       }
       const g = new BufferGeometry()
-      g.setIndex(new BufferAttribute(indices.slice(first,cursor),1))
-      chunks.push(g)
+      const full=cursor-first
+      const far=farIndices(row-1,col-1,Math.min(rows.length-row,40),Math.min(stride-col,40),stride)
+      const both=new Uint32Array(full+far.length)
+      both.set(indices.subarray(first,cursor))
+      both.set(far,full)
+      g.setIndex(new BufferAttribute(both,1))
+      g.setDrawRange(0,full)
+      chunks.push({geometry:g,full,far:far.length})
     }
   }
   grid.setIndex(new BufferAttribute(indices,1))
   grid.computeVertexNormals()
-  for (const chunk of chunks) {
+  for (const {geometry:chunk} of chunks) {
     for (const key of ['position','color','normal']) chunk.setAttribute(key,grid.getAttribute(key))
     // Tính giới hạn riêng từ các đỉnh thực sự thuộc ô.
     const box = new Box3()
     const p = new Vector3()
     for (const k of chunk.index!.array) box.expandByPoint(p.fromArray(vertices,k*3))
+    chunk.boundingBox=box
     chunk.boundingSphere = box.getBoundingSphere(new Sphere())
   }
   return { chunks, vertices, indices, material: new MeshLambertMaterial({ vertexColors:true,flatShading:true }) }
@@ -101,15 +110,22 @@ function landscape() {
 export function Ground() {
   const { chunks, vertices, indices, material } = useMemo(landscape, [])
   const group = useRef<Group>(null!)
-  useFrame(({ camera }) => {
+  const quality=useGame(s=>s.quality)
+  const threshold=quality==='high'?122:quality==='medium'?69:49
+  useFrame(({ camera,scene }) => {
+    const far=scene.fog instanceof Fog ? scene.fog.far : 211
     group.current.children.forEach((mesh,i)=>{
-      const sphere = chunks[i].boundingSphere!
-      mesh.visible = camera.position.distanceToSquared(sphere.center) < (211 + sphere.radius)**2
+      const chunk=chunks[i], g=chunk.geometry
+      const distance=g.boundingBox!.distanceToPoint(camera.position)
+      mesh.visible=distance<far+4
+      if (!mesh.visible) return
+      const coarse=distance>threshold+(g.drawRange.start===0?5:0)
+      g.setDrawRange(coarse?chunk.full:0, coarse?chunk.far:chunk.full)
     })
   })
   return <>
     <group ref={group}>
-      {chunks.map(g => <mesh key={g.uuid} geometry={g} material={material} receiveShadow />)}
+      {chunks.map(({geometry:g}) => <mesh key={g.uuid} geometry={g} material={material} receiveShadow />)}
     </group>
     <RigidBody type="fixed" colliders={false}>
       <TrimeshCollider args={[vertices, indices]} />

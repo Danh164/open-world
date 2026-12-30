@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, IcosahedronGeometry,
+  BufferGeometry, Color, DoubleSide, Fog, Group, Float32BufferAttribute, IcosahedronGeometry,
   InstancedMesh, Matrix4, Vector3 as V,
 } from 'three'
 import { goal, heightAt, inField, onDeck, pathX, pathWidth, peaks, post, randomSequence, tower } from './terrain'
@@ -174,13 +174,23 @@ function broadleaf(g: Batch, origin: V, h: number, rnd: () => number, detailed: 
 }
 
 function groves() {
-  const patches = new Map<string, Batch>()
-  const rnd = randomSequence(441)
+  const patches = new Map<string, {near:Batch;far:Batch}>()
+  const rnd = randomSequence(441), distant=randomSequence(269)
   for (const { x, z, size, kind } of layout) {
     const key = Math.floor(x / 48) + ',' + Math.floor(z / 48)
-    const g = patches.get(key) ?? new Batch()
-    patches.set(key, g)
+    const patch = patches.get(key) ?? {near:new Batch(),far:new Batch()}
+    patches.set(key, patch)
+    const {near:g,far}=patch
     const p = base(x, z)
+    // Tán cây phía xa giữ chiều cao và vị trí, bỏ cành nhỏ và sỏi dưới gốc.
+    if (kind==='rock') far.clump(p,new V(1.07,.87,.9).multiplyScalar(size),new Color(rockColors[0]),distant)
+    else {
+      const palmTree=kind==='palm'
+      const top=p.clone().add(new V(0,size*(palmTree?1:.71),0))
+      far.stem(p.clone().add(new V(0,-.35,0)),top,size*(palmTree?.033:.08),size*.03,new Color(0x614530),4)
+      const scale=palmTree?new V(.31,.26,.31):new V(.58,.48,.58)
+      far.clump(top,scale.multiplyScalar(size),new Color(pick(crownColors,distant)),distant)
+    }
     const near = Math.abs(x) < 17 && z > 8 && z < 44
     if (kind === 'palm') palm(g, p, size, rnd, near)
     if (kind === 'tree') broadleaf(g, p, size, rnd, near)
@@ -196,7 +206,17 @@ function groves() {
       g.clump(q, new V(1.14, 0.84, 1).multiplyScalar(scale), new Color(pick(rock ? rockColors : crownColors, rnd)), rnd)
     }
   }
-  return [...patches.values()].map(g => g.geometry())
+  return [...patches.values()].map(({near,far})=>{
+    // Hai khoảng vẽ trong một lưới, không thay đối tượng khi qua ranh giới.
+    const start=near.positions.length/3
+    for (const value of far.positions) near.positions.push(value)
+    for (const value of far.colors) near.colors.push(value)
+    const geometry=near.geometry()
+    geometry.computeBoundingSphere()
+    const limit=geometry.boundingSphere!
+    geometry.setDrawRange(0,start)
+    return {geometry,limit,start,length:far.positions.length/3}
+  })
 }
 
 type Cover = 'grass' | 'rosette' | 'flowers' | 'gravel'
@@ -404,13 +424,25 @@ function GroundCover({ type, spots, quality }: { type: Cover; spots: Cells; qual
 export function Flora({ quality = 'high' }: { quality?: Quality } = {}) {
   const trees = useMemo(groves, [])
   const cover = useMemo(scatter, [])
+  const grove=useRef<Group>(null!)
+  const threshold=quality==='high'?105:quality==='medium'?61:40
+  useFrame(({camera,scene})=>{
+    const far=scene.fog instanceof Fog?scene.fog.far:205
+    for (let i=0;i<trees.length;i++) {
+      const {geometry,limit,start,length}=trees[i]
+      const d=camera.position.distanceTo(limit.center)-limit.radius
+      grove.current.children[i].visible=d<far
+      const coarse=d>threshold+(geometry.drawRange.start===0?4:0)
+      geometry.setDrawRange(coarse?start:0,coarse?length:start)
+    }
+  })
   return (
     <group>
-      {trees.map((geometry, i) => (
+      <group ref={grove}>{trees.map(({geometry}, i) => (
         <mesh key={i} geometry={geometry} castShadow receiveShadow>
           <meshLambertMaterial vertexColors side={DoubleSide} />
         </mesh>
-      ))}
+      ))}</group>
       {(Object.keys(cover) as Cover[]).map(type => (
         <GroundCover key={type + quality} type={type} spots={cover[type]} quality={quality} />
       ))}

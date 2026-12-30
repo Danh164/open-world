@@ -5,6 +5,7 @@ import {
   Float32BufferAttribute, Fog, Group, HemisphereLight, IcosahedronGeometry, Mesh,
   PCFSoftShadowMap, Points, PointsMaterial, Vector3,
 } from 'three'
+import { viewRange } from './performance'
 import { calendar } from './calendar'
 import { location, useGame } from './game'
 import { randomSequence, smooth } from './terrain'
@@ -92,7 +93,7 @@ void main() {
   #include <colorspace_fragment>
 }`
 
-function panorama() {
+function panorama(lite:boolean) {
   const random = randomSequence(61)
   const geometry = new BufferGeometry()
   const positions: number[] = [], layers: number[] = []
@@ -120,7 +121,7 @@ function panorama() {
       point(a.a, a.h, c)
     }
   }
-  const puff = new IcosahedronGeometry(1, 1).getAttribute('position')
+  const puff = new IcosahedronGeometry(1, lite?0:1).getAttribute('position')
   for (let i = 0; i < 38; i++) {
     const a = i * 2.4
     const cx = 392 * Math.sin(a), cz = -392 * Math.cos(a)
@@ -194,7 +195,9 @@ function stars() {
 export function Sky() {
   const group = useRef<Group>(null!)
   const lights = useRef<Points<BufferGeometry, PointsMaterial>>(null!)
-  const [hills, starField] = useMemo(() => [panorama(), stars()], [])
+  const lite=useGame(s=>s.quality!=='high')
+  const hills=useMemo(()=>panorama(lite),[lite])
+  const starField=useMemo(stars,[])
   const sky = useMemo(() => ({
     disc: {value:new Vector3()}, phase: {value:new Vector3()},
   }), [])
@@ -229,11 +232,11 @@ export function Sky() {
   })
   return <>
     <group ref={group}>
-      <mesh renderOrder={-2}>
+      <mesh renderOrder={9}>
         <sphereGeometry args={[540, 32, 16]} />
         <shaderMaterial uniforms={sky} vertexShader={skyVertex} fragmentShader={skyFragment} side={BackSide} depthWrite={false} />
       </mesh>
-      <mesh geometry={hills} renderOrder={-1}>
+      <mesh geometry={hills} renderOrder={8}>
         <shaderMaterial uniforms={layers} vertexShader={ridgeVertex} fragmentShader={ridgeFragment} side={DoubleSide} />
       </mesh>
       <points ref={lights} geometry={starField}>
@@ -249,7 +252,7 @@ export function Sun() {
   const light = useRef<DirectionalLight>(null!)
   const ambient = useRef<HemisphereLight>(null!)
   const quality = useGame(s => s.quality)
-  const size = quality === 'high' ? 2048 : 1024
+  const size = quality === 'high' ? 2048 : 512
   const gl = useThree(s => s.gl)
   useLayoutEffect(() => {
     gl.shadowMap.enabled = quality !== 'low'
@@ -274,7 +277,7 @@ export function Sun() {
     sky.intensity = 1.12 + .28*dawn + .49*day
     if (scene.fog instanceof Fog) {
       tint(scene.fog.color, colors.fog, dawn, day)
-      scene.fog.far = 159 + 22*dawn + 22*day - 24*mist
+      scene.fog.far = viewRange(quality,159 + 22*dawn + 22*day - 24*mist)
     }
   })
   return <>

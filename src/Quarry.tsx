@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry,
+  BufferGeometry, Color, DoubleSide, Fog, Float32BufferAttribute, Group, IcosahedronGeometry,
   Mesh, type MeshLambertMaterial,
 } from 'three'
 import { floodLevel } from './calendar'
@@ -196,9 +196,9 @@ export function Quarry() {
   const group = useRef<Group>(null!)
   const ripples = useRef<Mesh<BufferGeometry,MeshLambertMaterial>>(null!)
   const reeds = useRef<Mesh>(null!)
-  useFrame(({camera,clock})=>{
+  useFrame(({camera,clock,scene})=>{
     const d=(camera.position.x-cx)**2+(camera.position.z-cz)**2
-    group.current.visible = d < 240**2
+    group.current.visible = d < (scene.fog instanceof Fog ? scene.fog.far+40 : 240)**2
     if (!group.current.visible) return
     reeds.current.visible = d < 96**2
     ripples.current.visible = d < 129**2

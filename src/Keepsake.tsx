@@ -225,6 +225,7 @@ export function Keepsake({ kind }: { kind: RelicKind }) {
   const root = useRef<Group>(null!), body = useRef<Mesh>(null!), light = useRef<Mesh>(null!)
   const rare = kind==='page'
   useFrame(({ camera, clock }) => {
+    if (!root.current.parent?.visible) return
     const t = clock.elapsedTime + kind.charCodeAt(1)
     root.current.position.y = .85 + .055*Math.sin(t*2.4)
     // Giữ mặt chính dễ thấy khi người chơi đi vòng qua kỷ vật.

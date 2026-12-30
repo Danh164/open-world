@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute,
-  Group, IcosahedronGeometry, Mesh, OctahedronGeometry, SRGBColorSpace, Vector3,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Fog,
+  Group, IcosahedronGeometry, Mesh, MeshLambertMaterial, OctahedronGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { bridgeX, channelX, heightAt, randomSequence, tram, tramDistance } from './terrain'
 import { floodLevel } from './calendar'
@@ -19,29 +19,30 @@ const shift = ([x,y,z]: P, dx: number, dy: number, dz: number): P => [x+dx,y+dy,
 const radial = (p: P, a: number, r: number, y: number) => shift(p, Math.sin(a)*r, y, Math.cos(a)*r)
 const choose = (rand: Random, colors: number[]) => colors[Math.floor(rand()*colors.length)]
 
-// Gom các mặt màu theo từng khoảnh rừng thay vì tạo từng vật thể riêng.
+// Ba dải chỉ số nối tiếp nhau: hình khối chính, chi tiết vừa và chi tiết gần.
+// Mỗi ô chỉ cần một bộ đỉnh và một lần vẽ, kể cả lúc đổi mức chi tiết.
+type Tier = 0 | 1 | 2
 class Patch {
   vertices: number[] = []
   colors: number[] = []
   color = new Color()
-  lite: boolean
+  indices: number[][] = [[],[],[]]
 
-  constructor(lite: boolean) {
-    this.lite = lite
-  }
-
-  face(tint: number, a: P, b: P, c: P, d?: P) {
-    const { r,g,b: blue } = this.color.setHex(tint)
+  face(tint: number, a: P, b: P, c: P, d?: P, tier: Tier = 0) {
+    const color = this.color.setHex(tint)
+    const i = this.vertices.length / 3
     this.vertices.push(...a, ...b, ...c)
+    this.indices[tier].push(i,i+1,i+2)
+    const r = Math.round(255*color.r), g = Math.round(255*color.g), blue = Math.round(255*color.b)
     this.colors.push(r,g,blue,r,g,blue,r,g,blue)
     if (d) {
-      this.vertices.push(...a, ...c, ...d)
-      this.colors.push(r,g,blue,r,g,blue,r,g,blue)
+      this.vertices.push(...d)
+      this.colors.push(r,g,blue)
+      this.indices[tier].push(i,i+2,i+3)
     }
   }
 
-  pole(tint: number, a: P, b: P, ra: number, rb = ra, n = 4) {
-    if (this.lite) n = Math.max(3,n-2)
+  pole(tint: number, a: P, b: P, ra: number, rb = ra, n = 4, tier: Tier = 0) {
     const dir = new Vector3(...b).sub(new Vector3(...a)).normalize()
     const u = new Vector3(0,0,1)
     if (Math.abs(dir.z) > 0.9) u.set(1,0,0)
@@ -53,23 +54,31 @@ class Patch {
       const f = i * turn / n, c = Math.cos(f), s = Math.sin(f)
       const x = u.x*c + v.x*s, y = u.y*c + v.y*s, z = u.z*c + v.z*s
       const p = shift(a, x*ra, y*ra, z*ra), q = shift(b, x*rb, y*rb, z*rb)
-      this.face(tint,start,p,q,end)
+      this.face(tint,start,p,q,end,tier)
       start = p
       end = q
     }
   }
 
-  clump(tint: number, [x,y,z]: P, rx: number, ry: number, rz: number) {
-    const shape = this.lite ? reduced : full
+  clump(tint: number, [x,y,z]: P, rx: number, ry: number, rz: number, tier: Tier = 0, small = false) {
+    const shape = small || rx < .14 ? reduced : full
     const point = (i: number): P => [x+rx*shape.getX(i),y+ry*shape.getY(i),z+rz*shape.getZ(i)]
-    for (let i = 0; i < shape.count; i += 3) this.face(tint,point(i),point(i+1),point(i+2))
+    for (let i = 0; i < shape.count; i += 3) this.face(tint,point(i),point(i+1),point(i+2),undefined,tier)
   }
 
   geometry() {
     const g = new BufferGeometry()
+    const [base, mid, near] = this.indices
+    g.setIndex(base.concat(mid,near))
+    g.userData.ends = [base.length, base.length+mid.length, g.index!.count]
     g.setAttribute('position', new Float32BufferAttribute(this.vertices,3))
-    g.setAttribute('color', new Float32BufferAttribute(this.colors,3))
+    g.setAttribute('color', new BufferAttribute(new Uint8Array(this.colors),3,true))
     g.computeVertexNormals()
+    // Mỗi thành phần của màu và pháp tuyến chỉ chiếm một byte.
+    const raw = g.getAttribute('normal').array
+    const normals = new Int8Array(raw.length)
+    for (let i=0;i<raw.length;i++) normals[i] = Math.round(127*raw[i])
+    g.setAttribute('normal',new BufferAttribute(normals,3,true))
     g.computeBoundingSphere()
     return g
   }
@@ -79,9 +88,9 @@ class Patch {
 function waterTexture() {
   const rnd = randomSequence(286)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1024
+  canvas.width = canvas.height = 768
   const ctx = canvas.getContext('2d')!
-  ctx.scale(1024 / width, 1024 / length)
+  ctx.scale(canvas.width / width, canvas.height / length)
   ctx.translate(width/2-cx, length/2-cz)
   function oval(color: string, x: number, z: number, rx: number, rz: number) {
     ctx.fillStyle = color
@@ -139,28 +148,29 @@ function paperbark(g: Patch, x: number, z: number, rand: Random, close: boolean)
   const fork: P = [x+lean,h*0.52,z+rand()-0.5]
   const bark = choose(rand,[0xe7d7ad,0xffedc5,0xd7c79e,0xf1e6c8])
   const leaves = [0x28704c,0x236547,0x4d9148,0x699e3d,0x468440,0x8aae3e]
-  g.pole(close ? bark : 0xbda97d,foot,fork,r,r*0.65,close ? 6 : 4)
+  g.pole(close ? bark : 0xbda97d,foot,fork,r,r*0.65,close ? 5 : 3)
   if (close) {
     // Lớp vỏ sáng tách thành mảng, gốc sẫm màu ở mực nước.
-    g.pole(0x655539,foot,shift(foot,lean*0.17,1,0),r*1.65,r*1.12,6)
+    g.pole(0x655539,foot,shift(foot,lean*0.17,1,0),r*1.65,r*1.12,5,1)
     for (let i = 0; i < 14; i++) {
       const f = 0.13+rand()*0.73, a = rand()*turn, radius = r*(1.035-0.35*f)
       const p: P = [x+lean*f,foot[1]+(fork[1]-foot[1])*f,z+f*(fork[2]-z)]
       const at = radial(p,a,radius,0)
       const edge = radial(p,a+0.49,radius,0.2)
-      g.face(i%3 ? 0xc2a47b : 0xfff4ce,at,edge,shift(at,0.06,0.22+rand()*0.73,0.05))
+      g.face(i%3 ? 0xc2a47b : 0xfff4ce,at,edge,shift(at,0.06,0.22+rand()*0.73,0.05),undefined,2)
     }
   }
   for (let i = 0; i < (close ? 4 : 2); i++) {
     const a = i*2.4+lean*2, reach = 1.1 + rand()*2.5
     const branch = radial(fork,a,reach,(0.32 + 0.13*rand())*h)
     const color = choose(rand,leaves)
-    g.pole(bark,fork,branch,r*0.63,r*0.15)
+    const tier = i < (close ? 2 : 1) ? 0 : 1
+    g.pole(bark,fork,branch,r*0.63,r*0.15,3,tier)
     const s = 1.9 + rand()*1.8
-    g.clump(color,branch,s,s*0.65,s*1.23)
+    g.clump(color,branch,s,s*0.65,s*1.23,tier,!close || i>1)
     if (close) {
       const twig = radial(branch,a+1.4,1.7,0.25-rand()*1.55)
-      g.clump(choose(rand,leaves),twig,s*0.66,s*0.51,s*0.55)
+      g.clump(choose(rand,leaves),twig,s*0.66,s*0.51,s*0.55,2,true)
     }
   }
 }
@@ -176,13 +186,14 @@ function archingTree(g: Patch, x: number, z: number, dir: number, rand: Random) 
   g.pole(0xf7dfb0,elbow,fork,0.22,0.18,6)
   for (let i=0;i<7;i++) {
     const a = turn*i/7
-    g.pole(0x845e38,radial([x,0,z],a,0.98,-0.05),[x,0.52,z],0.052,0.19)
+    g.pole(0x845e38,radial([x,0,z],a,0.98,-0.05),[x,0.52,z],0.052,0.19,3,2)
   }
   for (let i=0;i<4;i++) {
     const a = i*2.4+dir
     const bough = radial(fork,a,1.9,1.65+rand())
-    g.pole(0xf0d8a7,fork,bough,0.146,0.051)
-    g.clump(i%2 ? 0x306f3c : 0x438540,bough,2.6,1.85,2.3)
+    const tier = i%2 ? 1 : 0
+    g.pole(0xf0d8a7,fork,bough,0.146,0.051,4,tier)
+    g.clump(i%2 ? 0x306f3c : 0x438540,bough,2.6,1.85,2.3,tier)
   }
   const start = dir < 0 ? fork : elbow
   const tip = shift(start,dir*(dir<0 ? 3.3 : 2.9),0.65,-0.46)
@@ -191,13 +202,14 @@ function archingTree(g: Patch, x: number, z: number, dir: number, rand: Random) 
     const f = i/7
     const end = shift(tip,dir*(f*2.9-2.2),rand()*1.1,(i%2 ? 1 : -1)*(1.6*rand()+0.45))
     const tint = choose(rand,[0x3a8442,0x8eb53f,0x4a942d,0x387835,0x679f2d])
-    g.pole(0x956c43,tip,end,0.06,0.025)
-    g.clump(tint,end,1.13,0.78,1.05)
+    const tier = i%3 ? 1 : 0
+    g.pole(0x956c43,tip,end,0.06,0.025,3,tier)
+    g.clump(tint,end,1.13,0.78,1.05,tier,i%3!==0)
     for (let j=0;j<7;j++) {
       const a = j*turn/7
       const stem = radial(end,a,0.7,-0.28)
       const dl = dir>0 ? 0.75 : 0.49
-      g.face(tint,stem,radial(stem,a+0.3,0.48,-0.23),radial(stem,a,0.68,-dl-rand()*0.4),radial(stem,a-0.3,0.48,-0.23))
+      g.face(tint,stem,radial(stem,a+0.3,0.48,-0.23),radial(stem,a,0.68,-dl-rand()*0.4),radial(stem,a-0.3,0.48,-0.23),j%3 ? 2 : 1)
     }
   }
 }
@@ -211,12 +223,12 @@ function rushes(g: Patch, x: number, z: number, rand: Random) {
       const end = radial(q,a,r,1.26-r+rand()*0.14)
       const edge = radial(q,a,0.16,0)
       const tint = choose(rand,colors)
-      if (!g.lite || j%2===0) g.face(tint,q,radial(edge,a+1,0.083,0.17),end,radial(edge,a-1,0.083,0.17))
+      g.face(tint,q,radial(edge,a+1,0.083,0.17),end,radial(edge,a-1,0.083,0.17),j%2 ? 2 : 1)
     }
     if (k===0) {
       const stem = radial(q,rand()*turn,0.2,1.03)
-      g.pole(0x5c9939,q,stem,0.017)
-      g.pole(0x915927,stem,shift(stem,0,0.25,0),0.044)
+      g.pole(0x5c9939,q,stem,0.017,0.017,3,1)
+      g.pole(0x915927,stem,shift(stem,0,0.25,0),0.044,0.044,3,1)
     }
   }
 }
@@ -227,7 +239,7 @@ function lotus(g: Patch, x: number, z: number, rand: Random) {
     const r = 0.16 + rand()*0.26
     const tint = choose(rand,[0x348953,0x1b7754,0x63ac55,0x448c4c])
     const leaf = (i: number) => radial(c,j+i*0.76,r,0.04+0.07*Math.sin(i*0.76))
-    if (!g.lite || j<4) for (let i = 0; i < 8; i++) g.face(tint,c,leaf(i),leaf(i+1))
+    for (let i = 0; i < 8; i++) g.face(tint,c,leaf(i),leaf(i+1),undefined,j<3 ? 1 : 2)
   }
   const tip: P = [x,0.31+rand()*0.43,z]
   g.pole(0x71a846,[x,0,z],tip,0.018)
@@ -235,8 +247,8 @@ function lotus(g: Patch, x: number, z: number, rand: Random) {
     const a = k * 2.4, r = k < 7 ? 0.25 : 0.15
     const b = radial(tip,a-0.64,r*0.59,0.08), c = radial(tip,a+0.64,r*0.59,0.08)
     const p = radial(tip,a,r,k<7 ? 0.16 : 0.24)
-    g.face(k%2 ? 0xec3872 : 0xff7e9f,tip,b,c)
-    g.face(k%2 ? 0xff97b5 : 0xffcee2,b,p,c)
+    g.face(k%2 ? 0xec3872 : 0xff7e9f,tip,b,c,undefined,k<7 ? 0 : 2)
+    g.face(k%2 ? 0xff97b5 : 0xffcee2,b,p,c,undefined,k<7 ? 0 : 2)
   }
   g.clump(0xffce39,shift(tip,0,0.13,0),0.065,0.044,0.065)
 }
@@ -273,16 +285,16 @@ function boardwalk(g: Patch, a: number, b: number, rnd: Random) {
       const w = 1.5+rnd()*0.03
       const color = choose(rnd,[0xc98548,0xb36c3d,0xdf9d58,0xcf884a,0xbf753e])
       g.face(color,deck(lo,-w,1.4),deck(hi,-w,1.4),deck(hi,w,1.4),deck(lo,w,1.4))
-      g.face(plank,deck(lo,-w,1.4),deck(lo,w,1.4),deck(lo,w,1.31),deck(lo,-w,1.31))
+      g.face(plank,deck(lo,-w,1.4),deck(lo,w,1.4),deck(lo,w,1.31),deck(lo,-w,1.31),1)
       const u = rnd()*2-1
-      g.face(plank,deck(lo+0.06,u-0.44,1.402),deck(lo+0.085,u-0.22,1.402),deck(lo+0.09,u+0.41,1.402))
+      g.face(plank,deck(lo+0.06,u-0.44,1.402),deck(lo+0.085,u-0.22,1.402),deck(lo+0.09,u+0.41,1.402),undefined,2)
     }
     for (const side of [-1,1]) {
       const dx = 1.49*side
       g.face(plank,deck(z,dx,1.4),deck(z,dx,1.22),deck(z+2,dx,1.22),deck(z+2,dx,1.4))
-      g.pole(0x774223,deck(z,dx,-0.25),deck(z,dx,2.28),0.146,0.105,6)
-      g.clump(0xf2bf78,deck(z,dx,2.28),0.12,0.028,0.12)
-      for (const y of [2.04,2.16]) g.pole(0xe7ba78,deck(z,dx,y),deck(z,dx,y+0.044),0.123,0.123,6)
+      g.pole(0x774223,deck(z,dx,-0.25),deck(z,dx,2.28),0.146,0.105,5)
+      g.clump(0xf2bf78,deck(z,dx,2.28),0.12,0.028,0.12,1)
+      for (const y of [2.04,2.16]) g.pole(0xe7ba78,deck(z,dx,y),deck(z,dx,y+0.044),0.123,0.123,5,2)
       if (side > 0 || Math.abs(z+4) > 4 && Math.floor(z/6)%3 !== 0) {
         g.pole(0xc08746,deck(z,dx,2.12),deck(z+2,dx,2.12),0.069,0.069,6)
       }
@@ -371,13 +383,14 @@ function forestSign() {
   return texture
 }
 
-function marsh(lite: boolean) {
+function marsh() {
   const rand = randomSequence(9407)
-  const core = new Patch(lite), shores = new Patch(lite)
-  const details = Array.from({length: 8},() => new Patch(lite))
+  // Chia hai bờ theo chiều dọc để bộ lọc vùng nhìn bỏ được rừng sau lưng.
+  const shores = Array.from({length: 4},() => new Patch())
+  const details = Array.from({length: 8},() => new Patch())
   const tile = (z: number) => details[Math.min(7,Math.max(0, Math.floor((z+76)/18)))]
   // Tách hoa, lá sen và cò ven luồng khỏi thân tràm, chân cầu và lau sậy bám đất.
-  const floating = Array.from({length: 4},() => new Patch(lite))
+  const floating = Array.from({length: 4},() => new Patch())
   const raft = (z: number) => floating[Math.floor((z+76)/36)]
   for (let i = 0; i < 435; i++) {
     const z = cz+(rand()-0.5)*2*tram.rz
@@ -385,9 +398,10 @@ function marsh(lite: boolean) {
     const d = x-channelX(z)
     if (tramDistance(x,z)>0.945 || heightAt(x,z)>0.05 || (d > -6 && d < 10)) continue
     const close = Math.abs(d)<16
-    paperbark(close ? tile(z) : shores,x,z,rand,close)
+    const shore = (d < 0 ? 0 : 2) + (z < cz ? 0 : 1)
+    paperbark(close ? tile(z) : shores[shore],x,z,rand,close)
   }
-  boardwalk(core,-76,68,rand)
+  for (let z=-76; z<68; z+=18) boardwalk(tile(z),z,z+18,rand)
   for (let i=0;i<15;i++) {
     const z = cz-52+i*7.4+(rand()-0.5)*3.2
     const east = z+3+(rand()-0.5)*2.2
@@ -409,46 +423,71 @@ function marsh(lite: boolean) {
     const side = z%2 || z===-6 ? 1 : -1
     egret(raft(z),channelX(z)-side*3.13,z,side)
   }
-  const boat = new Patch(lite)
+  const boat = new Patch()
   sampan(boat)
+  const core = tile(-6)
   const foot: P = [deckX(-6)+2.6,0,-6]
   core.pole(0x81401f,foot,shift(foot,0,3.71,0),0.17,0.139,8)
   core.clump(0xca8b48,shift(foot,0,3.71,0),0.146,0.055,0.146)
   for (const y of [2.4,2.46,2.52,3.49,3.55,3.61]) {
     core.pole(0xe6b868,shift(foot,0,y,0),shift(foot,0,y+0.05,0),0.165,0.165,8)
   }
-  const glints = new Patch(lite)
+  const glints = new Patch()
   for (let i = 0; i < 220; i++) {
     const z = cz+(rand()-0.5)*102
     const p: P = [channelX(z)+(rand()-0.5)*5,0.023,z]
     const r = 0.09+rand()*0.55
     glints.face(0xc8f6df,shift(p,-r,0,0),shift(p,0,0,-0.045),shift(p,r,0,0),shift(p,0,0,0.045))
   }
-  return { deck: core.geometry(), forest: shores.geometry(), sparkle: glints.geometry(),
-    rafts: floating.map(g=>g.geometry()), moored: boat.geometry(),
-    accents: details.map(g=>g.geometry()), map: waterTexture(), sign: forestSign() }
+  const banks = shores.map(g=>g.geometry()), accents = details.map(g=>g.geometry())
+  const rafts = floating.map(g=>g.geometry()), moored = boat.geometry(), sparkle = glints.geometry()
+  const map = waterTexture(), sign = forestSign()
+  const paint = new MeshLambertMaterial({ vertexColors:true, side:DoubleSide,
+    polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 })
+  return { banks, accents, rafts, moored, sparkle, map, sign, paint, dispose() {
+    for (const asset of [...banks,...accents,...rafts,moored,sparkle,map,sign,paint]) asset.dispose()
+  } }
+}
+
+const detailRanges = {
+  low: { near:0, mid:32, floating:36 },
+  medium: { near:18, mid:40, floating:52 },
+  high: { near:40, mid:68, floating:78 },
+}
+
+function rangeLimit(fog: unknown) {
+  return fog instanceof Fog ? Math.min(192, fog.far + 76) : 192
 }
 
 function WaterAndTrees() {
-  const lite = useGame(s => s.quality === 'low')
+  const quality = useGame(s => s.quality)
   const flood = useGame(s => s.season === 'flood')
   const sailing = useGame(s => s.mode === 'boat' && s.waterway === 'trasu')
   const level = flood ? floodLevel : 0
-  const { deck,forest,accents,rafts,moored,sparkle,map,sign } = useMemo(() => marsh(lite),[lite])
+  const data = useMemo(marsh,[])
+  const { banks,accents,rafts,moored,sparkle,map,sign,paint } = data
   const group = useRef<Group>(null!)
   const ripples = useRef<Mesh>(null!)
-  useEffect(() => () => {
-    map.dispose()
-    sign.dispose()
-  },[map,sign])
-  useFrame(({camera,clock}) => {
-    const d = Math.hypot(camera.position.x-cx,camera.position.z-cz)
-    group.current.visible = d < 192
+  useEffect(() => () => data.dispose(),[data])
+  useFrame(({camera,clock,scene}) => {
+    const d = (camera.position.x-cx)**2 + (camera.position.z-cz)**2
+    group.current.visible = d < rangeLimit(scene.fog)**2
     if (!group.current.visible) return
     ripples.current.position.x = 0.32*Math.sin(clock.elapsedTime*0.76)
-    ripples.current.visible = d < 90
+    ripples.current.visible = d < 90**2
+    const { near,mid,floating } = detailRanges[quality]
+    const far = scene.fog instanceof Fog ? scene.fog.far : 203
     for (const mesh of group.current.children) {
-      if (mesh instanceof Mesh && mesh.userData.near) mesh.visible = camera.position.distanceTo(mesh.geometry.boundingSphere.center) < (lite ? 54 : 74)
+      if (!(mesh instanceof Mesh) || !mesh.userData.tile) continue
+      const { center, radius } = mesh.geometry.boundingSphere
+      const distance = camera.position.distanceToSquared(center)
+      const limit = mesh.userData.tile === 'raft' ? floating : far+radius
+      mesh.visible = distance < limit**2
+      if (!mesh.visible) continue
+      const shore = mesh.userData.tile === 'shore'
+      const tier = distance < near**2 ? 2 : distance < (shore ? mid+16 : mid)**2 ? 1 : 0
+      mesh.geometry.setDrawRange(0, mesh.geometry.userData.ends[tier])
+      mesh.castShadow = quality !== 'low' && !shore && distance < 44**2
     }
   })
   return <group ref={group}>
@@ -466,21 +505,10 @@ function WaterAndTrees() {
         <meshLambertMaterial map={sign} />
       </mesh>
     </group>
-    <mesh geometry={deck} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
-    </mesh>
-    <mesh geometry={forest}>
-      <meshLambertMaterial vertexColors side={DoubleSide} />
-    </mesh>
-    {accents.map(g => <mesh key={g.uuid} geometry={g} userData={{near:true}} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors side={DoubleSide} />
-    </mesh>)}
-    {rafts.map(g => <mesh key={g.uuid} geometry={g} position-y={level} userData={{near:true}} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors side={DoubleSide} />
-    </mesh>)}
-    <mesh geometry={moored} position-y={level} visible={!sailing} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors side={DoubleSide} />
-    </mesh>
+    {banks.map(g => <mesh key={g.uuid} geometry={g} material={paint} userData={{tile:'shore'}} />)}
+    {accents.map(g => <mesh key={g.uuid} geometry={g} material={paint} userData={{tile:'canal'}} receiveShadow />)}
+    {rafts.map(g => <mesh key={g.uuid} geometry={g} material={paint} position-y={level} userData={{tile:'raft'}} receiveShadow />)}
+    <mesh geometry={moored} material={paint} position-y={level} visible={!sailing} castShadow receiveShadow />
     <mesh geometry={sparkle} ref={ripples} position-y={level} receiveShadow>
       <meshLambertMaterial vertexColors side={DoubleSide} transparent opacity={0.55} depthWrite={false} />
     </mesh>
@@ -489,8 +517,8 @@ function WaterAndTrees() {
 
 export function Wetland() {
   const [loaded,setLoaded] = useState(false)
-  useFrame(({camera}) => {
-    if (!loaded && Math.hypot(camera.position.x-cx,camera.position.z-cz)<192) setLoaded(true)
+  useFrame(({camera,scene}) => {
+    if (!loaded && (camera.position.x-cx)**2+(camera.position.z-cz)**2<rangeLimit(scene.fog)**2) setLoaded(true)
   })
   return loaded ? <WaterAndTrees /> : null
 }

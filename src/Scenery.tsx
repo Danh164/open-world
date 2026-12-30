@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { TrimeshCollider } from '@react-three/rapier'
-import { Color, InstancedMesh, Object3D, Vector3 } from 'three'
+import { Color, DynamicDrawUsage, Fog, Frustum, InstancedBufferAttribute, Matrix4, Sphere, InstancedMesh, Object3D, Vector3 } from 'three'
 import { Waypost } from './Structures'
 import { KhmerTemple, Maitreya, VanLinh } from './Temples'
 import { Paddies } from './Paddies'
@@ -49,56 +49,102 @@ export function ForestObstacles() {
   return <TrimeshCollider args={[forest.vertices, forest.indices]} />
 }
 
-const stands = new Map<number,typeof forest.trees>()
-for (const tree of forest.trees) {
-  const key = Math.floor(tree.x/72)*100 + Math.floor(tree.z/72)
-  const stand = stands.get(key) ?? []
-  stand.push(tree)
-  stands.set(key,stand)
+// Hai bộ đệm dùng lại cho mọi cụm cây. Trình điều khiển chỉ nhận các thân và
+// tán lọt vào vùng nhìn có đệm, các thân chìm trong sương được bỏ trước tán.
+function treePool() {
+  const colors = ['#599444', '#35744b', '#437936', '#306451', '#7b9b31', '#568939', '#97a938']
+  const west = ['#23644c','#49733b','#277356','#3e6452','#598342','#318563','#7c9a3a']
+  const east = ['#5e833b','#618338','#477540','#97ab3c','#6d913b','#3f7f44','#a8ae35']
+  const m=new Object3D(), n=forest.trees.length
+  const crowns=new Float32Array(16*n), trunks=new Float32Array(16*n), tones=new Float32Array(3*n)
+  const color=new Color()
+  const bins=new Map<number,{sphere:Sphere; ids:number[]}>()
+  for (const [i,{x,z,h,scale,yaw,depth,tilt,tone}] of forest.trees.entries()) {
+    const a=Math.floor(x/32),b=Math.floor(z/32),key=a*100+b
+    let bin=bins.get(key)
+    if (!bin) {
+      bin={sphere:new Sphere(new Vector3(16+32*a,16,16+32*b),36),ids:[]}
+      bins.set(key,bin)
+    }
+    bin.ids.push(i)
+    m.position.set(x,h+scale*.43,z)
+    m.scale.set(.15*scale,2.6*scale,.15*scale)
+    m.rotation.set(0,yaw,0)
+    m.updateMatrix()
+    m.matrix.toArray(trunks,i*16)
+    m.position.y+=scale*1.12
+    m.scale.set(scale*1.23,scale*depth,scale)
+    m.rotation.z=tilt
+    m.updateMatrix()
+    m.matrix.toArray(crowns,i*16)
+    color.set((x < -125 ? west : x > 130 ? east : colors)[tone]).toArray(tones,i*3)
+  }
+  return {crowns,trunks,tones,bins:[...bins.values()]}
 }
 
-function Grove({ batch }: { batch:typeof forest.trees }) {
-  const canopy = useRef<InstancedMesh>(null!)
-  const stems = useRef<InstancedMesh>(null!)
-  useLayoutEffect(() => {
-    const trees = canopy.current, wood = stems.current
-    const matrix = new Object3D()
-    const colors = ['#599444', '#35744b', '#437936', '#306451', '#7b9b31', '#568939', '#97a938']
-    const west = ['#23644c','#49733b','#277356','#3e6452','#598342','#318563','#7c9a3a']
-    const east = ['#5e833b','#618338','#477540','#97ab3c','#6d913b','#3f7f44','#a8ae35']
-    let n = 0
-    for (const { x, z, h, scale, yaw, depth, tilt, tone } of batch) {
-      matrix.position.set(x, h + scale * 0.43, z)
-      matrix.scale.set(0.15 * scale, 2.6 * scale, 0.15 * scale)
-      matrix.rotation.set(0, yaw, 0)
-      matrix.updateMatrix()
-      wood.setMatrixAt(n, matrix.matrix)
-      matrix.position.y += scale * 1.12
-      matrix.scale.set(scale * 1.23, scale * depth, scale)
-      matrix.rotation.z = tilt
-      matrix.updateMatrix()
-      trees.setMatrixAt(n, matrix.matrix)
-      trees.setColorAt(n++, new Color((x < -125 ? west : x > 130 ? east : colors)[tone]))
+function Grove() {
+  const canopy=useRef<InstancedMesh>(null!), stems=useRef<InstancedMesh>(null!)
+  const {crowns,trunks,tones,bins}=useMemo(treePool,[])
+  const cache=useMemo(()=>({
+    center:new Vector3(Infinity,0,0), facing:new Vector3(), forward:new Vector3(), far:0, width:0,
+    frustum:new Frustum(), projection:new Matrix4(), tree:new Sphere(new Vector3(),1),
+  }),[])
+  useLayoutEffect(()=>{
+    canopy.current.instanceColor=new InstancedBufferAttribute(new Float32Array(tones.length),3)
+    for (const a of [canopy.current.instanceColor,canopy.current.instanceMatrix,stems.current.instanceMatrix])
+      a.setUsage(DynamicDrawUsage)
+  },[tones])
+  useFrame(({camera,scene})=>{
+    const far=scene.fog instanceof Fog ? scene.fog.far : 204
+    const eye=camera.position, width=camera.projectionMatrix.elements[0]
+    camera.getWorldDirection(cache.forward)
+    if (cache.center.distanceToSquared(eye)<5 && cache.facing.dot(cache.forward)>.999 &&
+        Math.abs(cache.far-far)<2 && cache.width===width) return
+    cache.center.copy(eye)
+    cache.facing.copy(cache.forward)
+    cache.far=far
+    cache.width=width
+    const {frustum,tree,projection}=cache
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const leaves=canopy.current.instanceMatrix, bark=stems.current.instanceMatrix, tint=canopy.current.instanceColor!
+    let count=0,wood=0
+    for (const {sphere,ids} of bins) {
+      if (eye.distanceToSquared(sphere.center)>(far+sphere.radius)**2 || !frustum.intersectsSphere(sphere)) continue
+      for (const id of ids) {
+        const offset=id*16
+        tree.center.fromArray(crowns,offset+12)
+        const d=eye.distanceToSquared(tree.center)
+        if (d>(far+5)**2) continue
+        tree.radius=6.5+.05*Math.sqrt(d)
+        if (!frustum.intersectsSphere(tree)) continue
+        const stem=d<(far*.86)**2
+        for (let k=0;k<16;k++) {
+          leaves.array[16*count+k]=crowns[offset+k]
+          if (stem) bark.array[16*wood+k]=trunks[offset+k]
+        }
+        for (let k=0;k<3;k++) tint.array[3*count+k]=tones[3*id+k]
+        count++
+        if (stem) wood++
+      }
     }
-    for (const mesh of [trees, wood]) {
-      mesh.count = n
-      mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-      mesh.computeBoundingSphere()
+    canopy.current.count=count
+    stems.current.count=wood
+    for (const attr of [leaves,tint,bark]) {
+      const n=attr===bark?wood:count
+      if (!n) continue
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0,n*attr.itemSize)
+      attr.needsUpdate=true
     }
-  }, [batch])
-  useFrame(({camera})=>{
-    const sphere = canopy.current.boundingSphere
-    if (sphere) canopy.current.visible = stems.current.visible = camera.position.distanceToSquared(sphere.center)<(sphere.radius+208)**2
   })
   return <>
-    <instancedMesh args={[undefined, undefined, batch.length]} ref={canopy}>
-      <icosahedronGeometry args={[1, 0]} />
-      <meshLambertMaterial flatShading />
+    <instancedMesh args={[undefined,undefined,forest.trees.length]} ref={canopy} frustumCulled={false}>
+      <icosahedronGeometry args={[1,0]}/>
+      <meshLambertMaterial flatShading/>
     </instancedMesh>
-    <instancedMesh args={[undefined, undefined, batch.length]} ref={stems}>
-      <cylinderGeometry args={[0.76, 1, 1, 4, 1, true]} />
-      <meshLambertMaterial color="#57432a" />
+    <instancedMesh args={[undefined,undefined,forest.trees.length]} ref={stems} frustumCulled={false}>
+      <cylinderGeometry args={[.76,1,1,4,1,true]}/>
+      <meshLambertMaterial color="#57432a"/>
     </instancedMesh>
   </>
 }
@@ -174,7 +220,7 @@ function Fence() {
 
 export function Scenery() {
   return <>
-    {Array.from(stands,([key,batch]) => <Grove key={key} batch={batch} />)}
+    <Grove/>
     <Paddies />
     <Wetland />
     <Quarry />

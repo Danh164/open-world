@@ -220,3 +220,48 @@ dd { text-align: right }
 @media(prefers-reduced-motion: reduce) {
   #destination .diamond { animation: none }
 }
+.meter-choice { display:flex; align-items:center; gap:8px; cursor:pointer; margin:10px 0 16px }
+.meter-choice input { accent-color:#214d3c; width:17px; height:17px; margin:0 }
+.profiles button:first-child { width:135% }
+.fps-meter {
+  position:absolute; right:var(--right); top:calc(var(--top) + 110px); padding:6px 10px;
+  display:flex; align-items:center; gap:9px; background:#0d302cdb; border-radius:9px;
+  font-size:12px; font-variant-numeric:tabular-nums; border:1px solid #fff1b659
+}
+.fps-meter b { color:#a6f2bf }
+.fps-meter b.slow { color:#ffd27c }
+.fps-meter span:last-child { color:var(--gold) }
+.racing .fps-meter { top:calc(var(--top) + 60px) }
+@media(pointer:coarse),(max-width:760px) {
+  .fps-meter { top:calc(var(--top) + 179px); font-size:10px; padding:5px 8px; gap:6px }
+  .fps-meter span:nth-child(2),.racing .fps-meter span { display:none }
+}
+@media(max-width:540px),(max-height:500px) {
+  .fps-meter { top:calc(var(--top) + 148px) }
+  .racing .fps-meter { top:calc(var(--top) + 50px); padding:5px }
+  .profiles button { padding:0 2px; font-size:12px; gap:2px }
+}
+@media(max-width:365px) {
+  .profiles button { font-size:11px }
+  .profiles button svg { display:none }
+  .fps-meter span { display:none }
+}
+@media(min-width:550px) and (max-height:550px) {
+  .panel.settings { width:min(690px,96vw); max-height:calc(100dvh - 16px) }
+  .settings .paper {
+    display:grid; grid-template-columns:1.35fr 1fr; column-gap:24px;
+    padding:18px 22px; align-items:start
+  }
+  .settings .book-title,.settings .divider { display:none }
+  .settings h2 { grid-column:1/-1; font-size:21px; margin-bottom:16px }
+  .settings .graphics-config { grid-row:2/4 }
+  .settings .audio-config { min-width:0 }
+  .settings .profiles { margin-block:10px; gap:3px }
+  .settings .profiles button { font-size:12px; padding:0 3px }
+  .settings .profiles button:first-child { width:150% }
+  .settings p { font-size:12px; margin-block:7px }
+  .settings .meter-choice { margin:8px 0 2px }
+  .settings .primary { margin:0; align-self:end }
+  .settings .sound-control { gap:6px; margin-bottom:9px }
+  .settings .sound-control button { flex-shrink:0 }
+}

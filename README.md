@@ -1,8 +1,58 @@
-# Thất Sơn Huyền Bí · Giai đoạn 4
+# Thất Sơn Huyền Bí · Giai đoạn 5
 
-## Thiết kế ngắn · Đường quê và mùa nước nổi
+## Thiết kế ngắn · Chơi trên điện thoại
 
-Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ và đổi mùa. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.4.0 đọc tiếp sổ tay và nhiệm vụ từ bản 0.3.0 trên cùng trình duyệt và địa chỉ.
+Bản 0.5.0 giữ thế giới liền mạch, điều khiển, sổ tay và dữ liệu lưu của bản 0.4.0. Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế độ **Tự động**. Mở **Tạm dừng → Cài đặt → Hiện FPS khi chơi** để xem tốc độ vẽ tại góc phải. Nếu đã từng chọn Thấp, Vừa hoặc Cao, game giữ lại lựa chọn đó. Có thể bật **Tự động** bất cứ lúc nào.
+
+### Các mức đồ họa
+
+| Chế độ | Độ phân giải cảnh 3D | Bóng và tầm nhìn |
+| --- | --- | --- |
+| Tự động | Bắt đầu ở tỉ lệ 1, giảm dần qua 0,90 và 0,75 tới 0,60 khi cần | Bắt đầu ở Vừa, chuyển sang Thấp khi máy chậm |
+| Thấp | Tối đa 0,76 | Tắt bóng động, sương gần hơn và ít chi tiết ở xa |
+| Vừa | Tối đa 1 | Bản đồ bóng 512 × 512, rút ngắn tầm nhìn |
+| Cao | Tối đa 1,5 | Bản đồ bóng 2.048 × 2.048, giữ chi tiết xa nhất |
+
+- Tỉ lệ trên tính theo kích thước hiển thị của trang. Trên màn hình lớn còn có giới hạn tổng số điểm ảnh. Chữ, nút và sổ tay được vẽ riêng ở độ phân giải của trình duyệt.
+- Tự động giảm một nấc khi có hai khoảng đo liên tiếp dưới 32 FPS. Để tránh thay đổi liên tục, game chỉ tăng sau thời gian chờ và ít nhất mười khoảng đo đạt từ 49 FPS. Mỗi khoảng đo dài khoảng một giây khi chơi. Tạm dừng hoặc ẩn trang sẽ dừng đo.
+- **Hiện FPS khi chơi** hiển thị trung bình gần nhất, kèm mức đồ họa đang dùng nếu còn đủ chỗ. Trên máy tính còn có thời gian trung bình mỗi khung hình tính bằng mili giây. Mốc 30 FPS tương ứng khoảng 33,3 ms mỗi khung hình.
+- Đồ họa và lựa chọn hiển thị FPS lưu lần lượt ở `that-son:settings:1` và `that-son:fps`. Mức tạm thời do game tự giảm chỉ áp dụng cho phiên chơi hiện tại.
+
+### Những phần đã tối ưu
+
+- **Cây và thảm thực vật.** Xét từng cụm cây theo vị trí và hướng camera. Chỉ đưa cây trong vùng nhìn có khoảng đệm vào hai bộ đệm instancing cho tán và thân. Cây xa được giảm cành, lá và sỏi dưới gốc.
+- **Địa hình.** Lưới xa dùng ít tam giác hơn, giữ cùng các đỉnh ở đường nối với ô gần. Rapier tiếp tục dùng lưới va chạm đầy đủ. Máy quay dùng lại kết quả dò vật cản khi góc nhìn và vị trí đứng yên.
+- **Rừng tràm và đồng lúa.** Giảm chi tiết theo khoảng cách, vẽ từng ô, gom thân lúa theo vùng và dùng lại các bộ đệm. Thay đổi mức đồ họa không phải dựng lại cả rừng tràm.
+- **Nhân vật và cuộc đua.** Các phần hình học lặp lại dùng chung lưới. Các cổng vàng dùng ba lượt vẽ chung. Giảm chi tiết khán giả ở xa và bỏ những đoạn đường sau máy quay.
+- **Khởi động.** Tạo nền bản đồ bằng Web Worker và OffscreenCanvas song song với lúc tải mô-đun 3D. Nếu thiết bị thiếu hỗ trợ hoặc nền chưa sẵn sàng, game vẽ bằng canvas trên trang. Không cần tải hình nền bên ngoài.
+
+### Kết quả đo trên máy phát triển
+
+Chrome 159 trên máy Apple M1, ANGLE Metal, khung nhìn cảm ứng 844 × 390, tỉ lệ điểm ảnh thiết bị 2. Bài thử mở bản build bằng HTTP trong hồ sơ mới, tắt âm thanh và đo bốn giây mỗi cảnh sau khi ổn định. Xuồng ở Trà Sư và đôi bò di chuyển trong lúc đo. Các cảnh còn lại dùng góc nhìn lúc đến nơi. Kết quả đo lặp lại có thể lệch do thời điểm hoạt ảnh và tải của máy.
+
+| Cảnh | Lượt vẽ 0.4 → 0.5 | Tam giác 0.4 → 0.5 | Giảm | FPS 0.5 | P95 khung hình |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Núi Cấm | 146 → 103 | 350.554 → 193.096 | 44,9% | 60 | 17,5 ms |
+| Trà Sư | 124 → 82 | 309.121 → 144.617 | 53,2% | 60 | 17,1 ms |
+| Tà Pạ | 96 → 52 | 223.243 → 117.790 | 47,2% | 60 | 16,8 ms |
+| Đua bò | 156 → 87 | 308.345 → 183.132 | 40,6% | 60 | 17,1 ms |
+| Đồng lúa | 102 → 59 | 253.564 → 126.451 | 50,1% | 60 | 17 ms |
+
+Bảng dùng mức Vừa, cùng độ phân giải vẽ 844 × 390 cho hai bản. Cả hai đạt khoảng 60 FPS trên máy đo. Lượt vẽ và tam giác là số trung bình mỗi khung hình, gồm cả lượt dựng bóng. P95 là thời gian mà 95% khoảng cách giữa các khung hình đã ghi nhận không vượt quá. Số tam giác giảm cho biết mức giảm công việc gửi tới GPU, không thể dùng phần trăm này để suy ra mức tăng FPS trên điện thoại.
+
+| Mức Thấp 0.5 · 641 × 296 | Lượt vẽ | Tam giác | FPS | P95 khung hình |
+| --- | ---: | ---: | ---: | ---: |
+| Núi Cấm | 74 | 113.905 | 60 | 17,3 ms |
+| Trà Sư | 56 | 82.342 | 60 | 16,9 ms |
+| Tà Pạ | 33 | 72.096 | 60 | 16,8 ms |
+| Đua bò | 57 | 104.878 | 60 | 17,5 ms |
+| Đồng lúa | 46 | 86.381 | 60 | 17,4 ms |
+
+Chạy lại bằng `npm run build` rồi `npm run test:performance`. Trên macOS hoặc Linux, dùng `QUALITY=low npm run test:performance` hoặc `QUALITY=high npm run test:performance` để đổi mức. Có thể giải nén ZIP tĩnh cũ vào một thư mục riêng rồi truyền `DIST_DIR` trỏ đến thư mục chứa `index.html` để so sánh. Đóng tác vụ nặng khác trong khi đo.
+
+## Đường quê và mùa nước nổi
+
+Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ và đổi mùa. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.5.0 đọc tiếp sổ tay và nhiệm vụ của các bản 0.3.0 và 0.4.0 trên cùng trình duyệt và địa chỉ.
 
 ### Thử ngay
 
@@ -91,7 +141,7 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 - Đường trên bản đồ dùng cùng tọa độ với các đường đất và cầu trong cảnh. Thuật toán A* tìm tuyến kết nối giữa các nút đường. Trên cầu gỗ dài 144 m, giữ hướng dọc theo lối đi.
 - Địa hình chia thành các ô, dùng chung đỉnh hiển thị với lưới va chạm. Cây cỏ được gom lưới hoặc vẽ bằng instancing. Thảm cỏ gần camera được chọn theo ô 16 m. Các công trình và cảnh rừng điều chỉnh chi tiết theo khoảng cách. Cảnh có sương mù và giới hạn tầm vẽ.
 - Toàn bộ mô hình, chữ trên biển, bầu trời, nước, địa hình, nhân vật và bản đồ được tạo bằng mã. Các phông chữ Lora và Be Vietnam Pro đi kèm ứng dụng. Không cần dịch vụ dữ liệu, mô hình hoặc hình ảnh tải từ xa.
-- Ba mức đồ họa dùng chung khóa `that-son:settings:1` trong `localStorage`.
+- Chế độ Tự động và ba mức đồ họa dùng chung khóa `that-son:settings:1` trong `localStorage`.
 
 ## Các giai đoạn
 
@@ -101,19 +151,21 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 2 | Bảy núi, cảnh quan, đường nối và bản đồ toàn vùng | Chạy được |
 | 3 | Nhiệm vụ, câu đố, vật phẩm, nhân vật phụ, sổ tay và lưu tiến trình | Chạy được |
 | 4 | Xe máy, xuồng, đua bò, chu kỳ ngày đêm và hai mùa | Chạy được |
-| 5 | Đo và tối ưu trên điện thoại, hướng dẫn triển khai Vercel | Chưa thực hiện |
+| 5 | Đo và tối ưu trên điện thoại, hướng dẫn triển khai Vercel | Đã tối ưu và đo trên Chrome. Chưa đo trên điện thoại thật |
 
-## Cây thư mục giai đoạn 4
+## Cây thư mục giai đoạn 5
 
 ```text
 open-world/
 ├── .gitignore
+├── .vercelignore
 ├── README.md
 ├── index.html
 ├── package.json
 ├── package-lock.json
 ├── tsconfig.json
 ├── vite.config.ts
+├── vercel.json
 ├── public/
 │   ├── an-giang.mp3
 │   └── dinh-nui.svg
@@ -146,21 +198,29 @@ open-world/
 │   ├── activity.css
 │   ├── audio.ts
 │   ├── calendar.ts
+│   ├── chart.ts
+│   ├── chart.worker.ts
 │   ├── game.ts
 │   ├── journal.css
 │   ├── loading.css
 │   ├── main.tsx
 │   ├── map.css
+│   ├── mapSource.ts
+│   ├── performance.ts
 │   ├── save.ts
 │   ├── story.ts
 │   ├── style.css
 │   ├── terrain.ts
+│   ├── terrainLod.ts
 │   └── trails.ts
 └── tests/
     ├── activities.mjs
     ├── activities.test.mjs
     ├── browser.mjs
+    ├── graphics.mjs
     ├── journey.mjs
+    ├── performance.mjs
+    ├── performance.test.mjs
     ├── save.test.mjs
     ├── story.test.mjs
     └── terrain.test.mjs
@@ -210,6 +270,8 @@ npm run test:browser
 npm run test:journey
 npm run test:activities
 npm run build
+npm run test:graphics
+npm run test:performance
 npm run preview
 ```
 
@@ -219,6 +281,9 @@ npm run preview
 - `npm run test:activities` dùng Chrome với cửa sổ dọc và ngang để thử xe máy, phanh, chèo ở hai nơi, thay đổi giờ và mùa, tải lại trên cầu, chặn xe trên cầu, qua nửa đêm, tạm dừng đua, thắng đủ 5 cổng, đua lại và khôi phục kỷ lục. Các kịch bản trình duyệt chạy trong hồ sơ tạm riêng.
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 13 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
+- `npm test` gồm 30 bài. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
+- `npm run test:performance` cần có bản build. Kịch bản đo độc lập năm cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
 - Để thử trên điện thoại cùng mạng Wi-Fi tin cậy, dùng `npm run dev -- --host 0.0.0.0`, mở địa chỉ mạng mà Vite hiển thị rồi nhấn Ctrl+C khi thử xong.
 
@@ -239,8 +304,62 @@ Các phép kiểm tra thế giới và điều khiển dưới đây có thể t
 5. Trên màn hình cảm ứng, thử dọc và ngang, mở hai nhóm địa danh, kéo danh sách, chọn Trà Sư và chạm Đến gần. Kéo cần, chạm Chạy một lần và chạm Nhảy, thả các ngón rồi vuốt vùng trống để xoay góc nhìn. Kéo cần lần nữa để chạy tiếp rồi chạm Chạy để đi bộ.
 6. Tải lại trang để xem màn hình mở đầu. Nhấn W và nghe tiếng bước chân, thử đổi từ đi sang chạy, nhảy rồi dừng. Trên cầu Trà Sư, nghe tiếng đế giày gõ ván. Đặt âm lượng thấp rồi tải lại để kiểm tra mức đã lưu.
 
-## Bản tĩnh và hiệu năng
+## Triển khai Vercel
 
-Dùng lệnh build `npm run build` và thư mục đầu ra `dist` khi đưa mã nguồn lên Vercel. Tệp ZIP bản tĩnh chứa sẵn nội dung của `dist`. Phục vụ bản tĩnh bằng HTTP hoặc HTTPS để trình duyệt tải được mô-đun JavaScript. Chưa đăng bản này lên Vercel.
+Dùng thư mục chứa `package.json`, `package-lock.json` và `vercel.json`. Nếu lấy từ ZIP, hãy giải nén **that-son-ma-nguon.zip** trước. Game dùng Vite và xuất toàn bộ trang tĩnh vào `dist/`. Không cần cơ sở dữ liệu, API hay biến môi trường. Xem [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) và [cấu hình build](https://vercel.com/docs/builds/configure-a-build).
 
-Ở mức Thấp, trò chơi tắt bóng động và giảm lượng cây cỏ gần người chơi. Vite vẫn cảnh báo gói Three.js và gói vật lý vượt 500 kB trước khi nén. Kiểm thử cảm ứng trên Chrome mô phỏng thao tác, chưa xác nhận mục tiêu 30 FPS trên điện thoại tầm trung.
+### 1. Kiểm tra tại máy
+
+Dùng Node.js 24.x hoặc 26.x. Bản này đã được đóng gói bằng Node.js 26.12.1. Xem [các phiên bản Node.js trên Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
+
+```sh
+npm ci
+npm test
+npm run build
+npm run preview
+```
+
+Mở địa chỉ do Vite in ra, thường là `http://localhost:4173/`. Thử nhảy, mở bản đồ và kiểm tra âm thanh sau lần chạm đầu tiên. Dừng máy chủ bằng Ctrl+C.
+
+### 2. Chọn một cách đưa dự án lên Vercel
+
+**Qua Git**
+
+1. Đưa mã nguồn lên kho Git bạn quản lý. Giữ các tệp khóa phiên bản và cấu hình. Chỉ cần đưa các tệp trong ZIP mã nguồn lên kho mới.
+2. Đăng nhập [Vercel và nhập dự án](https://vercel.com/new). Kết nối nhà cung cấp Git và chọn đúng kho. Chọn nhánh dự kiến dùng làm bản chính.
+3. Đặt **Root Directory** vào thư mục chứa `package.json`. Nếu đó là gốc kho, dùng mặc định. Kiểm tra các giá trị trong bảng dưới rồi chọn **Deploy**.
+4. Mở URL do Vercel cấp. Theo dõi các lần cập nhật từ nhánh chính và các bản xem trước theo [hướng dẫn tích hợp Git](https://vercel.com/docs/deployments/git).
+
+| Mục | Giá trị của dự án |
+| --- | --- |
+| Framework Preset | Vite |
+| Install Command | `npm ci` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+**Qua dòng lệnh**
+
+Chạy trong thư mục mã nguồn. Đăng nhập rồi chọn đúng tài khoản, nhóm và dự án khi CLI hỏi. Lệnh triển khai sau đây đưa bản build lên môi trường chính. Lần triển khai đầu của dự án mới có thể lên môi trường chính ngay cả khi bỏ cờ `--prod`. Xem [tài liệu Vercel CLI](https://vercel.com/docs/cli/deploy).
+
+```sh
+npx vercel login
+npx vercel deploy --prod
+```
+
+### 3. Kiểm tra bản đã đăng
+
+- Mở URL bằng Chrome và Safari có WebGL 2. Tải lại, thử xoay màn hình và kiểm tra đủ dấu tiếng Việt. Trong bảng Network, kiểm tra tệp trong `/assets/`, tệp worker và `/an-giang.mp3` tải thành công. Âm thanh bắt đầu sau tương tác đầu tiên.
+- Trò chuyện với thầy An, mở sổ và tải lại cùng đường dẫn. Kiểm tra mục đã mở còn được lưu. Dữ liệu dùng localStorage trên từng trình duyệt và tên miền. Các bản xem trước, tên miền chính và localhost có vùng lưu riêng.
+- Nếu trang trắng, kiểm tra hỗ trợ WebGL 2, nhật ký build và đường dẫn `dist/index.html`. Nếu thiếu tệp, kiểm tra thư mục gốc, các tệp trong `public/` và tên tệp đúng chữ hoa, chữ thường.
+- Tệp [vercel.json](https://vercel.com/docs/project-configuration/vercel-json) cấu hình bộ nhớ đệm dài cho các tệp có tên kèm mã phiên bản trong `/assets/`. Tệp âm thanh có tên cố định được lưu đệm tối đa một ngày. Game chỉ có đường dẫn gốc, các menu dùng trạng thái trong trang. Tệp [.vercelignore](https://vercel.com/docs/deployments/vercel-ignore) loại các bản bàn giao, đầu ra cũ và thư mục thử nghiệm khỏi gói tải lên bằng CLI.
+
+Bản ZIP tĩnh chứa sẵn nội dung của `dist/`. Để thử riêng, giải nén và phục vụ thư mục chứa `index.html` bằng HTTP hoặc HTTPS. Mở trực tiếp qua `file://` có thể bị trình duyệt chặn tải mô-đun và worker.
+
+### Đo trên điện thoại thật
+
+1. Mở URL đã triển khai. Để thử trong mạng Wi-Fi tin cậy trước khi đăng, chạy `npm run preview -- --host 0.0.0.0` sau khi build. Trên điện thoại cùng mạng, mở địa chỉ Network mà Vite in ra. Dừng máy chủ khi thử xong.
+2. Vào **Tạm dừng → Cài đặt**, chọn **Tự động** và bật **Hiện FPS khi chơi**. Kiểm tra ở cả chiều dọc và ngang. Đợi khoảng 10 giây sau khi vào cảnh rồi quan sát khi di chuyển, xoay camera và chuyển khu vực.
+3. Chạy lên núi Cấm, chèo xuồng dọc Trà Sư, đi xe qua ruộng lúc nước nổi và đua bò vài lượt. Ghi tên máy, trình duyệt, mức đồ họa đang hiển thị và các khoảng dưới 30 FPS. Thử lại sau vài phút để phát hiện hiện tượng máy nóng làm giảm tốc độ.
+4. Thử mức Thấp để đối chiếu. Nếu vẫn dưới 30 FPS, ghi rõ cảnh và thao tác xảy ra tại đó. Cần kết quả trên điện thoại tầm trung thật để xác nhận mục tiêu này.
+
+Đã kiểm tra bản tĩnh cục bộ. Chưa đăng dự án lên Vercel. Vite còn cảnh báo hai gói Three.js và Rapier lớn hơn 500 kB sau khi rút gọn. Gói vật lý chứa mã WebAssembly.

@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, IcosahedronGeometry,
   InstancedMesh, MathUtils, Mesh, MeshStandardMaterial, Object3D, Quaternion, Sphere, SphereGeometry, Vector3,
 } from 'three'
+import { joint, pair } from './Traveler'
 
 type Point = [number, number, number]
 type Motion = { speed: number; paused: boolean }
@@ -162,8 +163,7 @@ function limbs({ hide, shade, face }: Coat) {
 }
 
 // Ách gỗ nối đôi bò với thanh kéo giữa và bàn bừa phía sau.
-function rigging({ cloth, trim }: Coat) {
-  const p = new Part()
+function rigging({ cloth, trim }: Coat, p: Part) {
   p.stick(wood,[-1.236,1.435,-.783],[1.236,1.435,-.783],.065,.065,10)
   p.stick(wood,[0,1.455,-.77],[0,.125,2.27],.055,.078,8)
   for (const s of sides) {
@@ -244,7 +244,7 @@ function driver({ cloth, trim, dark }: Coat) {
     scarf.stick(cloth,[0,0,0],[s*.081,-.052,.291],.029,.045)
     scarf.stick(trim,[s*.069,-.045,.258],[s*.075,-.048,.276],.046)
   }
-  return { legs:legs.geometry(), body:body.geometry(.817,driverZ), scarf:scarf.geometry() }
+  return { legs, body:body.geometry(.817,driverZ), scarf:scarf.geometry() }
 }
 
 function buildTeam(rival: boolean) {
@@ -260,27 +260,28 @@ function buildTeam(rival: boolean) {
     parent.add(mesh)
     return mesh
   }
-  const trunk = torso(coat), skull = head(coat), switchTail = tail(coat)
-  const cattle = sides.map(side => {
-    const body = attach(root,trunk,[offset*side,1.04,0])
-    const face = attach(body,skull,[0,.228,-.94])
-    const tailMesh = attach(body,switchTail,[0,.269,.724])
-    return {body, face, tailMesh}
-  })
+  const putBody = pair(root,torso(coat),material,2.3)
+  const putFace = pair(root,head(coat),material,2.8)
+  const putTail = pair(root,tail(coat),material,2.6)
+  const cattle = sides.map(side => ({
+    body:joint(offset*side,1.04,0), face:joint(0,.228,-.94), tailMesh:joint(0,.269,.724),
+  }))
   const [fore, rear, shins, hooves] = limbs(coat).map((g,i) => {
     const mesh = new InstancedMesh(g, material, i<2?4:8)
     mesh.castShadow = mesh.receiveShadow = true
     // Ma trận đổi mỗi khung hình, dùng giới hạn chung bao trọn cả hai con bò.
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     mesh.boundingSphere = new Sphere(new Vector3(0,.64,0),1.85)
     root.add(mesh)
     return mesh
   })
-  const harrow = attach(root, rigging(coat), [0,0,0])
   const rider = driver(coat)
-  attach(harrow, rider.legs, [0,0,0])
+  // Hai chân người điều khiển đứng cố định trên bừa, có thể gộp vào cùng lưới.
+  const harrow = attach(root, rigging(coat,rider.legs), [0,0,0])
   const driverBody = attach(harrow,rider.body,[0,.817,driverZ])
   const scarf = attach(driverBody,rider.scarf,[-.15,.451,.004])
   const mud = new InstancedMesh(new IcosahedronGeometry(1),new MeshStandardMaterial({roughness:1}),48)
+  mud.instanceMatrix.setUsage(DynamicDrawUsage)
   mud.frustumCulled = false
   mud.count = 0
   root.add(mud)
@@ -352,6 +353,9 @@ function buildTeam(rival: boolean) {
       face.rotation.y = .043*Math.cos(1.44*clock+i)
       tailMesh.rotation.x = -.24 - stride*(.42+.15*Math.sin(angle))
       tailMesh.rotation.z = .24*Math.sin(clock*3.67+i*1.9) + stride*.16*Math.sin(angle)
+      const transform = putBody(i,body)
+      putFace(i,face,transform)
+      putTail(i,tailMesh,transform)
       for (let j=0;j<4;j++) {
         const front = j<2, sign = front ? 1 : -1
         const side = j%2, index = i*4+j

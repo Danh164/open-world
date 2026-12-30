@@ -4,6 +4,7 @@ import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import './style.css'
 import { useGame } from './game'
+import { prepareChart } from './mapSource'
 
 const splash = document.getElementById('splash')!
 const meter = document.getElementById('meter')!
@@ -26,6 +27,7 @@ function failed(error: unknown) {
 }
 
 async function start() {
+  prepareChart()
   progress(24, 'Đang chuẩn bị hành trình…')
   const [{ World }, { Hud }] = await Promise.all([import('./World'), import('./Hud')])
   progress(58, 'Đang dựng bảy ngọn núi…')

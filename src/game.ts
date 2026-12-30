@@ -1,5 +1,6 @@
 import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, type Mode, type Waterway } from './activities'
 import { calendar, parseWorld, type Season } from './calendar'
+import { initialQuality, type Preset, type Quality } from './performance'
 import { create } from 'zustand'
 import { floorAt, start } from './terrain'
 import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask, spotById, type Progress } from './story'
@@ -7,7 +8,7 @@ import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
 export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | null
-export type Quality = 'low' | 'medium' | 'high'
+export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
 const volumeKey = 'that-son:sound:1'
@@ -19,14 +20,18 @@ function readSound() {
   } catch { /* Dùng âm lượng mặc định nếu không đọc được cài đặt. */ }
   return { volume: 65, muted: false }
 }
-function readQuality(): Quality {
+function readMeter() {
+  try { return localStorage.getItem('that-son:fps')==='on' } catch { return false }
+}
+function readQuality(): Preset {
   try {
     const value = localStorage.getItem(key)
-    if (value === 'low' || value === 'medium' || value === 'high') return value
+    if (value === 'auto' || value === 'low' || value === 'medium' || value === 'high') return value
   } catch { /* Chơi tiếp nếu trình duyệt chặn lưu trữ. */ }
-  return touchDevice() ? 'medium' : 'high'
+  return touchDevice() ? 'auto' : 'high'
 }
 
+const preset=readQuality()
 export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
 function restore() {
   try { return decode(localStorage.getItem(slot)) } catch { return fresh() }
@@ -84,13 +89,17 @@ type Game = Progress & {
   volume: number
   setVolume: (value: number) => void
   quality: Quality
+  preset: Preset
+  level: number
+  meter:boolean
+  setMeter:(enabled:boolean)=>void
   reached: boolean
   area: string
   target: Place
   navigate: (target: Place, travel?: boolean) => void
   showKeys: boolean
   open: (panel: Panel) => void
-  setQuality: (quality: Quality) => void
+  setQuality: (preset: Preset) => void
   restart: () => void
 }
 
@@ -143,7 +152,7 @@ export const useGame = create<Game>((set, get) => ({
   },
   running: false,
   toggleRun: () => set(state => ({ running: !state.running })),
-  panel: null, ready: false, quality: readQuality(), reached: false, showKeys: true,
+  panel: null, ready: false, quality: initialQuality(preset), preset, level:0, meter:readMeter(), reached: false, showKeys: true,
   target:initial, tracked:saved.tracked, area:'cam', visited:saved.visited, found:saved.found,
   pages:saved.pages, met:saved.met, saving:true, nearby:null, encounter:null, notice:'',
   track(chapter,travel=false) {
@@ -211,9 +220,14 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     set({ panel, notice:'' })
   },
-  setQuality(quality) {
-    try { localStorage.setItem(key, quality) } catch { /* Chỉ lưu trong phiên hiện tại. */ }
-    set({ quality })
+  setMeter(meter) {
+    try { localStorage.setItem('that-son:fps',meter?'on':'off') } catch { /* Giữ trong phiên */ }
+    set({meter})
+  },
+  setQuality(preset) {
+    if (get().preset===preset) return
+    try { localStorage.setItem(key, preset) } catch { /* Chỉ lưu trong phiên hiện tại. */ }
+    set({ preset, quality:initialQuality(preset), level:0 })
   },
   restart() {
     clearInput()

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group,
-  MathUtils, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh,
+  MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Sphere, SphereGeometry, Vector3,
 } from 'three'
 
 type Motion = { speed: number; grounded: boolean; vertical: number; paused: boolean }
@@ -80,16 +80,44 @@ export class Part {
     }
   }
 
-  mesh(material: MeshStandardMaterial, parent: Group | Mesh, pos: Point) {
+  geometry() {
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.xyz), 3))
     g.setAttribute('color', new BufferAttribute(new Float32Array(this.rgb), 3))
     g.computeVertexNormals()
-    const mesh = new Mesh(g, material)
+    return g
+  }
+
+  mesh(material: MeshStandardMaterial, parent: Object3D, pos: Point) {
+    const mesh = new Mesh(this.geometry(), material)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.position.set(...pos)
     parent.add(mesh)
     return mesh
+  }
+}
+
+export function joint(x: number, y: number, z: number) {
+  const node = new Object3D()
+  node.position.set(x,y,z)
+  return node
+}
+
+// Dùng chung một lưới cho hai bộ phận giống nhau. Bán kính tính trong
+// hệ trục của nhóm cha và bao cả hai bộ phận ở mọi tư thế.
+export function pair(parent: Object3D, geometry: BufferGeometry, material: MeshStandardMaterial, radius: number) {
+  const batch = new InstancedMesh(geometry, material, 2)
+  batch.instanceMatrix.setUsage(DynamicDrawUsage)
+  batch.boundingSphere = new Sphere(new Vector3(),radius)
+  batch.castShadow = batch.receiveShadow = true
+  parent.add(batch)
+  const transform = new Matrix4()
+  return (i: number, node: Object3D, base?: Matrix4) => {
+    node.updateMatrix()
+    const pose = base ? transform.multiplyMatrices(base,node.matrix) : node.matrix
+    batch.setMatrixAt(i,pose)
+    batch.instanceMatrix.needsUpdate = true
+    return pose
   }
 }
 
@@ -194,39 +222,59 @@ export function createRig(helmet = false) {
   tail.loft('#ffbd54', [[-.351,.06,.012,.053], [-.336,.062,.013,.047]])
   tail.loft('#be2924', [[-.286,.046,.01,-.015,.073], [-.142,.044,.01,-.038,.032], [0,.03,.013]])
   const ribbon = tail.mesh(material, chest, [-.158,.54,.14])
+  const thigh = new Part(), shin = new Part(), shoe = new Part()
+  thigh.loft(pants, [[-.436,.033,.04], [-.395,.082,.085], [-.322,.092,.101],
+    [-.134,.107,.119], [.051,.094,.111]])
+  shin.loft(pants, [[-.295,.063,.067], [-.211,.073,.074], [-.111,.093,.094],
+    [.022,.083,.087], [.069,.047,.049]])
+  shin.loft('#517481', [[-.286,.082,.088], [-.222,.086,.089]])
+  shin.rod('#f4deb3', [0,-.35,0], [0,-.282,0], .065)
+  shoe.loft('#432a27', [[-.112,.085,.141,-.049], [-.077,.093,.152,-.05]], 10, .57)
+  shoe.loft('#a3572b', [[-.077,.092,.151,-.05], [-.029,.087,.141,-.043],
+    [.007,.081,.092], [.061,.079,.081]], 10, .57)
+  shoe.rod(leather, [0,.023,0], [0,.063,0], .089, 10)
+  for (let i = 0; i < 3; i++) {
+    shoe.rod('#ffd389', [-.041,-.017+i*.017,-.137+i*.021], [.041,-.017+i*.017,-.137+i*.021], .005)
+  }
+  const sleeve = new Part()
+  sleeve.rod(skin, [0,-.279,0], [0,-.146,0], .059)
+  sleeve.loft(shirt, [[-.21,.091,.093], [-.091,.104,.111], [.022,.094,.095], [.064,.046,.061]])
+  sleeve.rod('#e5c995', [0,-.217,0], [0,-.18,0], .101, 10)
+
+  const putThigh = pair(hips,thigh.geometry(),material,.62)
+  const putShin = pair(hips,shin.geometry(),material,.94)
+  const putShoe = pair(hips,shoe.geometry(),material,1.08)
+  const putSleeve = pair(chest,sleeve.geometry(),material,.86)
   const sides = [-1, 1].map(s => {
-    const thigh = new Part(), shin = new Part(), shoe = new Part()
-    thigh.loft(pants, [[-.436,.033,.04], [-.395,.082,.085], [-.322,.092,.101],
-      [-.134,.107,.119], [.051,.094,.111]])
-    shin.loft(pants, [[-.295,.063,.067], [-.211,.073,.074], [-.111,.093,.094],
-      [.022,.083,.087], [.069,.047,.049]])
-    shin.loft('#517481', [[-.286,.082,.088], [-.222,.086,.089]])
-    shin.rod('#f4deb3', [0,-.35,0], [0,-.282,0], .065)
-    shoe.loft('#432a27', [[-.112,.085,.141,-.049], [-.077,.093,.152,-.05]], 10, .57)
-    shoe.loft('#a3572b', [[-.077,.092,.151,-.05], [-.029,.087,.141,-.043],
-      [.007,.081,.092], [.061,.079,.081]], 10, .57)
-    shoe.rod(leather, [0,.023,0], [0,.063,0], .089, 10)
-    for (let i = 0; i < 3; i++) {
-      shoe.rod('#ffd389', [-.041,-.017+i*.017,-.137+i*.021], [.041,-.017+i*.017,-.137+i*.021], .005)
-    }
-    const hip = thigh.mesh(material, hips, [.104*s,0,0])
-    const knee = shin.mesh(material, hip, [0,-legLength,0])
-    const foot = shoe.mesh(material, knee, [0,-legLength,0])
+    const hip = joint(.104*s,0,0)
+    const knee = joint(0,-legLength,0)
+    const foot = joint(0,-legLength,0)
     foot.rotation.y = -.088 * s
 
-    const sleeve = new Part(), arm = new Part()
-    sleeve.rod(skin, [0,-.279,0], [0,-.146,0], .059)
-    sleeve.loft(shirt, [[-.21,.091,.093], [-.091,.104,.111], [.022,.094,.095], [.064,.046,.061]])
-    sleeve.rod('#e5c995', [0,-.217,0], [0,-.18,0], .101, 10)
+    // Hai cẳng tay có vòng tay và hướng ngón cái riêng.
+    const arm = new Part()
     arm.loft(skin, [[-.221,.041,.047], [-.048,.063,.065], [.019,.056,.056], [.049,.03,.032]])
     arm.oval(skin, [0,-.255,0], [.05,.075,.064])
     arm.oval(skin, [-.021*s,-.23,-.046], [.023,.04,.03])
     arm.rod(s === -1 ? leather : '#db5033', [0,-.208,0], [0,-.179,0], .059, 10)
-    const shoulder = sleeve.mesh(material, chest, [.207*s,.441,0])
+    const shoulder = joint(.207*s,.441,0)
+    chest.add(shoulder)
     const elbow = arm.mesh(material, shoulder, [0,-.27,0])
     return { s, hip, knee, foot, shoulder, elbow }
   })
-  return { root, hips, chest, head, ribbon, sides, material }
+  function syncPose(updateLegs = true) {
+    for (let i=0; i<2; i++) {
+      const { hip, knee, foot, shoulder } = sides[i]
+      if (updateLegs) {
+        const thighMatrix = putThigh(i,hip)
+        const shinMatrix = putShin(i,knee,thighMatrix)
+        putShoe(i,foot,shinMatrix)
+      }
+      putSleeve(i,shoulder)
+    }
+  }
+  syncPose()
+  return { root, hips, chest, head, ribbon, sides, material, syncPose }
 }
 
 // Một vòng chạy của một chân. Mỗi hàng cách nhau 1/10 vòng, theo thứ tự
@@ -251,7 +299,10 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
   const rig = useMemo(createRig, [])
   const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
   useEffect(() => () => {
-    rig.root.traverse(obj => { if (obj instanceof Mesh) obj.geometry.dispose() })
+    rig.root.traverse(obj => {
+      if (obj instanceof Mesh) obj.geometry.dispose()
+      if (obj instanceof InstancedMesh) obj.dispose()
+    })
     rig.material.dispose()
   }, [rig])
 
@@ -308,6 +359,7 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       shoulder.rotation.z = s*(.18 + .03*breath + .07*sprint + air*(motion.vertical < 0 ? .86 : .44))
       elbow.rotation.x = .225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46
     }
+    rig.syncPose()
   })
   return <primitive object={rig.root} />
 }

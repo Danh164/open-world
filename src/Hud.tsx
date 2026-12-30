@@ -1,9 +1,10 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
   Compass as Explore, CircleStop, Zap, Settings2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { Activities, DayButton, RaceHUD, RaceIntro, RaceOptions, RidingStatus } from './ActivityUI'
+import { labels, readings } from './performance'
 import { heat, raceLength } from './activities'
 import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
@@ -154,14 +155,27 @@ function Hints() {
   </div>
 }
 
+function Meter() {
+  const [sample,setSample]=useState(()=>({...readings}))
+  const quality=useGame(s=>s.quality)
+  useEffect(()=>{
+    const interval=setInterval(()=>setSample({...readings}),500)
+    return ()=>clearInterval(interval)
+  },[])
+  return <div className="fps-meter" aria-label="Hiệu năng">
+    <b className={sample.fps && sample.fps<30?'slow':''}>{sample.fps||'…'} FPS</b>
+    {sample.ms>0 && <span>{sample.ms} ms</span>}<span>{labels[quality]}</span>
+  </div>
+}
+
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, mode } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, mode, meter } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
   if (panel) return <Menu />
-  if (mode==='race') return <main className="hud"><RaceHUD/><TouchControls/></main>
+  if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
   return <main className="hud">
     <Look />
     <header>
@@ -178,6 +192,7 @@ export function Hud() {
       <button className="icon" aria-label="Tạm dừng" title="Tạm dừng (Esc)" onClick={() => open('pause')}><Pause fill="currentColor" size={20} /></button>
     </nav>
     <DayButton/>
+    {meter && <Meter/>}
     {mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open('journal')} title="Nhật ký nhiệm vụ (J)">
       <Diamond reached={reached} />
       <div>
@@ -199,7 +214,7 @@ const titles = {
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
 function Menu() {
-  const { panel, open, restart, quality, setQuality, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
+  const { panel, open, restart, preset, setQuality, meter, setMeter, showKeys, volume, muted, setVolume, saving, newGame, mode } = useGame()
   const dialog = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = dialog.current
@@ -259,14 +274,20 @@ function Menu() {
         <small>Nhân vật và câu chuyện là hư cấu. Địa hình và kiến trúc đã được cách điệu. Hãy tôn trọng bà con Khmer, Kinh, Chăm, Hoa và giữ yên tĩnh ở nơi thờ tự.</small>
       </>}
       {panel === 'settings' && <>
+        <section className="graphics-config">
         <h3>Chất lượng đồ họa</h3>
-        <div className="quality">
-          {(['low','medium','high'] as const).map((key,i) => <button key={key} aria-pressed={quality === key}
-            onClick={() => setQuality(key)}>{quality === key && <Check size={16} />}{['Thấp','Vừa','Cao'][i]}</button>)}
+        <div className="quality profiles">
+          {(['auto','low','medium','high'] as const).map(key=><button key={key} aria-pressed={preset === key}
+            onClick={() => setQuality(key)}>{preset===key && <Check size={15}/>}{labels[key]}</button>)}
         </div>
-        <p>{quality === 'low' ? 'Tắt bóng động, giảm mật độ cỏ và độ phân giải để chạy nhẹ hơn.'
-          : quality === 'medium' ? 'Bóng động và cỏ ở cự ly gần, phù hợp với màn hình nhỏ.'
+        <p>{preset==='auto' ? 'Tự điều chỉnh bóng đổ, tầm nhìn và độ phân giải để hướng tới 30 FPS.'
+          : preset==='low' ? 'Tắt bóng động, giảm mật độ cỏ, tầm nhìn và độ phân giải.'
+          : preset==='medium' ? 'Bóng động và cỏ ở cự ly gần, phù hợp với màn hình nhỏ.'
           : 'Bóng động sắc nét, thảm cỏ xa hơn và độ phân giải cao.'}</p>
+        <label className="meter-choice"><input type="checkbox" checked={meter}
+          onChange={e=>setMeter(e.currentTarget.checked)}/> Hiện FPS khi chơi</label>
+        </section>
+        <section className="audio-config">
         <h3>Âm thanh</h3>
         <div className="sound-control">
           <button aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'} onClick={() => setVolume(muted ? volume : 0)}>
@@ -278,6 +299,7 @@ function Menu() {
         </div>
         <label className="hint-choice"><input type="checkbox" checked={showKeys}
           onChange={() => useGame.setState({ showKeys: !showKeys })} /> Hiện phím điều khiển</label>
+        </section>
       </>}
       {panel === 'arrived' && <>
         <p>Tôi đã tới nơi ông kể. Nhìn xuống con đường nhỏ quanh co giữa những tán thốt nốt, tôi chợt nhớ những buổi chiều ông chở tôi về nhà.</p>

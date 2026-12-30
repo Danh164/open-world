@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, MathUtils,
+  BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, MathUtils,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3,
 } from 'three'
-import { createRig, Part } from './Traveler'
+import { createRig, joint, pair, Part } from './Traveler'
 
 export type RideMode = 'bike' | 'boat'
 export type RideMotion = {
@@ -51,7 +51,7 @@ function leg({ s, hip, knee, foot }: Side, thigh: number, bend: number, spread: 
 }
 
 const radius = .286
-function wheel(material: MeshStandardMaterial, parent: Group, z: number) {
+function wheel() {
   const part = new Part()
   // Lốp, hai vành, nan hoa đan chéo và một miếng phản quang trên nan.
   part.add(dark, new TorusGeometry(.239,.047,8,28).rotateY(Math.PI/2))
@@ -67,7 +67,7 @@ function wheel(material: MeshStandardMaterial, parent: Group, z: number) {
       [0,.196*Math.cos(a),.196*Math.sin(a)],.004,4)
   }
   part.box(gold,[0,.169,0],[.02,.022,.055])
-  return part.mesh(material,parent,[0,radius,z])
+  return part.geometry()
 }
 
 function fender(part: Part, z: number, start: number, end: number) {
@@ -168,7 +168,8 @@ function motorbike(root: Group, rider: Rig, paint: MeshStandardMaterial) {
   root.add(steering,rider.root)
   bikeBody().mesh(paint,root,[0,0,0])
   handlebar().mesh(paint,steering,[0,0,0])
-  const rear = wheel(paint,root,.585), front = wheel(paint,steering,-.115)
+  const putWheel = pair(root,wheel(),paint,1)
+  const rear = joint(0,radius,.585), front = joint(0,radius,-.115)
   hips.position.set(0,.821,.094)
   let t = 0, lean = 0, speed = 0, direction = 1
   return (m: RideMotion, dt: number) => {
@@ -182,6 +183,9 @@ function motorbike(root: Group, rider: Rig, paint: MeshStandardMaterial) {
     if (m.throttle) direction = Math.sign(m.throttle)
     rear.rotation.x = (rear.rotation.x - dt*m.speed*direction/radius) % turn
     front.rotation.x = rear.rotation.x
+    steering.updateMatrix()
+    putWheel(0,rear)
+    putWheel(1,front,steering.matrix)
     chest.rotation.x = -.201 - .085*fast + .01*Math.sin(t*2)
     head.rotation.set(.11 + fast*.054,-.18*lean,.07*fast*lean)
     ribbon.rotation.set(-.72-.68*rolling+.097*Math.sin(t*14),.22*lean,-1.05+.4*fast)
@@ -192,6 +196,7 @@ function motorbike(root: Group, rider: Rig, paint: MeshStandardMaterial) {
       hand.set(.307*side.s,1.011,.097).applyQuaternion(steering.quaternion).add(steering.position)
       reach(side,hand)
     }
+    rider.syncPose()
   }
 }
 
@@ -282,6 +287,7 @@ function wake(root: Group) {
   const positions = new BufferAttribute(new Float32Array(2*20*6*3),3).setUsage(DynamicDrawUsage)
   geometry.setAttribute('position',positions)
   const foam = new MeshBasicMaterial({ color: '#d5fff0', transparent: true, depthWrite: false, side: DoubleSide })
+  foam.forceSinglePass = true
   const spray = new Mesh(geometry,foam)
   spray.frustumCulled = false
   root.add(spray)
@@ -321,6 +327,7 @@ function rowboat(root: Group, rider: Rig, paint: MeshStandardMaterial) {
   const ripple = wake(root)
   hips.position.set(0,.416,.27)
   for (const side of sides) leg(side,1.556,.65,.126)
+  rider.syncPose()
   let t=0, phase=0, force=0, turnRate=0, direction=1
   return (m: RideMotion, dt: number) => {
     t += dt
@@ -342,6 +349,7 @@ function rowboat(root: Group, rider: Rig, paint: MeshStandardMaterial) {
       hand.set(0,side.s===1 ? -.523 : 0,0).applyQuaternion(oar.quaternion).add(oar.position)
       reach(side,hand)
     }
+    rider.syncPose(false)
     ripple(m.speed,direction,dt)
   }
 }
@@ -359,6 +367,7 @@ export function Ride({ mode, motion }: { mode: RideMode; motion: RideMotion }) {
   useEffect(()=>()=>{
     const materials = new Set<MeshStandardMaterial | MeshBasicMaterial>()
     ride.root.traverse(obj=>{
+      if (obj instanceof InstancedMesh) obj.dispose()
       if (obj instanceof Mesh) {
         obj.geometry.dispose()
         materials.add(obj.material)

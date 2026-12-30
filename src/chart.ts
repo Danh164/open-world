@@ -1,0 +1,75 @@
+import { bounds, channelX, heightAt, inField, randomSequence, tramDistance } from './terrain'
+import { trails, type Point } from './trails'
+
+export const width = bounds.east - bounds.west
+export const height = bounds.south - bounds.north
+const pixels = 2
+const ramps = ['#d9d586','#c6cc79','#aac474','#90b263','#78a35d','#67985a','#568b54','#497f50','#387650','#326c4b','#2f664e']
+
+export function path(ctx:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D, points:Point[]) {
+  ctx.beginPath()
+  for (const p of points) ctx.lineTo(p.x,p.z)
+}
+
+// Vẽ nền một lần. Vị trí và lộ trình được cập nhật trên một lớp riêng.
+export function drawChart(canvas:HTMLCanvasElement|OffscreenCanvas) {
+  canvas.width=width*pixels
+  canvas.height=height*pixels
+  const ctx=canvas.getContext('2d')!
+  const random=randomSequence(217)
+  ctx.scale(pixels,pixels)
+  ctx.translate(-bounds.west,-bounds.north)
+  for (let z=bounds.north;z<bounds.south;z+=2) {
+    let last=0
+    for (let x=bounds.west;x<bounds.east;x+=2) {
+      const y=heightAt(x,z)
+      const band=Math.min(ramps.length-1,Math.floor(y/2.5))
+      ctx.fillStyle=y<0.15 ? (x>130 ? '#568e73':'#46b3bb') : ramps[Math.max(band,0)]
+      ctx.fillRect(x,z,2,2)
+      if (y>0 && band!==last) {
+        ctx.fillStyle='#ffefad35'
+        ctx.fillRect(x,z,1,2)
+      }
+      last=band
+    }
+  }
+  ctx.lineCap=ctx.lineJoin='round'
+  for (let i=0;i<12200;i++) {
+    const x=random()*width+bounds.west, z=random()*height+bounds.north
+    if (inField(x,z) || Math.sin(x*.07)+Math.cos(z*.15)>.99) continue
+    const r=random()*2.35+0.85
+    if (heightAt(x,z)<0.18 && x<130) {
+      ctx.fillStyle='#9de3d3'
+      ctx.fillRect(x,z,r*1.9,0.55)
+    } else {
+      ctx.fillStyle=random()<0.5?'#16493455':'#365b2e4a'
+      ctx.beginPath()
+      ctx.arc(x,z,r,0,Math.PI*2)
+      ctx.fill()
+      ctx.fillStyle='#d6e27d44'
+      ctx.beginPath()
+      ctx.arc(x-r*0.25,z-0.4*r,r*0.72,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
+  for (let i=0;i<8;i++) {
+    for (let j=0;j<4;j++) {
+      ctx.fillStyle=['#d5bf51','#e8cf64','#abc455','#e0ad4b'][(i+3*j)%4]
+      ctx.fillRect(20+16.5*i,116+j*15.5,15.4,14.2)
+    }
+  }
+  ctx.strokeStyle='#42a9a0'
+  ctx.lineWidth=6
+  ctx.beginPath()
+  for(let z=-64;z<58;z++) if(tramDistance(channelX(z),z)<1) ctx.lineTo(channelX(z),z)
+  ctx.stroke()
+  for(const line of trails) {
+    path(ctx,line)
+    ctx.lineWidth=5.1
+    ctx.strokeStyle='#705f3096'
+    ctx.stroke()
+    ctx.lineWidth=3.6
+    ctx.strokeStyle='#ffe1a2'
+    ctx.stroke()
+  }
+}

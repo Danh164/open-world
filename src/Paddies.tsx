@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, DoubleSide, Group, InstancedMesh, Mesh, Object3D, Vector3 as V } from 'three'
+import {
+  Box3, Color, DoubleSide, DynamicDrawUsage, Fog, Frustum, Group, InstancedBufferAttribute,
+  InstancedMesh, Matrix4, Mesh, Object3D, Sphere, Vector3 as V,
+} from 'three'
 import { Batch, palm } from './Flora'
 import { randomSequence, smooth } from './terrain'
 import { useGame } from './game'
@@ -51,8 +54,19 @@ function quad(g: Batch, a: V, b: V, c: V, d: V, tint: Color, light = 1) {
   g.face(a,c,d,tint,light)
 }
 
+// Gộp chi tiết ở cuối để đổi tầm vẽ mà không thay lưới hay thêm lượt vẽ.
+function layers(base: Batch, trim: Batch) {
+  const simple = base.positions.length/3
+  base.positions = base.positions.concat(trim.positions)
+  base.colors = base.colors.concat(trim.colors)
+  return { beds:base.geometry(), simple }
+}
+
+const cellSize = 8, columns = Math.ceil((152-20)/cellSize), rowsPerPlot = 4
+const valuesPerPlant = 8
+
 function paddyBeds(north: boolean) {
-  const g = new Batch(), glints = new Batch()
+  const g = new Batch(), glints = new Batch(), blades = new Batch()
   const rnd = randomSequence(473)
   const soil = new Color(0x947341), grass = new Color(0x9aaa43)
   const water = new Color(0x66aca7), pearl = new Color(0xd4f9e6)
@@ -76,7 +90,8 @@ function paddyBeds(north: boolean) {
   if (north) ditch(20,143,152,144)
   else ditch(20,150,152,151)
   for (const z of north ? [116,129,143] : [151,165,178]) bank(point(20,z),point(152,z))
-  const stems: { x: number; z: number; height: number; color: Color; yaw: number }[] = []
+  const firstZ = north ? 116 : 151
+  const cells = Array.from({length:columns*rowsPerPlot}, ():number[] => [])
   for (const [z1,z2,edges,types] of plots) {
     if (north !== (z1 < 147)) continue
     for (const x of edges) bank(point(x,z1),point(x,z2))
@@ -104,33 +119,34 @@ function paddyBeds(north: boolean) {
             || (Math.abs(p.x-sx) < 0.92 && Math.abs(p.z-z) < 6))) continue
           const height = (sprout ? 0.46 : 0.83) * scale * (0.84 + rnd()*0.29)
           const yaw = rnd() * turn
-          stems.push({ x: sx, z: z + rnd()*0.08, height,
-            color: color.clone().multiplyScalar(0.83 + rnd() * 0.32), yaw })
+          const sz = z + rnd()*.08, light = .83 + rnd()*.32
+          const cell = Math.floor((sx-20)/cellSize) + columns*Math.floor((sz-firstZ)/cellSize)
+          cells[cell].push(sx,sz,height,Math.cos(yaw),Math.sin(yaw),color.r*light,color.g*light,color.b*light)
           if (sprout || (row++ + i) % 3 === 0) {
             const root = point(sx,z)
             const edge = circle(yaw, sprout ? 0.059 : 0.1)
             const tip = point(sx,z,(sprout ? 0.77 : 0.62)*height)
-            g.face(root.clone().add(edge),root.clone().sub(edge),tip.addScaledVector(edge,1.7),color,scale)
-            if (!sprout) g.face(root.clone().add(edge),root.sub(edge),tip.addScaledVector(edge,-3.4),color,scale*0.95)
+            blades.face(root.clone().add(edge),root.clone().sub(edge),tip.addScaledVector(edge,1.7),color,scale)
+            if (!sprout) blades.face(root.clone().add(edge),root.sub(edge),tip.addScaledVector(edge,-3.4),color,scale*0.95)
           }
         }
       }
     }
   }
-  return { beds: g.geometry(), sparkles: glints.geometry(), stems }
+  return { ...layers(g,blades), sparkles:glints.geometry(), firstZ, cells:cells.map(c=>new Float32Array(c)) }
 }
 
-function ricePlant() {
+function ricePlant(lite: boolean) {
   const g = new Batch(), rnd = randomSequence(4250)
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (lite ? 6 : 10); i++) {
     const a = i * 2.4
     const edge = circle(a+1.57,0.052)
     const root = circle(a,0.091)
     const end = circle(a,0.33 + rnd()*0.11,0.51 + rnd()*0.42)
     g.face(root.clone().add(edge),root.clone().sub(edge),end,new Color(0xb6fa8a),0.75 + rnd()*0.44)
   }
-  for (let i = 0; i < 3; i++) {
-    const a = i * turn/3
+  for (let i = 0; i < (lite ? 2 : 3); i++) {
+    const a = i * turn/(lite ? 2 : 3)
     const edge = circle(a+1.57,0.038), base = circle(a,0.096,0.06)
     const joint = circle(a,0.16,0.86 + rnd()*0.18)
     const grain = circle(a,0.27,joint.y-0.045)
@@ -140,47 +156,77 @@ function ricePlant() {
   return g.geometry()
 }
 
-function Rice({ stems, visible }: { stems: ReturnType<typeof paddyBeds>['stems']; visible: boolean }) {
+function Rice({ data, visible }: { data: ReturnType<typeof paddyBeds>; visible: boolean }) {
   const mesh = useRef<InstancedMesh>(null!)
-  const geometry = useMemo(ricePlant, [])
   const quality = useGame(s => s.quality)
-  const radius = quality === 'low' ? 10 : quality === 'medium' ? 14 : 18
+  const lite = quality === 'low'
+  const radius = lite ? 10 : quality === 'medium' ? 14 : 18
+  const geometry = useMemo(() => ricePlant(lite), [lite])
   const last = useRef(new V(Infinity,0,0))
-  const direction = useRef(new V())
   const previous = useRef(new V())
-  const shape = useMemo(() => new Object3D(), [])
-  useLayoutEffect(() => { last.current.x = Infinity }, [radius, visible])
+  const width = useRef(0)
+  const capacity = Math.ceil(15*(radius+.7)**2)
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useLayoutEffect(() => {
+    last.current.x = Infinity
+    const m = mesh.current
+    m.instanceMatrix.setUsage(DynamicDrawUsage)
+    m.instanceColor ??= new InstancedBufferAttribute(new Float32Array(capacity*3),3)
+    m.instanceColor.setUsage(DynamicDrawUsage)
+  }, [capacity, visible])
   useFrame(({camera}) => {
     if (!visible) return
     const p = camera.position, m = mesh.current
-    const forward = camera.getWorldDirection(direction.current)
-    if (last.current.distanceToSquared(p) < 1.4 && previous.current.dot(forward) > 0.99) return
+    const projection = camera.projectionMatrix.elements[0]
+    const view = camera.matrixWorld.elements
+    const facing = -(previous.current.x*view[8]+previous.current.y*view[9]+previous.current.z*view[10])
+    if (last.current.distanceToSquared(p)<1.4 && facing>.99 && width.current===projection) return
+    previous.current.set(-view[8],-view[9],-view[10])
     last.current.copy(p)
-    previous.current.copy(forward)
+    width.current=projection
+    const { cells, firstZ } = data
+    const x1=Math.max(0,Math.floor((p.x-20-radius)/cellSize))
+    const x2=Math.min(columns-1,Math.floor((p.x-20+radius)/cellSize))
+    const z1=Math.max(0,Math.floor((p.z-firstZ-radius)/cellSize))
+    const z2=Math.min(rowsPerPlot-1,Math.floor((p.z-firstZ+radius)/cellSize))
+    const matrix=m.instanceMatrix.array, color=m.instanceColor!.array
+    const dy=ground+.44-p.y
+    // Chừa khoảng cho góc xoay và chuyển động giữa hai lần cập nhật.
+    const slope=1/projection+.19
     let count = 0
-    if (p.x > 20-radius && p.x < 152+radius && p.z > 116-radius && p.z < 178+radius) {
-      for (const s of stems) {
-        const d2 = (s.x - p.x) ** 2 + (s.z - p.z) ** 2
-        if (d2 > radius * radius) continue
-        if ((s.x-p.x)*forward.x + (s.z-p.z)*forward.z + (ground-p.y)*forward.y < -3.1) continue
-        const fade = smooth(radius, radius*0.6, Math.sqrt(d2))
-        shape.position.set(s.x, 0, s.z)
-        shape.rotation.y = s.yaw
-        shape.scale.set(1, s.height * (0.1 + 0.9*fade), 1)
-        shape.updateMatrix()
-        m.setMatrixAt(count, shape.matrix)
-        m.setColorAt(count++, s.color)
+    for (let iz=z1; iz<=z2; iz++) for (let ix=x1; ix<=x2; ix++) {
+      const plants=cells[ix+iz*columns]
+      for (let j=0; j<plants.length; j+=valuesPerPlant) {
+        const dx=plants[j]-p.x, dz=plants[j+1]-p.z
+        const d2=dx*dx+dz*dz
+        if (d2>radius*radius) continue
+        const depth=-(dx*view[8]+dy*view[9]+dz*view[10])
+        if (depth < -2 || Math.abs(dx*view[0]+dy*view[1]+dz*view[2])>Math.max(0,depth)*slope+3) continue
+        const fade = smooth(radius, radius*.6, Math.sqrt(d2))
+        // Chỉ ghi góc xoay quanh trục Y, độ cao và vị trí lên ma trận đơn vị.
+        const k=count*16
+        matrix[k]=matrix[k+10]=plants[j+3]
+        matrix[k+2]=-plants[j+4]
+        matrix[k+8]=plants[j+4]
+        matrix[k+5]=plants[j+2]*(.1+.9*fade)
+        matrix[k+12]=plants[j]
+        matrix[k+14]=plants[j+1]
+        color[count*3]=plants[j+5]
+        color[count*3+1]=plants[j+6]
+        color[count*3+2]=plants[j+7]
+        count++
       }
     }
     m.count = count
-    for (const attr of [m.instanceMatrix, m.instanceColor]) {
-      if (!count || !attr) continue
+    m.visible = count>0
+    if (!count) return
+    for (const attr of [m.instanceMatrix, m.instanceColor!]) {
       attr.clearUpdateRanges()
       attr.addUpdateRange(0,count*attr.itemSize)
       attr.needsUpdate = true
     }
   })
-  return <instancedMesh ref={mesh} args={[geometry,undefined,4800]} frustumCulled={false} receiveShadow>
+  return <instancedMesh ref={mesh} args={[geometry,undefined,capacity]} frustumCulled={false} receiveShadow>
     <meshLambertMaterial vertexColors side={DoubleSide} />
   </instancedMesh>
 }
@@ -225,17 +271,17 @@ function shelter(g: Batch, x: number, z: number, side: number) {
 }
 
 function details(race: boolean) {
-  const g = new Batch(), rnd = randomSequence(651)
+  const g = new Batch(), trim = new Batch(), rnd = randomSequence(651)
   const grass = [new Color(0x799633),new Color(0xa4ba2d),new Color(0x396b2f)]
   const earth = new Color(0x876338)
   for (const {x,z} of palms) {
     if (race && z < 142) continue
-    g.clump(point(x,z),point(0.72,0.57,0.23),earth,rnd)
+    trim.clump(point(x,z),point(0.72,0.57,0.23),earth,rnd)
     for (let j = 0; j < 12; j++) {
       const a = j * 2.4, root = point(x,z).add(circle(a,0.22,0.1))
       const edge = circle(a+1.57,0.095)
       const tip = root.clone().add(circle(a,0.26,0.17 + rnd()*0.33))
-      g.face(root.clone().add(edge),root.sub(edge),tip,grass[j%3])
+      trim.face(root.clone().add(edge),root.sub(edge),tip,grass[j%3])
     }
   }
   for (const sign of [-1,1]) {
@@ -248,7 +294,7 @@ function details(race: boolean) {
         const edge = circle(a + 1.57,0.048)
         const p = point(x,z,0.1).add(circle(a,0.12))
         const tip = p.clone().add(circle(a,0.15,0.14 + rnd()*0.29))
-        g.face(p.clone().add(edge),p.sub(edge),tip,grass[j%3])
+        trim.face(p.clone().add(edge),p.sub(edge),tip,grass[j%3])
       }
     }
   }
@@ -277,48 +323,97 @@ function details(race: boolean) {
   for (let i = 0; i < 6; i++) {
     const x = 91 + rnd()*12, z = 152.3 + rnd()*10, sign = i%2 ? 1 : -1
     const a = point(x,z,0.39), head = point(x,z+0.22*sign,0.74)
-    g.clump(a,point(0.11,0.23,0.116),white,rnd)
-    g.clump(head,point(0.066,0.086,0.074),white,rnd)
+    trim.clump(a,point(0.11,0.23,0.116),white,rnd)
+    trim.clump(head,point(0.066,0.086,0.074),white,rnd)
     const neck = point(x,z+0.08*sign,0.6)
-    g.stem(a,neck,0.07,0.04,white,4)
-    g.stem(neck,head,0.04,0.05,white,4)
-    g.stem(head,point(x,z+0.52*sign,0.69),0.039,0.003,new Color(0xe39317),4)
-    for (const j of [-1,1]) g.stem(a,point(x+0.054*j,z),0.012,0.008,grey,3)
+    trim.stem(a,neck,0.07,0.04,white,4)
+    trim.stem(neck,head,0.04,0.05,white,4)
+    trim.stem(head,point(x,z+0.52*sign,0.69),0.039,0.003,new Color(0xe39317),4)
+    for (const j of [-1,1]) trim.stem(a,point(x+0.054*j,z),0.012,0.008,grey,3)
+  }
+  return layers(g,trim)
+}
+
+// Giữ dáng thân và phiến lá hình quạt khi thân cây chỉ còn vài điểm ảnh.
+function distantPalm() {
+  const g = new Batch()
+  const crown = circle(turn*randomSequence(170)(),6.6*.075,6.6)
+  g.stem(point(0,0,-.38),crown,.161,.111,new Color(0x644532),5)
+  const tint = [new Color(0x3b713b),new Color(0x4b7c31),new Color(0x558934)]
+  for (let i=0;i<19;i++) {
+    const yaw = i*2.39996, pitch = -1.06+2.6*i/19
+    const dir = circle(yaw,Math.cos(pitch),Math.sin(pitch))
+    const axis = circle(yaw+turn/4,.96)
+    const tip = crown.clone().addScaledVector(dir,1.9)
+    tip.y -= .22
+    const base = crown.clone().addScaledVector(dir,.31)
+    const side = crown.clone().addScaledVector(dir,1.4)
+    side.y -= .26
+    for (const sign of [-1,1]) {
+      const edge = side.clone().addScaledVector(axis,sign)
+      g.face(base,edge,tip,tint[i%3],.76+.03*i)
+      g.face(crown,base,edge.clone().lerp(base,.78),tint[i%3])
+    }
   }
   return g.geometry()
 }
 
 function PalmRows({ race }: { race: boolean }) {
-  const mesh = useRef<InstancedMesh>(null!)
-  const geometry = useMemo(() => {
+  const near = useRef<InstancedMesh>(null!), far = useRef<InstancedMesh>(null!)
+  const quality = useGame(s => s.quality)
+  const detail = quality==='high' ? 100 : quality==='medium' ? 53 : 32
+  const { full, lite, trees, frustum, frame } = useMemo(() => {
     const g = new Batch()
     palm(g,new V(),6.6,randomSequence(170),false)
-    return g.geometry()
-  }, [])
-  useLayoutEffect(() => {
-    const model = new Object3D()
-    let count = 0
-    for (const {x,z,h,yaw} of palms) {
-      if (race && z < 142) continue
+    const trees = palms.map(({x,z,h,yaw})=>{
+      const model = new Object3D()
       model.position.set(x,0,z)
       model.scale.setScalar(h/6.6)
       model.rotation.y = yaw
       model.updateMatrix()
-      mesh.current.setMatrixAt(count++,model.matrix)
+      return { matrix:model.matrix, z, bounds:new Sphere(point(x,z,ground+h*.6),h*.76), lod:-1 }
+    })
+    return { full:g.geometry(), lite:distantPalm(), trees, frustum:new Frustum(), frame:new Matrix4() }
+  }, [])
+  useEffect(() => () => { full.dispose(); lite.dispose() }, [full,lite])
+  useFrame(({camera,scene}) => {
+    const fog = scene.fog instanceof Fog ? scene.fog.far : 205
+    frustum.setFromProjectionMatrix(frame.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    let changed = false
+    for (const tree of trees) {
+      const d2 = tree.bounds.center.distanceToSquared(camera.position)
+      const visible = !(race && tree.z<142) && d2<(fog+tree.bounds.radius)**2 &&
+        ((quality!=='low' && d2<22*22) || frustum.intersectsSphere(tree.bounds))
+      const lod = !visible ? 0 : d2<detail*detail ? 1 : 2
+      if (lod===tree.lod) continue
+      tree.lod = lod
+      changed = true
     }
-    mesh.current.count = count
-    mesh.current.instanceMatrix.needsUpdate = true
-    mesh.current.computeBoundingSphere()
-  }, [race])
-  return <instancedMesh ref={mesh} args={[geometry,undefined,palms.length]} castShadow receiveShadow>
-    <meshLambertMaterial vertexColors side={DoubleSide} />
-  </instancedMesh>
+    if (!changed) return
+    const first=near.current, second=far.current
+    first.count=second.count=0
+    for (const {lod,matrix} of trees) {
+      if (lod===1) first.setMatrixAt(first.count++,matrix)
+      if (lod===2) second.setMatrixAt(second.count++,matrix)
+    }
+    first.visible = !!first.count
+    second.visible = !!second.count
+    first.instanceMatrix.needsUpdate = second.instanceMatrix.needsUpdate = true
+  })
+  return <>
+    <instancedMesh ref={near} args={[full,undefined,palms.length]} frustumCulled={false} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </instancedMesh>
+    <instancedMesh ref={far} args={[lite,undefined,palms.length]} frustumCulled={false}>
+      <meshLambertMaterial vertexColors side={DoubleSide} />
+    </instancedMesh>
+  </>
 }
 
 // Ruộng mùa nước nổi và sân bừa dùng chung mặt nước phẳng, khác màu bùn,
 // hướng gợn và thảm cây. Các dải màu chạy dọc hướng đua trên trục X.
 function waterBed(north: boolean, race: boolean) {
-  const bed = new Batch(), light = new Batch()
+  const bed = new Batch(), light = new Batch(), trim = new Batch()
   const rand = randomSequence(race ? 777 : north ? 812 : 196)
   const level = race ? .06 : .135
   const low = north ? 116 : 150, high = race ? 139 : north ? 144 : 178
@@ -391,19 +486,19 @@ function waterBed(north: boolean, race: boolean) {
         const tint = leaf.clone().lerp(reed,rand())
         for (let j=0; j<8; j++) {
           const a = turn*j/9 + k
-          bed.face(center, center.clone().add(circle(a+.7,radius,.023)),
+          trim.face(center, center.clone().add(circle(a+.7,radius,.023)),
             center.clone().add(circle(a,radius,.023)),tint, .85+rand()*.25)
         }
         if (k===1 && i%2) {
           const bud = center.clone().add(point(0,0,.131))
-          bed.stem(center,bud,.011,.008,reed,4)
+          trim.stem(center,bud,.011,.008,reed,4)
           for (let j=0; j<7; j++) {
             const a = turn*j/7
             const edge = circle(a+1.57,.052)
             const mid = bud.clone().add(circle(a,.075,.036))
-            quad(bed,bud,mid.clone().sub(edge),bud.clone().add(circle(a,.137,.136)),mid.add(edge),petals[j%3])
+            quad(trim,bud,mid.clone().sub(edge),bud.clone().add(circle(a,.137,.136)),mid.add(edge),petals[j%3])
           }
-          bed.clump(bud,point(.059,.059,.047),pollen,rand)
+          trim.clump(bud,point(.059,.059,.047),pollen,rand)
         }
       }
       if (i%3===1) continue
@@ -411,15 +506,17 @@ function waterBed(north: boolean, race: boolean) {
         const a = k*2.4, p = at(x,z,-.05).add(circle(a,.27*rand()))
         const tip = p.clone().add(circle(a,.149+rand()*.42,.24+rand()*.62))
         const wing = circle(a+1.57,.038)
-        bed.face(p.clone().add(wing),p.clone().sub(wing),tip,k%3===0 ? leaf : reed, .76+rand()*.53)
-        if (k%9===0) bed.stem(tip,tip.clone().add(circle(a,.037,.126)),.017,.011,pollen,4)
+        trim.face(p.clone().add(wing),p.clone().sub(wing),tip,k%3===0 ? leaf : reed, .76+rand()*.53)
+        if (k%9===0) trim.stem(tip,tip.clone().add(circle(a,.037,.126)),.017,.011,pollen,4)
       }
     }
   }
-  return { beds:bed.geometry(), sparkles:light.geometry() }
+  return { ...layers(bed,trim), sparkles:light.geometry() }
 }
 
-function Surface({ data, visible }: { data: ReturnType<typeof waterBed>; visible: boolean }) {
+function Surface({ data, visible, north }: { data: ReturnType<typeof waterBed>; visible: boolean; north: boolean }) {
+  const quality = useGame(s => s.quality)
+  const detail = quality === 'low' ? 36 : quality === 'medium' ? 56 : 95
   const glints = useRef<Mesh>(null!)
   useEffect(() => () => {
     data.beds.dispose()
@@ -428,7 +525,9 @@ function Surface({ data, visible }: { data: ReturnType<typeof waterBed>; visible
   useFrame(({camera,clock}) => {
     if (!visible) return
     const {x,z} = camera.position
-    glints.current.visible = x>-45 && x<217 && z>51 && z<243
+    const d2 = Math.max(0,Math.abs(x-86)-66)**2+Math.max(0,Math.abs(z-(north?130:164))-14)**2
+    data.beds.setDrawRange(0,d2<detail*detail ? Infinity : data.simple)
+    glints.current.visible = d2<Math.min(70,detail)**2
     if (glints.current.visible) glints.current.position.x = Math.sin(clock.elapsedTime*1.2)*.13
   })
   return <group visible={visible}>
@@ -436,23 +535,23 @@ function Surface({ data, visible }: { data: ReturnType<typeof waterBed>; visible
       <meshLambertMaterial vertexColors side={DoubleSide} />
     </mesh>
     <mesh ref={glints} geometry={data.sparkles}>
-      <meshBasicMaterial vertexColors side={DoubleSide} transparent opacity={.57} depthWrite={false} />
+      <meshBasicMaterial vertexColors side={DoubleSide} transparent opacity={.57} depthWrite={false} forceSinglePass />
     </mesh>
   </group>
 }
 
 function Flooded({ north, race }: { north: boolean; race: boolean }) {
   const data = useMemo(() => waterBed(north,race), [north,race])
-  return <Surface data={data} visible />
+  return <Surface data={data} visible north={north} />
 }
 
 function Plot({ north, flood, race }: { north: boolean; flood: boolean; race: boolean }) {
   // Giữ sẵn hàng lúa để ra khỏi cuộc đua không phải tạo lại từng bụi.
   const dry = useMemo(() => paddyBeds(north), [north])
   return <>
-    <Surface data={dry} visible={!flood && !race} />
+    <Surface data={dry} north={north} visible={!flood && !race} />
     <group visible={!flood && !race}>
-      <Rice stems={dry.stems} visible={!flood && !race} />
+      <Rice data={dry} visible={!flood && !race} />
     </group>
     {(race || flood) && <Flooded north={north} race={race} />}
   </>
@@ -462,17 +561,25 @@ export function Paddies() {
   const root = useRef<Group>(null!)
   const race = useGame(s => s.mode === 'race')
   const flood = useGame(s => s.season === 'flood')
+  const quality = useGame(s => s.quality)
   const buildings = useMemo(() => details(race), [race])
-  useEffect(() => () => buildings.dispose(), [buildings])
-  useFrame(({ camera }) => {
+  const view = useMemo(() => new Frustum(), [])
+  const frame = useMemo(() => new Matrix4(), [])
+  const bounds = useMemo(() => new Box3(point(15,111,ground-1),point(157,183,ground+13)), [])
+  useEffect(() => () => buildings.beds.dispose(), [buildings])
+  useFrame(({ camera,scene }) => {
     const {x,z} = camera.position
-    const d = Math.hypot(Math.max(0,Math.abs(x-86)-66),Math.max(0,Math.abs(z-147)-31))
-    root.current.visible = d < 205
+    const d2 = Math.max(0,Math.abs(x-86)-66)**2 + Math.max(0,Math.abs(z-147)-31)**2
+    const far = scene.fog instanceof Fog ? scene.fog.far : 205
+    const detail = quality === 'low' ? 33 : quality === 'medium' ? 48 : 89
+    root.current.visible = d2 < far*far && (d2<22*22 ||
+      view.setFromProjectionMatrix(frame.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)).intersectsBox(bounds))
+    buildings.beds.setDrawRange(0,d2 < detail*detail ? Infinity : buildings.simple)
   })
   return <group ref={root} position-y={ground}>
     <Plot north flood={flood} race={race} />
     <Plot north={false} flood={flood} race={false} />
-    <mesh geometry={buildings} castShadow receiveShadow>
+    <mesh geometry={buildings.beds} castShadow receiveShadow>
       <meshLambertMaterial vertexColors side={DoubleSide} />
     </mesh>
     <PalmRows race={race} />

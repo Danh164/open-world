@@ -1,0 +1,6 @@
+ban-giao/
+dist/
+node_modules/
+tests/
+*.tsbuildinfo
+.DS_Store

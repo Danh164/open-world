@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, Color, DoubleSide, Group, SRGBColorSpace, Vector3 as V } from 'three'
+import { CanvasTexture, Color, Fog, DoubleSide, Group, SRGBColorSpace, Vector3 as V } from 'three'
 import { Batch, palm } from './Flora'
 import { heightAt, peaks, randomSequence } from './terrain'
 import { places, trailDistance } from './trails'
@@ -138,8 +138,8 @@ function Summit({ index }: { index:number }) {
   const map=useMemo(()=>plaque(p),[p])
   useEffect(()=>()=>map.dispose(),[map])
   const ref=useRef<Group>(null!)
-  useFrame(({camera})=>{
-    ref.current.visible=(camera.position.x-x)**2+(camera.position.z-z)**2<205**2
+  useFrame(({camera,scene})=>{
+    ref.current.visible=(camera.position.x-x)**2+(camera.position.z-z)**2<(scene.fog instanceof Fog ? scene.fog.far+8 : 205)**2
   })
   return <group ref={ref}>
     <mesh geometry={builds[index].geometry} castShadow receiveShadow>
