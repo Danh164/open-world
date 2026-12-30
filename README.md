@@ -1,5 +1,18 @@
 # Thất Sơn Huyền Bí · Giai đoạn 11
 
+## Bản 0.11.1 · Câu cá ngay trên cầu ván
+
+Nhấn **G → Ao làng** hoặc đi bộ đến cầu ván cạnh chợ. Khi đến gần, nhấn **F** hoặc chạm **Câu cá**. Nhân vật tự quay về phía ao và vung cần. Máy quay trượt đến sau vai, vẫn thấy cầu ván, bờ ao, hồ sen và cá trong cảnh 3D. Kéo chuột hoặc vuốt để chỉnh góc nhìn.
+
+1. **Chờ phao chìm.** Cá rỉa mồi làm phao nhấp nhẹ hai lần. Khi phao chìm hẳn và dấu **!** xuất hiện, nhấn **Space**, **F** hoặc chạm **Giật cần** trong vòng 1,7 giây.
+2. **Thu dây từng nhịp.** Giữ **Space**, **F** hoặc nút **Thu dây** để kéo. Nhả khi độ căng gần vạch đỏ. Giữ tiếp khi độ căng hạ vào vùng xanh lá. Dây quá căng sẽ đứt, quá chùng lâu sẽ tuột cá.
+3. **Nhấc cá lên.** Khi thanh thu dây đầy, nhân vật nhấc cá khỏi nước. Mỗi lần thành công thêm một con vào giỏ, tối đa chín con. Cân nặng chỉ hiển thị cho lượt vừa câu. Bạn có thể nấu bún cá, bán cá hoặc đem tặng anh Tâm.
+4. **Cất cần.** Nhấn **Esc**, chạm **Cất cần** hoặc đi bộ bằng bàn phím. Chọn **Câu tiếp** hay **Thả lại** để ở lại cầu. Mở menu, rời thẻ trình duyệt hoặc tải lại sẽ kết thúc lượt đang dở. Cá đã vào giỏ vẫn được lưu.
+
+Thời gian trong game, thời tiết, cây trồng và đàn gà tiếp tục chạy khi câu. Phao, cá, cần và dây được dựng bằng mã ngay trong cảnh. Tư thế hai tay bám theo cán cần. Gió khi vung cần, tiếng phao, nước bắn, tiếng quay máy và đứt dây được tổng hợp bằng Web Audio và dùng chung cài đặt âm thanh.
+
+Chạy `npm run dev` sau khi cài gói theo mục **Chạy trên máy**. Thử giật sớm, giữ liên tục cho đứt dây, buông cho cá tuột rồi thu dây từng nhịp. Kiểm tra giỏ sau mỗi lần. Chạy `npm test`, `npm run test:fishing` và `npm run test:harvest` để kiểm tra mô phỏng, cảm ứng, lưu tiến trình và nấu ăn.
+
 ## Thiết kế ngắn · Quà quê và bưu thiếp của ông
 
 Trong bản **0.11.0**, tám người quen giữ tám bưu thiếp do ông vẽ. Mang một món quà đến thăm từng người để nghe thêm một kỷ niệm. Chạm vào tranh để lật xem lời ông viết ở mặt sau. Khi đủ tám tấm, mở bộ sưu tập để đọc đoạn kết **Trang thứ chín**. Đây là câu chuyện hư cấu riêng của gia đình nhân vật. Bạn có thể tìm bảy trang nhật ký theo cách cũ mà không cần tặng quà.
@@ -95,8 +108,8 @@ Bản **0.9.0** thêm một cách chuẩn bị đồ ăn cho chuyến leo núi. 
 ### Nấu phần bún cá đầu tiên
 
 1. Nhấn **G**, hoặc chạm **Hoạt động → Vườn và bếp**. Chọn **Cá** để đến cầu ván. Lối tắt này cũng có trong **Túi đồ**. Nếu tự đi bộ, hãy đứng cạnh cần câu trên cầu.
-2. Nhấn **F** hoặc chạm **Câu cá**. Dùng **Space** hoặc chạm **Thả câu**. Sau khoảng 1,8 đến 4,5 giây, phao chìm và dấu **!** xuất hiện. Trong 1,8 giây tiếp theo, nhấn **Space** lần nữa hoặc chạm **Giật cần**. Giật sớm hay muộn đều có thể thả lại. Khi câu thành công, giỏ có thêm một con cá.
-3. Đóng bảng câu cá bằng **Esc** hoặc dấu **×**. Mở **Vườn và bếp**, chọn **Gạo**, nhấn **F** hoặc chạm **Lấy gạo**. Kiểm tra giỏ có hai phần gạo.
+2. Nhấn **F** hoặc chạm **Câu cá**. Chờ phao chìm hẳn rồi giật cần. Giữ để kéo và nhả để giảm độ căng, lặp lại đến khi nhân vật nhấc cá lên. Khi câu thành công, giỏ có thêm một con cá.
+3. Nhấn **Esc** hoặc chạm **Cất cần**. Mở **Vườn và bếp**, chọn **Gạo**, nhấn **F** hoặc chạm **Lấy gạo**. Kiểm tra giỏ có hai phần gạo.
 4. Mở lại **Vườn và bếp → Đến bếp**. Trước bếp củi, nhấn **F** hoặc chạm **Nấu ăn**. Chọn **Nấu** cạnh **Bún cá bông súng**. Game trừ một cá, một gạo và cất một phần bún vào túi. Số xu giữ nguyên.
 5. Chọn **Mở túi đồ → Ăn** cạnh bún cá. Nếu bắt đầu từ túi trống, giờ bạn có 60 giây chạy nhanh. Nhấn **Shift** một lần rồi di chuyển để dùng hiệu ứng. Nhấn **J** để chọn lại chương nhật ký muốn theo dõi.
 
@@ -109,17 +122,17 @@ Bản **0.9.0** thêm một cách chuẩn bị đồ ăn cho chuyến leo núi. 
 | Gỏi bông điên điển | 1 điên điển + 1 xoài | 50 giây |
 | Bún cá bông súng | 1 cá + 1 gạo | 60 giây |
 
-Công thức rút gọn phục vụ lối chơi. Bếp đã chuẩn bị các thành phần khác. Mỗi lần thu hoạch ở cây xoài, cây thốt nốt, luống điên điển hoặc sân phơi cho tối đa hai phần, tùy chỗ trống. Giỏ đựng tối đa chín phần mỗi loại. Khi lấy hết, nguyên liệu tại điểm đó xuất hiện lại sau khoảng **30 giây chơi**. Đồng hồ từng điểm chạy độc lập và dừng khi mở bảng, kể cả lúc đang câu cá. Trong bảng câu cá, thời gian giật cần dừng khi ẩn thẻ trình duyệt.
+Công thức rút gọn phục vụ lối chơi. Bếp đã chuẩn bị các thành phần khác. Mỗi lần thu hoạch ở cây xoài, cây thốt nốt, luống điên điển hoặc sân phơi cho tối đa hai phần, tùy chỗ trống. Giỏ đựng tối đa chín phần mỗi loại. Khi lấy hết, nguyên liệu tại điểm đó xuất hiện lại sau khoảng **30 giây chơi**. Đồng hồ từng điểm chạy độc lập, tiếp tục khi đang câu cá và dừng khi mở bảng bất kỳ.
 
 Đi một vòng lấy bốn loại nông sản và câu một con cá là đủ nấu mỗi món một lần. Bảng ghi dấu cạnh món đã nấu và đếm đến **4/4**. Nấu lại một món vẫn nhận thêm phần ăn. Túi đồ dùng chung với chợ và chứa tối đa tám phần. Khi thiếu nguyên liệu hoặc đầy túi, game khóa nút **Nấu** và giữ nguyên giỏ. Để ghi chuyện kể và món ăn vào sổ tay, hãy trò chuyện với người bán.
 
-Game lưu ngay số lượng nguyên liệu và món vừa nấu vào `that-son:journey:1`. Lượt câu đang dở kết thúc khi rời bảng. Hành trình từ giai đoạn 8 giữ túi đồ, số xu và sổ tay, bắt đầu với giỏ nguyên liệu trống. Nếu vị trí cũ rơi vào ao hoặc trùng với vật cản mới, nhân vật về cổng chợ. Phím **R** giữ nguyên giỏ và danh sách món. **Chơi lại từ đầu** xóa cả hai.
+Game lưu ngay số lượng nguyên liệu và món vừa nấu vào `that-son:journey:1`. Cất cần sẽ hủy lượt câu đang dở. Hành trình từ giai đoạn 8 giữ túi đồ, số xu và sổ tay, bắt đầu với giỏ nguyên liệu trống. Nếu vị trí cũ rơi vào ao hoặc trùng với vật cản mới, nhân vật về cổng chợ. Phím **R** giữ nguyên giỏ và danh sách món. **Chơi lại từ đầu** xóa cả hai.
 
 ### Các tệp chính của giai đoạn 9
 
 - `src/harvest.ts` quản lý vị trí tương tác, giới hạn bờ ao, thu hoạch, công thức và kiểm tra dữ liệu giỏ. `src/angling.ts` quản lý các trạng thái câu cá.
 - `src/Pond.tsx` và `src/Garden.tsx` dựng cảnh bằng mã. `src/Player.tsx` xử lý va chạm và hướng nhìn. `src/trails.ts` và `src/chart.ts` nối đường làng và vẽ bản đồ.
-- `src/Fishing.tsx` và `src/fishing.css` hiển thị phao, cần câu và cá. `src/Kitchen.tsx`, `src/IngredientArt.tsx` và `src/kitchen.css` hiển thị giỏ và công thức. Tranh minh họa dùng SVG trong mã.
+- `src/FishingRig.tsx` dựng cần, phao, dây và hiệu ứng nước. `src/AnglerFish.tsx` dựng cá có vây và đuôi chuyển động. `src/Fishing.tsx` và `src/fishing.css` hiển thị nút điều khiển, độ căng và tiến độ thu dây. `src/Kitchen.tsx`, `src/IngredientArt.tsx` và `src/kitchen.css` hiển thị giỏ và công thức. Tranh minh họa dùng SVG trong mã.
 - `src/World.tsx`, `src/game.ts` và `src/save.ts` nối đồng hồ, trạng thái chơi và bản lưu. `tests/harvest.mjs` kiểm tra một lượt chơi hoàn chỉnh bằng Chrome.
 
 ## Quà chợ trong ba lô
@@ -521,7 +534,7 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 10 | Nhà riêng, trồng bắp, nuôi gà, mua bán nông sản và nâng cấp nhà | Chạy được |
 | 11 | Tặng quà, tám bưu thiếp minh họa, lời nhắn của ông và đoạn kết riêng | Chạy được |
 
-## Cây thư mục bản 0.11.0
+## Cây thư mục bản 0.11.1
 
 ```text
 open-world/
@@ -541,6 +554,7 @@ open-world/
 ├── src/
 │   ├── ActivityUI.tsx
 │   ├── Album.tsx
+│   ├── AnglerFish.tsx
 │   ├── Atmosphere.tsx
 │   ├── Bag.tsx
 │   ├── CardPicture.tsx
@@ -551,6 +565,7 @@ open-world/
 │   ├── FarmYard.tsx
 │   ├── Farmhouse.tsx
 │   ├── Fishing.tsx
+│   ├── FishingRig.tsx
 │   ├── Flora.tsx
 │   ├── FoodArt.tsx
 │   ├── Garden.tsx
@@ -625,6 +640,7 @@ open-world/
     ├── browser.mjs
     ├── farm.mjs
     ├── farm.test.mjs
+    ├── fishing.mjs
     ├── graphics.mjs
     ├── harvest.mjs
     ├── harvest.test.mjs
@@ -666,8 +682,9 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Nhà mình, luống bắp, chuồng gà và quầy nông sản | N | Hoạt động → Nhà mình |
 | Chăm cây, chăm gà, mua bán, nâng cấp | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
 | Vườn và bếp | G | Hoạt động hoặc Túi đồ → Vườn và bếp |
-| Hái, lấy gạo, mở bảng câu cá hoặc nấu ăn | F tại điểm tương tác | Chạm nút hiện khi đến gần |
-| Thả câu, giật cần | Space | Chạm Thả câu, chờ phao chìm rồi chạm Giật cần |
+| Hái, lấy gạo, thả câu hoặc nấu ăn | F tại điểm tương tác | Chạm nút hiện khi đến gần |
+| Giật cần, thu dây | Space hoặc F, giữ để kéo và nhả để giảm độ căng | Chạm Giật cần, giữ và nhả nút Thu dây |
+| Cất cần | Esc hoặc di chuyển | Chạm Cất cần |
 | Bật/tắt chạy | Nhấn Shift | Chạm Chạy |
 | Nhảy khi đi bộ | Space | Chạm Nhảy |
 | Hoạt động, giờ, mùa và thời tiết | V | Chạm đồng hồ |
@@ -701,6 +718,7 @@ npm run test:village
 npm run test:shop
 npm run test:postcards
 npm run test:harvest
+npm run test:fishing
 npm run test:farm
 npm run build
 npm run test:graphics
@@ -715,12 +733,13 @@ npm run preview
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 14 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
 - `npm run test:farm` thử cả dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
+- `npm run test:fishing` thử ngay trong cảnh ao, giật muộn, đứt dây, tuột cá, nhấn giữ bằng cảm ứng, hiệu ứng âm thanh, giới hạn chín con và tải lại.
 - `npm run test:harvest` đi hết cầu ván, thử giật sớm và đúng lúc, thu hoạch, kiểm tra thời gian chờ, nấu bốn món, ăn, xoay màn hình, tải lại và đặt lại hành trình trong hồ sơ Chrome tạm.
 - `npm run test:shop` thử nâng cấp bản lưu cũ trong Chrome, mua nhiều lần, ăn khi có và khi hết món, đo tốc độ chạy, kiểm tra thời gian, chặn mua khi thiếu xu, tải lại và đặt lại túi.
 - `npm run test:postcards` dùng hồ sơ Chrome tạm để tặng đủ tám người, lật từng tấm, thử tặng trùng, tải lại và chơi lại. Kịch bản cũng thử hành trình mới, tìm bánh ở chợ, hủy tặng rồi xác nhận và kiểm tra trạng thái nhiệm vụ.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 74 bài. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Hai bài trong `tests/angling.test.mjs` thử thời gian cá cắn câu và giới hạn giỏ. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 76 bài. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
