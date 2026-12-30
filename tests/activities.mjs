@@ -11,7 +11,20 @@ try {
   const page=await browser.newPage({viewport:{width:640,height:360},hasTouch:true})
   page.setDefaultTimeout(20000)
   page.on('pageerror',e=>errors.push(e.message))
-  await page.addInitScript(()=>localStorage.setItem('that-son:settings:1','low'))
+  await page.addInitScript(()=>{
+    localStorage.setItem('that-son:settings:1','low')
+    // Tiếng xe lặp dưới 12 giây, còn tiếng rừng dài 20 giây.
+    window.bikeLoops=new Set()
+    const proto=AudioBufferSourceNode.prototype
+    const {start}=proto
+    proto.start=function(...args) {
+      start.apply(this,args)
+      if (this.loop && this.buffer?.duration<12) {
+        window.bikeLoops.add(this)
+        this.addEventListener('ended',()=>window.bikeLoops.delete(this))
+      }
+    }
+  })
   const tap=selector=>page.locator(selector).tap()
   const key=page.keyboard
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -30,21 +43,48 @@ try {
     })
   }
   await boot()
+  const bikeLoops=count=>page.waitForFunction(n=>window.bikeLoops.size===n,count)
+  const motorRate=(min,max)=>page.waitForFunction(([lo,hi])=>{
+    const [source]=window.bikeLoops
+    if (window.bikeLoops.size!==1 || source.context.state!=='running') return false
+    const rate=source.playbackRate.value
+    return rate>lo && rate<hi && rate
+  },[min,max],{timeout:5000})
   await key.press('b')
   await mode('bike')
+  await bikeLoops(1)
+  const idle=await (await motorRate(0,1.2)).jsonValue()
   await key.down('w')
   await page.waitForFunction(()=>game.location.speed>5 && game.location.z<36)
+  await motorRate(idle+.25,3)
   await key.down('Space')
   await page.waitForFunction(()=>game.location.speed<.2)
+  await motorRate(0,idle+.1)
   await key.up('Space')
   await key.up('w')
+  await key.press('Escape')
+  await bikeLoops(0)
+  await button('Tiếp tục').tap()
+  await bikeLoops(1)
+  await page.evaluate(()=>game.useGame.getState().setVolume(0))
+  await bikeLoops(0)
+  await page.evaluate(()=>game.useGame.getState().setVolume(65))
+  await bikeLoops(1)
+  const handle=await page.locator('.stick').boundingBox()
+  await page.mouse.move(handle.x+handle.width/2,handle.y+8)
+  await page.mouse.down()
+  await page.waitForFunction(()=>game.location.speed>3)
+  await motorRate(idle+.25,3)
+  await page.mouse.up()
   await button('Xuống xe').tap()
   await mode('foot')
-  console.log('Đã lái xe máy, phanh và xuống xe.')
+  await bikeLoops(0)
+  console.log('Đã kiểm tra tiếng xe khi lên ga bằng phím và cần, phanh, tạm dừng, bật tắt âm thanh và xuống xe.')
 
   await tap('.day-button')
   await tap('.grove')
   await mode('boat')
+  await bikeLoops(0)
   await key.down('w')
   await page.waitForFunction(()=>game.location.z<32 && game.location.z>0)
   await key.up('w')

@@ -2,7 +2,7 @@
 
 ## Thiết kế ngắn · Chơi trên điện thoại
 
-Bản 0.5.0 giữ thế giới liền mạch, điều khiển, sổ tay và dữ liệu lưu của bản 0.4.0. Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế độ **Tự động**. Mở **Tạm dừng → Cài đặt → Hiện FPS khi chơi** để xem tốc độ vẽ tại góc phải. Nếu đã từng chọn Thấp, Vừa hoặc Cao, game giữ lại lựa chọn đó. Có thể bật **Tự động** bất cứ lúc nào.
+Bản 0.5.1 thêm tiếng động cơ xe máy theo tay ga và tốc độ. Game giữ nguyên sổ tay, dữ liệu lưu và thiết lập âm thanh. Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế độ **Tự động**. Mở **Tạm dừng → Cài đặt → Hiện FPS khi chơi** để xem tốc độ vẽ tại góc phải. Nếu đã từng chọn Thấp, Vừa hoặc Cao, game giữ lại lựa chọn đó. Có thể bật **Tự động** bất cứ lúc nào.
 
 ### Các mức đồ họa
 
@@ -52,7 +52,7 @@ Chạy lại bằng `npm run build` rồi `npm run test:performance`. Trên macO
 
 ## Đường quê và mùa nước nổi
 
-Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ và đổi mùa. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.5.0 đọc tiếp sổ tay và nhiệm vụ của các bản 0.3.0 và 0.4.0 trên cùng trình duyệt và địa chỉ.
+Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ và đổi mùa. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.5.1 đọc tiếp sổ tay và nhiệm vụ của các bản 0.3.0, 0.4.0 và 0.5.0 trên cùng trình duyệt và địa chỉ.
 
 ### Thử ngay
 
@@ -108,7 +108,8 @@ Người chơi trở về An Giang với cuốn sổ bìa xanh của ông nội.
 - Nhấn Shift hoặc chạm **Chạy** một lần để bật chế độ chạy. Nhấn lại để đi bộ. Khi đang bật, nút sáng màu vàng. Thả phím hướng hoặc cần điều khiển để dừng. Chế độ chạy được giữ khi mở bản đồ, tạm dừng và đổi địa điểm, trở về đi bộ khi tải lại trang.
 - Nhân vật chạy với nhịp tay và chân riêng, nghiêng thân, co gối và có quãng cả hai chân rời mặt đất. Tiếng đi bộ được giảm âm và lọc bớt dải cao. Âm thanh bước chân theo nhịp tiếp đất trên đường và ván cầu, có hiệu ứng riêng khi bật nhảy và đáp xuống.
 - Tiếng gió và chim phát sau thao tác đầu tiên. Vào **Cài đặt → Âm thanh** để chỉnh thanh âm lượng hoặc nhấn loa để tắt và bật lại ở mức cũ. Trên điện thoại, vào **Tạm dừng → Cài đặt**. Game ghi nhớ lựa chọn bằng `localStorage` với khóa `that-son:sound:1`. Khi tạm dừng hoặc ẩn trang, âm thanh ngừng phát. Trong phần cài đặt, tiếng rừng cho phép nghe thử âm lượng.
-- Âm thanh thiên nhiên được tạo bằng Sound, chỉnh mức và nối chéo thành vòng lặp 20 giây trong `public/an-giang.mp3`. Hiệu ứng chân tạo trực tiếp bằng Web Audio. Âm thanh không chặn quá trình tải cảnh.
+- Xe máy nổ nhỏ khi đứng yên. Nhấn **W** hoặc đẩy cần lên để nghe tiếng máy cao và rõ dần. Nhả ga hoặc phanh bằng **Space** để nghe tiếng máy hạ xuống. Khi xuống xe, tiếng máy tắt. Thanh âm lượng chung điều chỉnh cả tiếng xe.
+- Tiếng thiên nhiên và tiếng xe được tạo bằng Sound, chỉnh âm lượng và nối thành vòng lặp trong `public/an-giang.mp3` (20 giây) và `public/xe-may.mp3` (6,3 giây). Hiệu ứng chân tạo trực tiếp bằng Web Audio. Âm thanh không chặn quá trình tải cảnh.
 
 ## Thế giới khám phá
 
@@ -168,7 +169,8 @@ open-world/
 ├── vercel.json
 ├── public/
 │   ├── an-giang.mp3
-│   └── dinh-nui.svg
+│   ├── dinh-nui.svg
+│   └── xe-may.mp3
 ├── src/
 │   ├── ActivityUI.tsx
 │   ├── Discoveries.tsx
@@ -278,7 +280,7 @@ npm run preview
 - `npm test` kiểm tra địa hình, mực hồ, vị trí các mốc, độ dốc của đường mòn và tính lặp lại của bộ tạo số giả ngẫu nhiên, đường đi giữa mọi cặp mốc và cao độ dọc cầu, đồng lúa, hồ.
 - `npm test` còn kiểm tra thứ tự làm nhiệm vụ, điều kiện mở từng trang, 128 tổ hợp chương đã hoàn thành, vị trí kỷ vật, đáp án và dữ liệu lưu sai hoặc hỏng.
 - Sáu bài trong `tests/activities.test.mjs` kiểm tra đồng hồ, dữ liệu sai, hai điểm lên bờ, hạn chế xe máy, tăng tốc, phanh, luồng nước và kết quả đua.
-- `npm run test:activities` dùng Chrome với cửa sổ dọc và ngang để thử xe máy, phanh, chèo ở hai nơi, thay đổi giờ và mùa, tải lại trên cầu, chặn xe trên cầu, qua nửa đêm, tạm dừng đua, thắng đủ 5 cổng, đua lại và khôi phục kỷ lục. Các kịch bản trình duyệt chạy trong hồ sơ tạm riêng.
+- `npm run test:activities` dùng Chrome để kiểm tra tiếng xe khi lên ga bằng phím và cần, phanh, tạm dừng, bật tắt âm thanh và xuống xe. Kịch bản cũng thử chèo ở hai nơi, thay đổi giờ và mùa, tải lại trên cầu, chặn xe trên cầu, qua nửa đêm, tạm dừng đua, thắng đủ 5 cổng, đua lại và khôi phục kỷ lục. Các kịch bản trình duyệt chạy trong hồ sơ tạm riêng.
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 13 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
 - `npm test` gồm 30 bài. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
@@ -348,7 +350,7 @@ npx vercel deploy --prod
 
 ### 3. Kiểm tra bản đã đăng
 
-- Mở URL bằng Chrome và Safari có WebGL 2. Tải lại, thử xoay màn hình và kiểm tra đủ dấu tiếng Việt. Trong bảng Network, kiểm tra tệp trong `/assets/`, tệp worker và `/an-giang.mp3` tải thành công. Âm thanh bắt đầu sau tương tác đầu tiên.
+- Mở URL bằng Chrome và Safari có WebGL 2. Tải lại, thử xoay màn hình và kiểm tra đủ dấu tiếng Việt. Trong bảng Network, kiểm tra tệp trong `/assets/`, tệp worker, `/an-giang.mp3` và `/xe-may.mp3` tải thành công. Âm thanh bắt đầu sau tương tác đầu tiên.
 - Trò chuyện với thầy An, mở sổ và tải lại cùng đường dẫn. Kiểm tra mục đã mở còn được lưu. Dữ liệu dùng localStorage trên từng trình duyệt và tên miền. Các bản xem trước, tên miền chính và localhost có vùng lưu riêng.
 - Nếu trang trắng, kiểm tra hỗ trợ WebGL 2, nhật ký build và đường dẫn `dist/index.html`. Nếu thiếu tệp, kiểm tra thư mục gốc, các tệp trong `public/` và tên tệp đúng chữ hoa, chữ thường.
 - Tệp [vercel.json](https://vercel.com/docs/project-configuration/vercel-json) cấu hình bộ nhớ đệm dài cho các tệp có tên kèm mã phiên bản trong `/assets/`. Tệp âm thanh có tên cố định được lưu đệm tối đa một ngày. Game chỉ có đường dẫn gốc, các menu dùng trạng thái trong trang. Tệp [.vercelignore](https://vercel.com/docs/deployments/vercel-ignore) loại các bản bàn giao, đầu ra cũ và thư mục thử nghiệm khỏi gói tải lên bằng CLI.

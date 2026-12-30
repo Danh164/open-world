@@ -41,22 +41,56 @@ function makeEngine(ctx: AudioContext) {
   const planks = Array.from({ length: 3 }, () => sole(ctx, true))
   let index = 0
   const request = new AbortController()
-  async function forest() {
-    const response = await fetch(import.meta.env.BASE_URL + 'an-giang.mp3', { signal: request.signal })
+  async function loadLoop(name: string, ready: (buffer: AudioBuffer) => void) {
+    const response = await fetch(import.meta.env.BASE_URL + name, { signal: request.signal })
     if (!response.ok) return
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    if (request.signal.aborted) return
-    const breeze = ctx.createBufferSource()
-    breeze.buffer = buffer
-    breeze.loop = true
-    const fade = ctx.createGain()
-    fade.gain.value = 0
-    fade.gain.setTargetAtTime(.82, ctx.currentTime, .4)
-    breeze.connect(fade).connect(master)
-    breeze.start()
+    if (!request.signal.aborted) ready(buffer)
   }
-  // Có thể tiếp tục chơi với hiệu ứng bước chân khi mất kết nối.
-  void forest().catch(() => {})
+  function startLoop(buffer: AudioBuffer, level: number, fade: number, rate = 1) {
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    source.playbackRate.value = rate
+    const gain = ctx.createGain()
+    gain.gain.value = 0
+    gain.gain.setTargetAtTime(level, ctx.currentTime, fade)
+    source.connect(gain).connect(master)
+    source.onended = () => { source.disconnect(); gain.disconnect() }
+    source.start()
+    return { source, gain, rate, level }
+  }
+  let motorBuffer: AudioBuffer | undefined
+  let motor: ReturnType<typeof startLoop> | undefined
+  function syncMotor() {
+    const { ready, mode, panel, muted } = useGame.getState()
+    if (ready && mode === 'bike' && !panel && !muted && !document.hidden) {
+      if (motorBuffer && !motor) motor = startLoop(motorBuffer, .30, .045, .88)
+    } else if (motor) {
+      motor.gain.gain.setTargetAtTime(0, ctx.currentTime, .018)
+      motor.source.stop(ctx.currentTime + .1)
+      motor = undefined
+    }
+  }
+  function rev(speed: number, throttle: number) {
+    if (!motor) return
+    // Tay ga phản hồi ngay, vận tốc giữ tiếng máy khi xe còn trôi.
+    const travel = Math.min(1, speed / 15)
+    const gas = throttle < 0 ? -throttle * .4 : throttle
+    const rate = .88 + .91 * travel + .33 * gas
+    const level = .30 + .17 * travel + .19 * gas
+    if (Math.abs(motor.rate - rate) < .01 && Math.abs(motor.level - level) < .005) return
+    motor.rate = rate
+    motor.level = level
+    motor.source.playbackRate.setTargetAtTime(rate, ctx.currentTime, .1)
+    motor.gain.gain.setTargetAtTime(level, ctx.currentTime, .09)
+  }
+  // Tải độc lập để lỗi ở một tệp không làm mất các âm thanh còn lại.
+  void loadLoop('an-giang.mp3', buffer => startLoop(buffer, .82, .4)).catch(() => {})
+  void loadLoop('xe-may.mp3', buffer => {
+    motorBuffer = buffer
+    syncMotor()
+  }).catch(() => {})
 
   function play(kind: 'step' | 'jump' | 'land', speed: number) {
     const { panel, running } = useGame.getState()
@@ -80,13 +114,18 @@ function makeEngine(ctx: AudioContext) {
     const { muted, volume, panel, ready } = useGame.getState()
     const audible = ready && !muted && !document.hidden && (!panel || panel === 'settings')
     master.gain.setTargetAtTime(audible ? volume / 100 : 0, ctx.currentTime, .025)
+    syncMotor()
     if (document.hidden && ctx.state === 'running') void ctx.suspend().catch(() => {})
     else if (audible && ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
-  return { play, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
+  return { play, rev, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
 }
 
 let engine: ReturnType<typeof makeEngine> | undefined
+export function motorSound(speed: number, throttle: number) {
+  engine?.rev(speed, throttle)
+}
+
 export function footfall(kind: 'step' | 'jump' | 'land', speed = 0) {
   if (!useGame.getState().muted) engine?.play(kind, speed)
 }
@@ -104,7 +143,7 @@ export function connectAudio() {
   for (const event of gestures) window.addEventListener(event, unlock, true)
   const unsubscribe = useGame.subscribe((current, previous) => {
     if (previous.muted && !current.muted) unlock()
-    if (current.volume !== previous.volume || current.muted !== previous.muted ||
+    if (current.mode !== previous.mode || current.volume !== previous.volume || current.muted !== previous.muted ||
         current.panel !== previous.panel || current.ready !== previous.ready) engine?.update()
   })
   function visibility() { engine?.update() }

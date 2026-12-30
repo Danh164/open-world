@@ -11,7 +11,7 @@ import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activit
 import { calendar, floodLevel } from './calendar'
 import { Ride } from './Rides'
 import { Traveler } from './Traveler'
-import { footfall } from './audio'
+import { footfall, motorSound } from './audio'
 import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, start, statue, tower } from './terrain'
 import { areaAt, deck, distance as separation, places } from './trails'
 import { paddyObstacles } from './Paddies'
@@ -256,6 +256,7 @@ export function Player() {
     riding.paused = motion.paused = useGame.getState().panel !== null
     if (!model.current || motion.paused || mode==='race') return
     location.speed=riding.speed=motion.speed
+    if (mode === 'bike') motorSound(riding.speed, riding.throttle)
     const dt = Math.min(frameTime, 0.08)
     model.current.rotation.y = follow.facing
     model.current.getWorldPosition(pivot)
