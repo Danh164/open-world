@@ -275,7 +275,8 @@ function Menu() {
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
-        <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp, nhấn F hoặc chạm Trò chuyện để ghi lại món ăn và kỷ niệm của ông.</p>
+        <p>Đến gần một người rồi nhấn F hoặc chạm Trò chuyện. Nhấn 1, 2 hoặc chạm vào câu muốn hỏi. Bạn có thể đọc lại lời kể trong Sổ tay → Chuyện kể.</p>
+        <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Thả câu, chờ phao chìm rồi nhấn Space hoặc chạm Giật cần. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
@@ -287,6 +288,7 @@ function Menu() {
           <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
+          <dt>Chọn câu hỏi</dt><dd>1 hoặc 2</dd>
           <dt>Nhà mình · Nông sản</dt><dd>N</dd>
           <dt>Túi đồ · Vườn và bếp</dt><dd>I · G</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>

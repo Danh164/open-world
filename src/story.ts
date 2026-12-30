@@ -12,40 +12,53 @@ type Person = {
   chapter: string
   home: string
   position: Point
-  lines: string[]
+  greeting: string
+  lines: {ask:string;reply:string}[]
   dish: string
   taste: string
 }
 export const people: Person[] = [
   {
     role:'monk', name:'Thầy An', work:'Sư thầy', chapter:'cam', home:'view', position:{x:1.42,z:30},
+    greeting:'Con mang cuốn sổ bìa xanh về rồi à? Hồi đó, đi đâu ông con cũng kẹp nó dưới nách.',
     lines:[
-      'Con mang cuốn sổ bìa xanh của ông về rồi à? Hồi con còn nhỏ, ông hay ngồi ở ghế gỗ trên kia, vẽ những gì hai ông cháu nhìn thấy.',
-      'Ông từng mời thầy miếng bánh bò thốt nốt. Trong sổ, ông vẽ cả những lỗ nhỏ trên mặt bánh. Con thử ghé chỗ ngắm cảnh, rồi tìm bút và lá ép dọc đường lên đỉnh nhé.',
+      {ask:'Ông hay ngồi vẽ ở đâu, thưa thầy?',
+        reply:'Ở chiếc ghế gỗ trên kia. Có lần ông ngồi vẽ miếng bánh bò thốt nốt, tỉ mẩn đến từng lỗ nhỏ trên mặt bánh.'},
+      {ask:'Con nên tìm những trang còn thiếu ở đâu ạ?',
+        reply:'Con ghé chỗ ngắm cảnh trước nhé. Từ đó lên đỉnh, để ý tìm cây bút chì đỏ với chiếc lá ép của ông.'},
     ],
     dish:'Bánh bò thốt nốt', taste:'Thầy An nhớ miếng bánh vàng xốp, thơm ngọt. Ông còn vẽ cả những lỗ nhỏ li ti trên lát bánh.',
   },
   {
     role:'herbalist', name:'Dì Sáu', work:'Người hái thuốc', chapter:'dai', home:'dai', position:{x:-193.6,z:-51.9},
+    greeting:'Ủa, con về hồi nào vậy? Lại đây, dì còn giữ tờ giấy ông con vẽ mấy chiếc lá nè.',
     lines:[
-      'Dì còn giữ tờ giấy ông con dùng để vẽ lá. Mình chỉ ngắm cây ven lối thôi nghen, đừng tự hái cây lạ.',
-      'Bữa đó dì mang xôi đậu xanh lên dốc. Ông gói phần con trong lá, đặt bông hoa lên trên rồi kẹp một chiếc lông chim vào quai giỏ. Con nhớ thứ tự ấy nhé.',
+      {ask:'Lá này nhìn quen quá. Ông dùng làm gì vậy dì?',
+        reply:'Ông dùng lá đó gói xôi đậu xanh cho con đó. Mình ngắm thôi nghen, gặp cây lạ đừng tự hái.'},
+      {ask:'Ai cài lông chim lên giỏ xôi vậy dì?',
+        reply:'Ông gói xôi trong lá, rồi dì đặt bông hoa giấy màu vàng lên trên. Cuối cùng ông mới cài lông chim vào quai giỏ.'},
     ],
     dish:'Xôi đậu xanh', taste:'Dì Sáu gói xôi nóng trong lá. Khi mở gói, hơi nóng làm nhòe cả mắt kính của ông.',
   },
   {
     role:'sugar', name:'Cô Ba', work:'Người nấu đường thốt nốt', chapter:'nuoc', home:'rice', position:{x:63.2,z:148.22},
+    greeting:'Mới nghe mùi đường là con tìm ra bếp cô rồi! Con còn nhớ ba cái hũ hồi đó hông?',
     lines:[
-      'Nghe mùi ngọt là con tìm tới bếp cô liền, y như hồi nhỏ. Hôm ấy con lấy bút đỏ vẽ ba cái hũ lên mảnh giấy gói đường.',
-      'Hũ có nắp xanh nằm giữa. Hũ vẽ lá ở bên trái hũ xanh, còn hũ vẽ hoa ở phía kia. Ông cất mảnh giấy ấy trên đường lên núi Nước.',
+      {ask:'Có phải con vẽ ba cái hũ đó không cô?',
+        reply:'Ừ, con lấy bút đỏ vẽ lên giấy gói đường. Ông vuốt tờ giấy cho phẳng rồi đem theo lên núi Nước.'},
+      {ask:'Cái hũ nắp xanh nằm đâu vậy cô?',
+        reply:'Ngay giữa đó con. Bên trái là hũ vẽ lá. Còn hũ vẽ hoa thì con đặt ở phía bên kia.'},
     ],
     dish:'Chè thốt nốt', taste:'Trong chén chè cô Ba múc cho hai ông cháu có những miếng thốt nốt mát và mềm, nước đường màu hổ phách.',
   },
   {
     role:'boat', name:'Chú Tư', work:'Người lái xuồng', chapter:'ket', home:'trasu', position:{x:bridgeX(7.5)+.89,z:7.5},
+    greeting:'Khăn đỏ, sổ xanh… Chú biết ai về rồi! Bữa nay còn đem theo cái vỏ ốc hông con?',
     lines:[
-      'Chú nhận ra chiếc khăn đỏ đó. Lần ông cháu mình qua rừng tràm, con cứ áp vỏ ốc vào tai, nghe tiếng gì rồi cũng bảo là tiếng sóng.',
-      'Ăn xong tô bún cá, con gấp xuồng giấy. Ông đánh dấu hướng về bằng một mũi tên trên la bàn. Lối từ cầu gỗ lên núi Két nằm về phía bắc.',
+      {ask:'Chú còn nhớ hồi đó con làm gì với nó à?',
+        reply:'Nhớ chớ! Ngồi trên xuồng giữa rừng tràm, con cứ áp vỏ ốc vào tai rồi gọi ông nghe sóng biển.'},
+      {ask:'Ông vẽ mũi tên này đi đâu vậy chú?',
+        reply:'Lên núi Két đó. Từ cầu gỗ, con đi về phía bắc. Bữa ấy con ngồi gấp xuồng giấy, còn ông thì lúi húi đánh dấu đường về.'},
     ],
     dish:'Bún cá', taste:'Chú Tư kể về bữa sáng bên bến. Ông gắp miếng cá vào tô của cháu, còn cháu nhường ông nhúm rau thơm.',
   },

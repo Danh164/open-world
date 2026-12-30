@@ -5,33 +5,45 @@ import { stalls, marketOpen } from './village.ts'
 export const vendors = [
   {
     role:'baker', name:'Dì Bảy', work:'Sạp bánh bò', dish:'Bánh bò thốt nốt',
+    greeting:'Khoan vén khăn nghen, bánh chưa nguội đâu! Hồi nhỏ con cũng hay rình ngay bên rổ vậy đó.',
     lines:[
-      'Còn nhớ cái rổ đậy khăn bông này hông? Hồi nhỏ, con cứ rón rén vén một góc lên coi bánh nở tới đâu.',
-      'Ông con vẽ bốn cái bánh lên mép sổ. Lúc về còn ba. Con lấy bút vẽ thêm cái miệng cười vô chỗ trống đó.',
+      {ask:'Dì còn nhớ con hay vén trộm khăn hả?',
+        reply:'Nhớ chớ. Cứ một chút con lại hé lên, hỏi “Dì ơi, bánh nở chưa?” Ông đứng sau lưng con cười hoài.'},
+      {ask:'Sao trong sổ ông vẽ có ba cái bánh vậy dì?',
+        reply:'Lúc đầu ông vẽ bốn cái lận. Con ăn hết một cái, rồi lấy bút sửa hình cái bánh đó thành cái miệng cười.'},
     ],
     taste:'Dì Bảy mở khăn. Chiếc bánh vàng ươm còn bốc hơi, xé đôi thấy những lỗ nhỏ li ti. Tôi bẻ một nửa để phần ông như ngày trước.',
   },
   {
     role:'orchard', name:'Chú Lộc', work:'Sạp trái cây', dish:'Xoài dầm muối ớt',
+    greeting:'Nè, coi trái xoài cong cong này. Ông con mà thấy là ưng bụng lắm đây.',
     lines:[
-      'Ông cháu hay ghé lựa mấy trái xoài cong cong. Chú cứ tưởng ổng thích ăn chua, ai dè mua về làm thuyền cho cháu.',
-      'Chú còn nhớ cái buồm bằng lá chuối. Tới khi thuyền chìm trong thau nước, hai ông cháu đem xoài ra dầm muối ớt.',
+      {ask:'Ông thích ăn xoài chua hả chú?',
+        reply:'Chú cũng tưởng vậy. Ai dè ổng lựa trái cong để gọt thành chiếc thuyền cho con thả trong thau nước.'},
+      {ask:'Thuyền xoài của con có buồm không chú?',
+        reply:'Có, ông cắt một miếng lá chuối làm buồm. Thuyền vừa chìm là hai ông cháu đem xoài ra dầm muối ớt!'},
     ],
     taste:'Xoài giòn, chua đến nhíu mắt. Chú Lộc trộn một nhúm muối ớt rồi gói cho tôi mang đi bằng chiếc lá chuối.',
   },
   {
     role:'greens', name:'Cô Hạnh', work:'Sạp rau vườn', dish:'Gỏi bông điên điển',
+    greeting:'Thấy bông điên điển là cô nhớ bữa hai ông cháu đứng trú mưa ở đây. Con nhớ hông?',
     lines:[
-      'Năm đó hai ông cháu núp mưa dưới mái sạp. Ông xin cô một chùm bông vàng để con ngồi vẽ.',
-      'Mưa tạnh hồi nào hai ông cháu cũng không hay. Con cứ lo tô cho đúng màu, còn ông giữ tờ giấy khỏi bay.',
+      {ask:'Hôm đó ông xin cô mấy bông này à?',
+        reply:'Ông xin đúng một chùm bông vàng làm mẫu cho con vẽ. Sợ giấy bay, ông ngồi giữ chặt hai góc cho con.'},
+      {ask:'Hôm đó con vẽ bông điên điển tới lúc tạnh mưa hả cô?',
+        reply:'Tạnh từ lâu rồi! Con còn mải pha màu vàng. Ông ngồi bên cạnh, tay áo ướt nhẹp mà chẳng hối con tiếng nào.'},
     ],
     taste:'Trong đĩa gỏi của cô Hạnh, những bông vàng lẫn giữa rau thơm. Tôi nhớ mãi vị chua ngọt và tiếng đậu phộng giòn tan.',
   },
   {
     role:'broth', name:'Anh Tâm', work:'Gánh bún cá', dish:'Bún cá bông súng',
+    greeting:'Em ngồi đây đi. Anh vẫn để cái ghế này sát nồi nước lèo, y như hồi ông còn ghé.',
     lines:[
-      'Hồi anh còn phụ má dọn hàng, ông em thường ngồi cái ghế sát nồi nước lèo. Ăn xong, ông lật sổ ra vẽ cả chợ.',
-      'Chỉ có cái ghế bên cạnh là ông để trống. Ông nói chừa chỗ để cháu tự vẽ mình vô, khi nào cháu về.',
+      {ask:'Ngày trước ông hay ngồi đây làm gì anh?',
+        reply:'Ăn xong tô bún cá là ông mở sổ ra vẽ. Từ gánh rau tới sạp bánh, cả cái chợ nằm gọn trên hai trang giấy.'},
+      {ask:'Sao trong tranh lại có một cái ghế trống?',
+        reply:'Anh cũng hỏi câu đó. Ông cười, bảo “Để dành cho cháu tôi. Chừng nào về, nó tự vẽ mình vô.”'},
     ],
     taste:'Anh Tâm bẻ từng cọng bông súng vào tô. Dưới làn hơi ấm, tôi nhìn sang chiếc ghế nhỏ cạnh nồi nước lèo.',
   },

@@ -100,7 +100,6 @@ dialog.panel.bag {
   .bag-card { padding:7px; gap:6px }
   .food-info h3 { font-size:14px }
   .food-info small { display:none }
-  .dialogue:has(.vendor-offer) { padding-inline:15px }
 }
 @media(max-width:365px) and (max-height:595px) {
   .bag-body { padding-block:8px }
@@ -126,9 +125,6 @@ dialog.panel.bag {
   .bag-bottom button { min-height:35px; font-size:12px }
 }
 @media(max-height:530px) and (orientation:landscape) {
-  dialog.panel.encounter:has(.vendor-offer) { width:min(650px,94vw) }
-  .dialogue:has(.vendor-offer) { padding:11px 18px }
-  .dialogue:has(.vendor-offer) p { font-size:12px; line-height:1.45; margin:5px 0 }
   .vendor-offer { margin-top:7px; padding:4px 10px }
   .wallet { margin-top:5px }
 }
@@ -139,9 +135,6 @@ dialog.panel.bag {
   .bag-bottom { margin-top:6px }
 }
 @media(max-width:520px) and (max-height:680px) {
-  .conversation:has(.vendor-offer) .painting { height:76px }
-  .dialogue:has(.vendor-offer) { padding-block:12px }
-  .dialogue:has(.vendor-offer) p { margin-block:7px; line-height:1.5 }
   .vendor-offer { margin-top:10px }
   .wallet { margin-top:6px }
 }

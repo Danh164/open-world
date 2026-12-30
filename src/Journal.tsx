@@ -12,6 +12,7 @@ import { vendors } from './vendors'
 import { FarmPrompt } from './FarmUI'
 import { GardenPrompt } from './Kitchen'
 import { Offer } from './Bag'
+import { Speaker } from './Speaker'
 import { keepsakeBonus, pageBonus } from './pantry'
 import { Panorama } from './Panorama'
 import './journal.css'
@@ -56,12 +57,12 @@ const tabs=[
 function Entries({tab}:{tab:number}) {
   const {visited,met,found,navigate}=useGame()
   const entries=tab===1 ? places.map(p=>({
-    id:p.id, name:p.name, tag:p.alias, text:notes[p.id], known:visited.includes(p.id),
+    id:p.id, name:p.name, tag:p.alias, text:notes[p.id], known:visited.includes(p.id), exchanges:null,
   })) : tab===4 ? spots.filter(s=>s.action==='pick').map(s=>({
-    id:s.id,name:s.name,tag:s.alias,text:s.clue, known:found.includes(s.id),
+    id:s.id,name:s.name,tag:s.alias,text:s.clue, known:found.includes(s.id), exchanges:null,
   })) : [...people,...vendors].map(p=>({
     id:p.role, name:tab===2?p.dish:p.name, tag:tab===2?p.name:p.work,
-    text:tab===2?p.taste:p.lines.join(' '), known:met.includes(p.role),
+    text:tab===2?p.taste:p.greeting, known:met.includes(p.role), exchanges:tab===3?p.lines:null,
   }))
   const {label,icon:Icon}=tabs[tab]
   const unlocked=entries.filter(e=>e.known)
@@ -73,6 +74,9 @@ function Entries({tab}:{tab:number}) {
         <div className="ink">{e.known?<Icon size={16}/>:<LockKeyhole size={14}/>}{e.tag}</div>
         <h4>{e.known || tab===1 ? e.name : tab===4?'Kỷ vật chưa tìm thấy':tab===2?'Món ăn chưa biết':'Chưa nghe kể'}</h4>
         {e.known && <p>{e.text}</p>}
+        {e.known && e.exchanges?.map(({ask,reply})=>
+          <div className="recollection" key={ask}><b>{ask}</b><p>{reply}</p></div>
+        )}
         {tab===1 && <button onClick={()=>navigate(placeById[e.id])}>Chỉ đường <ArrowRight size={14}/></button>}
       </article>)}
     </div>
@@ -158,38 +162,86 @@ function Riddle({id}:{id:string}) {
   </>
 }
 
-export function Encounter() {
-  const game=useGame()
-  const vendor=vendors.find(v=>v.role===game.encounter)
-  if (vendor) return <div className="conversation">
-    <Painting id="market"/><Close/>
-    <div className="dialogue">
-      <div className="ink"><MessageCircle size={16}/>{vendor.work} · Lời kể hư cấu</div>
-      <h2 id="title">{vendor.name}</h2>
-      {vendor.lines.map(line=><p key={line}>{line}</p>)}
-      <Offer vendor={vendor}/>
+type Contact=typeof people[number] | typeof vendors[number]
+
+function Talk({person}:{person:Contact}) {
+  const {pages,open,track}=useGame()
+  const [asked,setAsked]=useState<number[]>([])
+  const {lines,role,name}=person
+  const last=asked.at(-1)
+  const turn=last===undefined?null:lines[last]
+  const chapter='chapter' in person ? person.chapter : undefined
+  const follow=chapter && !pages.includes(chapter)
+  useEffect(()=>{
+    function choose(e:KeyboardEvent) {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+      const index=e.key==='1'?0:e.key==='2'?1:-1
+      if (!lines[index]) return
+      e.preventDefault()
+      setAsked(prev=>prev.includes(index)?prev:[...prev,index])
+    }
+    window.addEventListener('keydown',choose)
+    return ()=>window.removeEventListener('keydown',choose)
+  },[lines])
+
+  return <div className="dialogue talk">
+    <div className="talk-title">
+      <Painting id={chapter ?? 'market'}/>
+      <div>
+        <h2 id="title">{name}</h2>
+        <span className="ink">{person.work} · Lời kể hư cấu</span>
+      </div>
+      <Close/>
+    </div>
+    <div className="talk-body">
+      <div aria-live="polite" aria-atomic="true">
+        <div className="exchange" key={last ?? 'hello'}>
+          {turn && <div className="speech mine">
+            <span className="portrait"><Speaker role="player"/></span>
+            <p><strong>Bạn</strong>{turn.ask}</p>
+          </div>}
+          <div className="speech theirs">
+            <span className="portrait"><Speaker role={role}/></span>
+            <p><strong>{name}</strong>{turn?.reply ?? person.greeting}</p>
+          </div>
+        </div>
+      </div>
+      <div className="responses" aria-label="Chọn lời đáp" role="group">
+        {lines.map(({ask},i)=>!asked.includes(i) &&
+          <button key={ask} aria-keyshortcuts={String(i+1)} onClick={()=>setAsked([...asked,i])}>
+            <kbd aria-hidden="true">{i+1}</kbd>{ask}<ArrowRight size={15}/>
+          </button>)}
+        {asked.length===lines.length && <button className="again" onClick={()=>setAsked([])}>
+          <RotateCcw size={15}/>Hỏi lại
+        </button>}
+      </div>
+      {'chapter' in person ? <div className="talk-footer">
+        <span><BookOpen size={16}/>Sổ tay · {person.dish}</span>
+        <button onClick={()=>follow?track(person.chapter):open(null)}>
+          {follow?'Theo dấu ông':'Chào tạm biệt'}<ArrowRight size={16}/>
+        </button>
+      </div> : <Offer vendor={person}/>}
     </div>
   </div>
-  const spot=spotById[game.encounter!]!
-  const {person,chapter:id}=spot
-  const done=game.pages.includes(id)
+}
+
+export function Encounter() {
+  const game=useGame()
+  const spot=spotById[game.encounter!]
+  const contact=spot?.person ?? vendors.find(v=>v.role===game.encounter)
+  if (contact) return <Talk key={contact.role} person={contact}/>
+  if (!spot) return null
+  const id=spot.chapter
+  const solved=game.pages.includes(id)
   const next=nextTask(game,id)
-  const solved=!person && done
-  const title=person?.name ?? (solved ? chapters.length===game.pages.length?'Ngày trở về':'Tìm thấy trang nhật ký' :
-    next===id?chapterById[id].title:'Trang giấy còn niêm phong')
+  const title=solved ? chapters.length===game.pages.length?'Ngày trở về':'Tìm thấy trang nhật ký' :
+    next===id?chapterById[id].title:'Trang giấy còn niêm phong'
   return <div className="conversation" key={title}>
     <Painting id={id}/><Close/>
     <div className="dialogue">
-      <div className="ink">{person ? <MessageCircle size={16}/> : <Feather size={16}/>}
-        {person?person.work+' · Lời kể hư cấu':placeById[id].alias+' · '+(solved?game.pages.length+'/7 trang':'Câu đố của ông')}</div>
+      <div className="ink"><Feather size={16}/>{placeById[id].alias} · {solved?game.pages.length+'/7 trang':'Câu đố của ông'}</div>
       <h2 id="title">{title}</h2>
-      {person ? <>
-        {person.lines.map(line=><p key={line}>{line}</p>)}
-        <div className="recorded"><BookOpen size={18}/><span>Đã ghi vào sổ tay · {person.dish}</span></div>
-        <button className="primary" onClick={()=>done?game.open(null):game.track(id)}>
-          {done?'Chào tạm biệt':'Theo dấu ông'}<ArrowRight size={17}/>
-        </button>
-      </> : solved ? <>
+      {solved ? <>
         <Diary id={id}/>
         <div className="recorded"><Sparkles size={16}/>Thưởng mở trang · {pageBonus} xu</div>
         <button className="primary" onClick={()=>game.open('journal')}><BookOpen size={18}/>Mở sổ tay</button>

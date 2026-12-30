@@ -160,3 +160,118 @@ dialog.panel.encounter { width:min(490px,92vw); overscroll-behavior:contain }
   .book-tabs button { font-size:10px }
   .interaction { font-size:12px }
 }
+
+/* Nhân vật và người bán cùng dùng khung hỏi đáp. */
+.recollection { padding:9px 0 1px; border-top:1px solid #eddfbb }
+.recollection b { color:#885229; font-weight:600 }
+dialog.panel.encounter:has(.talk) { width:min(590px,94vw); background:#fff9e9 }
+.dialogue.talk { padding:0 }
+.talk-title {
+  display:flex; align-items:center; position:relative; isolation:isolate; overflow:hidden;
+  padding:17px 52px 17px 22px; color:#fff6d3; background:#1b4137
+}
+.talk-title .painting,.talk-title::before { display:block; position:absolute; inset:0; height:100%; z-index:-2 }
+.talk-title::before { content:''; z-index:-1; background:linear-gradient(95deg,#0e372ff7 0%,#0b362ece 40%,transparent 95%) }
+.talk-title h2 { margin:0; color:#ffedb3; text-shadow:0 1px 5px #0d231d88 }
+.talk-title .ink { padding:0; margin-top:2px; color:#fffcde; font-weight:500; font-size:12px; text-shadow:0 1px 4px #09251d }
+.panel .talk-title .close { border-radius:50%; width:35px; height:35px; color:white; background:#143a30cc; top:12px; right:12px }
+.panel .talk-title .close:hover { background:#1f5b4b }
+.talk-body { padding:20px 22px 15px }
+.exchange,.responses { display:grid; gap:8px }
+.speech { display:flex; align-items:flex-end; gap:10px }
+.portrait {
+  flex:none; width:68px; height:68px; overflow:hidden; border:2px solid #fff7da; border-radius:50%;
+  background:linear-gradient(150deg,#ffe7a3,#ebb469); box-shadow:0 0 0 1px #cdaa69,0 3px 6px #5142231f
+}
+.portrait svg { width:100%; height:100%; display:block }
+.talk .speech p {
+  padding:11px 16px; margin:0 18px 0 0; font-size:15px; line-height:1.54;
+  border-radius:17px 17px 17px 3px; border:1px solid #eadcba; background:#fffef7
+}
+.speech strong { display:block; font-weight:600; font-size:12px; margin-bottom:2px; color:#995619 }
+.speech.mine { flex-direction:row-reverse }
+.mine .portrait { width:51px; height:51px; background:#b7d8ce; box-shadow:0 0 0 1px #94b29b }
+.talk .mine p { margin:0 0 0 22px; background:#205944; color:#fffef0; font-size:14px; border:0; border-radius:17px 17px 3px 17px }
+.mine strong { color:#ffdf91 }
+.responses { margin:16px 0 }
+.responses button {
+  display:flex; align-items:center; gap:10px; text-align:left; line-height:1.4; font-size:14px; font-weight:600;
+  padding:9px 13px; min-height:44px; color:#285541; background:#f6eed7; border:1px solid #dfc995; border-radius:11px
+}
+.responses kbd {
+  display:grid; place-items:center; flex:none; min-width:23px; height:23px; padding:0; font-size:12px; background:#fffdf2;
+  border:1px solid #d2b980; color:#85551d; text-shadow:none; box-shadow:none; border-radius:7px
+}
+.responses svg { flex:none; margin-left:auto }
+.responses button:hover { background:#f9e3aa; border-color:#bc9149 }
+.responses button.again { justify-self:end; min-height:35px; font-size:13px; padding-block:5px }
+.talk-footer,.talk-footer span,.talk-footer button { display:flex; align-items:center; gap:8px }
+.talk-footer { justify-content:space-between; border-top:1px solid #e6d7b7; padding-top:12px }
+.talk-footer span { font-size:12px; font-weight:500; color:#50654a }
+.talk-footer svg { flex:none }
+.talk-footer button { flex:none; font-size:13px; font-weight:600; background:#20523f; color:#fff7d9; border-radius:10px; padding:12px }
+.talk-footer button:hover { background:#28684d }
+@media(prefers-reduced-motion:no-preference) {
+  .exchange .speech { animation:say .16s ease-out both }
+  .mine+.theirs { animation-delay:.21s }
+  @keyframes say { from { opacity:0; transform:translateY(5px) } to { opacity:1; transform:translateY(0) } }
+}
+@media(max-width:520px),(max-height:540px) {
+  .talk-title { padding:11px 50px 11px 15px }
+  .talk-title h2 { font-size:21px }
+  .talk-title .ink { font-size:11px }
+  .panel .talk-title .close { top:8px; right:8px }
+  .talk-body { padding:13px }
+  .talk .speech p,.talk .mine p { margin:0; padding:8px 11px; font-size:13px; line-height:1.48 }
+  .speech { gap:7px }
+  .speech strong { font-size:11px }
+  .portrait { width:49px; height:49px }
+  .mine .portrait { width:42px; height:42px }
+  .responses { margin:11px 0; gap:6px }
+  .responses button { gap:8px; padding:8px 9px; font-size:13px }
+  .talk-footer { padding-top:10px }
+  .talk-footer span { font-size:11px; gap:5px }
+  .talk-footer button { font-size:12px; padding-inline:10px }
+  .talk .vendor-offer { margin-top:0 }
+}
+@media(max-width:365px) {
+  .talk-body { padding:10px }
+  .responses button>svg:not(:first-child),.talk-footer span svg { display:none }
+  .talk-title .ink { font-size:10px }
+  .talk-footer button { gap:3px }
+  .talk .vendor-offer { grid-template-columns:48px 1fr; padding:6px 8px }
+  .talk .offer-dish { height:45px }
+  .talk .vendor-offer small { margin-block:1px }
+  .talk .wallet button { padding-inline:6px }
+}
+@media(max-height:540px) and (min-width:521px) {
+  dialog.panel.encounter:has(.talk) { width:min(770px,96vw); max-height:96dvh }
+  .talk .talk-body {
+    display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:9px 14px; padding:10px 14px
+  }
+  .talk-title { padding-block:8px }
+  .talk-title h2 { font-size:19px }
+  .talk .responses { margin:0; align-content:center }
+  .talk :is(.talk-footer,.vendor-offer,.wallet) { grid-column:1/-1; margin:0 }
+  .talk .vendor-offer { padding-block:3px; grid-template-columns:54px 1fr auto }
+  .talk .offer-dish { height:50px }
+  .talk .vendor-offer small { margin:0 }
+  .talk .exchange { gap:4px }
+  .talk .portrait { width:41px; height:41px }
+  .talk .mine .portrait { width:35px; height:35px }
+  .talk .speech p { font-size:12px; line-height:1.38; padding:6px 9px }
+  .talk .responses button { font-size:12px }
+  .talk .wallet button { min-height:34px }
+}
+@media(max-height:380px) and (min-width:521px) {
+  .talk-title { min-height:44px; padding-block:5px }
+  .talk-title>div { display:flex; align-items:baseline; gap:10px }
+  .panel .talk-title .close { top:4px }
+  .talk .talk-body { grid-template-columns:1.35fr 1fr; gap:6px 10px; padding:7px 11px }
+  .talk .speech strong { display:inline; margin-right:6px }
+  .talk .speech p { padding:5px 8px }
+  .talk .responses button { padding:6px; gap:6px }
+  .talk .responses button>svg:not(:first-child) { display:none }
+  .talk .vendor-offer small { display:inline; margin-left:8px }
+  .talk .offer-dish { height:42px }
+}
