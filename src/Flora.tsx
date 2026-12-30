@@ -2,11 +2,12 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   BufferGeometry, Color, DoubleSide, Fog, Group, Float32BufferAttribute, IcosahedronGeometry,
-  InstancedMesh, Matrix4, Vector3 as V,
+  InstancedMesh, Matrix4, Vector2, Vector3 as V, type MeshLambertMaterial,
 } from 'three'
 import { goal, heightAt, inField, onDeck, pathX, pathWidth, peaks, post, randomSequence, tower } from './terrain'
 import { clearingAt, deck, trailDistance, trails } from './trails'
 import type { Quality } from './game'
+import { weather } from './weather'
 
 const turn = Math.PI * 2
 const radial = (a: number, d = 1, h = 0) => new V(d * Math.cos(a), h, d * Math.sin(a))
@@ -367,6 +368,27 @@ function vergeHeight(type: Cover, x: number, z: number) {
   return y > 0.55 ? y - (type === 'gravel' ? 0.035 : 0.06) : -1
 }
 
+// Gió chạy thành từng đợt qua lúa, hoa và cỏ theo cùng một hướng thế giới.
+// Chỉ uốn đỉnh lá trên GPU, giữ gốc và ma trận của từng cây cố định.
+export function BreezeMaterial() {
+  const wind = useMemo(()=>new Vector2(),[])
+  const compile = useMemo<MeshLambertMaterial['onBeforeCompile']>(()=>shader=>{
+    shader.uniforms.wind = {value:wind}
+    shader.vertexShader = 'uniform vec2 wind;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vec2 root = instanceMatrix[3].xz;
+      float pulse = sin(dot(root,vec2(.86,.34))-wind.x*2.25);
+      float gust = .38 + .45*pulse + .22*sin(root.y*1.9-wind.x*3.7);
+      vec2 dir = vec2(1.,.4);
+      float height = max(0.,position.y)*instanceMatrix[1].y;
+      vec2 localWind = vec2(dot(instanceMatrix[0].xz,dir),dot(instanceMatrix[2].xz,dir));
+      transformed.xz += localWind * (gust*wind.y*height*min(1.,position.y*2.));
+    `)
+  },[wind])
+  useFrame(()=>{ wind.set(weather.elapsed,.095+.13*weather.rain) })
+  return <meshLambertMaterial vertexColors side={DoubleSide} onBeforeCompile={compile}/>
+}
+
 // Khi camera di chuyển, chỉ cập nhật bốn bộ đệm cho cây cỏ và sỏi ở gần.
 function GroundCover({ type, spots, quality }: { type: Cover; spots: Cells; quality: Quality }) {
   const mesh = useRef<InstancedMesh>(null!)
@@ -416,7 +438,7 @@ function GroundCover({ type, spots, quality }: { type: Cover; spots: Cells; qual
   })
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, limits[type]]} frustumCulled={false} receiveShadow>
-      <meshLambertMaterial vertexColors side={DoubleSide} />
+      {quality==='low' || type==='gravel' ? <meshLambertMaterial vertexColors side={DoubleSide} /> : <BreezeMaterial/>}
     </instancedMesh>
   )
 }

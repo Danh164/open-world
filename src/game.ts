@@ -1,5 +1,6 @@
 import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, type Mode, type Waterway } from './activities'
 import { calendar, parseWorld, type Season } from './calendar'
+import { forecast, initialWeather, weather, type WeatherMode } from './weather'
 import { initialQuality, type Preset, type Quality } from './performance'
 import { create } from 'zustand'
 import { floorAt, start } from './terrain'
@@ -42,6 +43,7 @@ function restoreWorld() {
 }
 const world=restoreWorld()
 Object.assign(calendar,world.time)
+Object.assign(weather,initialWeather(forecast(calendar,world.weatherMode)))
 const saved=restore()
 export const origin=saved.position
 export const view = { ...defaults, yaw:origin.yaw, pitch:origin.pitch }
@@ -65,7 +67,8 @@ type Game = Progress & {
   best:number
   record:boolean
   season:Season
-  changeWorld:(hour:number,season:Season)=>void
+  weatherMode:WeatherMode
+  changeWorld:(hour:number,season:Season,weatherMode?:WeatherMode)=>void
   board:(waterway:Waterway)=>void
   toggleRide:()=>void
   startRace:()=>void
@@ -106,9 +109,10 @@ type Game = Progress & {
 export const useGame = create<Game>((set, get) => ({
   ...readSound(),
   mode:'foot', waterway:'trasu', best:world.best, record:false, season:calendar.season,
-  changeWorld(hour,season) {
+  weatherMode:world.weatherMode,
+  changeWorld(hour,season,weatherMode=get().weatherMode) {
     Object.assign(calendar,{hour,season})
-    set({season,panel:null})
+    set({season,weatherMode,panel:null})
   },
   board(waterway) {
     clearInput()
@@ -206,7 +210,8 @@ export const useGame = create<Game>((set, get) => ({
     input.reset=true
     input.transfer=null
     Object.assign(calendar,{hour:8,season:'dry'})
-    set({ mode:'foot', best:0, season:'dry', ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    Object.assign(weather,initialWeather('clear'))
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -258,7 +263,7 @@ export function autoSave() {
     const yaw=input.reset?0:state.mode==='race'?Math.PI/2:state.mode==='boat'?boatStarts[state.waterway].yaw:look?Math.atan2(look.x-point.x,point.z-look.z):view.yaw
     const position={ x:point.x, z:point.z, yaw, pitch:input.reset?defaults.pitch:view.pitch }
     const raw=encode(state,state.tracked,state.target.id,position)
-    const environment=JSON.stringify({...calendar,best:state.best})
+    const environment=JSON.stringify({...calendar,best:state.best,weatherMode:state.weatherMode})
     try {
       if (raw!==previous) {
         localStorage.setItem(slot,raw)
@@ -275,7 +280,8 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages ||
-        a.season!==b.season || a.mode!==b.mode || a.target!==b.target || a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
+        a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
+        a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
   const timer=window.setInterval(save,1800)
   window.addEventListener('pagehide',save)

@@ -1,6 +1,24 @@
 import { location, useGame } from './game'
 import { onDeck } from './terrain'
 
+// Một lớp mưa xa đã lọc bớt tiếng rít, xen tiếng giọt nước rơi trên lá.
+// Tạo một lần vào cơn mưa đầu tiên, dùng lại cả ở các mùa sau.
+function shower(ctx: AudioContext) {
+  const rate = 22050
+  const buffer = ctx.createBuffer(1, rate*9, rate)
+  const samples = buffer.getChannelData(0)
+  let cloud = 0, leaf = 0, patter = 0
+  for (let i = 0; i < samples.length; i++) {
+    const noise = Math.random()*2-1
+    cloud += (noise-cloud)*.046
+    leaf += (noise-leaf)*.48
+    if (Math.random() < .007) patter += Math.random() ** 3
+    patter *= .992
+    samples[i] = cloud*.26 + leaf*(.059+.108*patter)
+  }
+  return buffer
+}
+
 // Tạo sẵn vài biến thể tiếng đế giày. Có một tiếng chạm ngắn, sau đó là
 // tiếng sỏi vụn hoặc cộng hưởng của tấm ván. Chỉ cấp phát bộ đệm khi mở âm thanh.
 function sole(ctx: AudioContext, wood: boolean) {
@@ -85,8 +103,29 @@ function makeEngine(ctx: AudioContext) {
     motor.source.playbackRate.setTargetAtTime(rate, ctx.currentTime, .1)
     motor.gain.gain.setTargetAtTime(level, ctx.currentTime, .09)
   }
+  let forest: ReturnType<typeof startLoop> | undefined
+  let rain: ReturnType<typeof startLoop> | undefined
+  let rainBuffer: AudioBuffer | undefined
+  let intensity = 0
+  function setRain(amount: number) {
+    if (amount === intensity || (amount > 0 && amount < 1 && Math.abs(intensity-amount) < .025)) return
+    if (amount && useGame.getState().muted) return
+    intensity = amount
+    const now = ctx.currentTime
+    forest?.gain.gain.setTargetAtTime(.82-.54*amount, now, .12)
+    if (amount) {
+      rain ??= startLoop(rainBuffer ??= shower(ctx), 0, .1)
+      rain.gain.gain.setTargetAtTime(.57*amount, now, .09)
+    } else if (rain) {
+      rain.gain.gain.setTargetAtTime(0, now, .04)
+      rain.source.stop(now+.25)
+      rain = undefined
+    }
+  }
   // Tải độc lập để lỗi ở một tệp không làm mất các âm thanh còn lại.
-  void loadLoop('an-giang.mp3', buffer => startLoop(buffer, .82, .4)).catch(() => {})
+  void loadLoop('an-giang.mp3', buffer => {
+    forest = startLoop(buffer, .82-.54*intensity, .4)
+  }).catch(() => {})
   void loadLoop('xe-may.mp3', buffer => {
     motorBuffer = buffer
     syncMotor()
@@ -118,10 +157,14 @@ function makeEngine(ctx: AudioContext) {
     if (document.hidden && ctx.state === 'running') void ctx.suspend().catch(() => {})
     else if (audible && ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
-  return { play, rev, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
+  return { play, rev, setRain, update, ctx, close() { request.abort(); void ctx.close().catch(() => {}) } }
 }
 
 let engine: ReturnType<typeof makeEngine> | undefined
+export function rainSound(strength: number) {
+  engine?.setRain(strength)
+}
+
 export function motorSound(speed: number, throttle: number) {
   engine?.rev(speed, throttle)
 }

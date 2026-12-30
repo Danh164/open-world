@@ -6,11 +6,39 @@ import { bounds, heightAt, inField, onDeck, pathWidth, pathX, quarryDistance, ra
 import { farIndices } from './terrainLod'
 import { useGame } from './game'
 import { trailDistance } from './trails'
+import { weather } from './weather'
+
+// Mặt đường ẩm hắt lại màu trời rõ hơn khi nhìn là là sát đất.
+// Tính góc nhìn tại đỉnh để không phải vẽ lại cảnh phản chiếu.
+function trailMaterial() {
+  const material = new MeshLambertMaterial({ vertexColors:true,flatShading:true })
+  const sky = { value:new Color() }
+  const wet = { value:0 }
+  material.onBeforeCompile = shader => {
+    shader.uniforms.reflectedSky = sky
+    shader.uniforms.wetness = wet
+    shader.vertexShader = `attribute float pool;
+      varying float vSheen;
+      uniform float wetness;
+    ` + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      float angle = abs(dot(normalize(-mvPosition.xyz), normalize(transformedNormal)));
+      vSheen = wetness * pool * (.06 + .62 * (1. - angle) * (1. - angle));
+    `)
+    shader.fragmentShader = `uniform vec3 reflectedSky;
+      varying float vSheen;
+    ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      outgoingLight = mix(outgoingLight, reflectedSky, vSheen);
+      #include <opaque_fragment>
+    `)
+  }
+  return { material, sky, wet }
+}
 
 // Lưới dày hơn ở đường mòn cũ. Các ô hiển thị và bộ va chạm dùng chung đỉnh.
 function landscape() {
   const random = randomSequence(287)
-  const positions: number[] = [], colors: number[] = []
+  const positions: number[] = [], colors: number[] = [], pools: number[] = []
   const grass = new Color('#9bb644'), moss = new Color('#567d3b')
   const light = new Color('#c6cb53'), stone = new Color('#888a70')
   const sand = new Color('#e3b074'), dust = new Color('#efc68e'), mud = new Color('#b78153')
@@ -47,8 +75,10 @@ function landscape() {
         .lerp(stone, smooth(0.72, 1.4, slope))
       if (h < 1) c.lerp(shore, smooth(1.1, 0, h))
       if (pz > 75 && x < -8 && quarryDistance(x,pz)<1.42) c.lerp(cliff,smooth(0.24,0.92,slope))
+      let dirt = 0
       if (center) {
         const dist = Math.abs(k - first - 4)
+        dirt = smooth(4, 2, dist)
         c.copy(sand).lerp(dust, random() * 0.72).lerp(mud, random() * 0.12 + 0.31 * smooth(1, 4, dist))
         if (dist === 4) c.lerp(edge, 0.57 + random() * 0.38)
         if (dist < 3) c.lerp(dust, 0.22)
@@ -56,9 +86,13 @@ function landscape() {
         const d = trailDistance(x,pz)
         if (d<3.7) {
           tint.copy(sand).lerp(dust, random()*0.68).lerp(mud,0.18*smooth(0,3,d))
-          c.lerp(tint,smooth(inField(x,pz) ? 3.15 : 3.6,1.42,d))
+          dirt = smooth(inField(x,pz) ? 3.15 : 3.6,1.42,d)
+          c.lerp(tint,dirt)
         }
       }
+      // Chỉ cho nước đọng từng mảng trên những đoạn đường ít dốc.
+      const patch = dirt ? smooth(-.15,.85,Math.sin(1.3*x+.62*pz)+.75*Math.cos(1.78*pz-.8*x)) : 0
+      pools.push(Math.round(255*dirt*patch*smooth(.36,.08,slope)))
       c.multiplyScalar(0.91 + random() * 0.16)
       colors.push(c.r, c.g, c.b)
     }
@@ -68,6 +102,7 @@ function landscape() {
   const grid = new BufferGeometry()
   grid.setAttribute('position',new BufferAttribute(vertices,3))
   grid.setAttribute('color',new Float32BufferAttribute(colors,3))
+  grid.setAttribute('pool',new BufferAttribute(new Uint8Array(pools),1,true))
   const chunks: {geometry:BufferGeometry; full:number; far:number}[] = []
   let cursor = 0
   for (let row=1; row<rows.length; row+=40) {
@@ -96,7 +131,7 @@ function landscape() {
   grid.setIndex(new BufferAttribute(indices,1))
   grid.computeVertexNormals()
   for (const {geometry:chunk} of chunks) {
-    for (const key of ['position','color','normal']) chunk.setAttribute(key,grid.getAttribute(key))
+    for (const key of ['position','color','normal','pool']) chunk.setAttribute(key,grid.getAttribute(key))
     // Tính giới hạn riêng từ các đỉnh thực sự thuộc ô.
     const box = new Box3()
     const p = new Vector3()
@@ -104,15 +139,19 @@ function landscape() {
     chunk.boundingBox=box
     chunk.boundingSphere = box.getBoundingSphere(new Sphere())
   }
-  return { chunks, vertices, indices, material: new MeshLambertMaterial({ vertexColors:true,flatShading:true }) }
+  return { chunks, vertices, indices, ...trailMaterial() }
 }
 
 export function Ground() {
-  const { chunks, vertices, indices, material } = useMemo(landscape, [])
+  const { chunks, vertices, indices, material, sky, wet } = useMemo(landscape, [])
   const group = useRef<Group>(null!)
   const quality=useGame(s=>s.quality)
   const threshold=quality==='high'?122:quality==='medium'?69:49
   useFrame(({ camera,scene }) => {
+    const damp = weather.wet
+    material.color.setRGB(1-.36*damp,1-.31*damp,1-.23*damp)
+    wet.value = damp
+    if (scene.fog instanceof Fog) sky.value.copy(scene.fog.color)
     const far=scene.fog instanceof Fog ? scene.fog.far : 211
     group.current.children.forEach((mesh,i)=>{
       const chunk=chunks[i], g=chunk.geometry

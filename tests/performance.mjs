@@ -4,8 +4,10 @@ import { chromium } from 'playwright-core'
 
 // Chỉ gắn bộ đếm vào trình duyệt thử. Không sửa WebGL của người chơi.
 const quality=process.env.QUALITY || 'medium'
+const weatherMode=process.env.WEATHER || 'auto'
 const seconds=Number(process.env.SECONDS_PER_SCENE ?? 4)
 assert.ok(['low','medium','high'].includes(quality))
+assert.ok(['auto','clear','fog','rain'].includes(weatherMode))
 assert.ok(seconds>=1 && seconds<=8)
 const server=await preview({logLevel:'error',build:{outDir:process.env.DIST_DIR || 'dist'},
   preview:{host:'127.0.0.1',port:5195,open:false}})
@@ -16,8 +18,9 @@ try {
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(50000)
-  await page.addInitScript(quality=>{
+  await page.addInitScript(({quality,weatherMode})=>{
     localStorage.setItem('that-son:settings:1',quality)
+    localStorage.setItem('that-son:world:1',JSON.stringify({hour:8,season:'dry',weatherMode}))
     localStorage.setItem('that-son:sound:1',JSON.stringify({volume:65,muted:true}))
     const counters={calls:0,tris:0,largest:[],frames:[],active:false}
     window.stats=counters
@@ -46,7 +49,7 @@ try {
       requestAnimationFrame(loop)
     }
     requestAnimationFrame(loop)
-  },quality)
+  },{quality,weatherMode})
   await page.goto(server.resolvedUrls.local[0],{waitUntil:'domcontentloaded'})
   await page.locator('.hud').waitFor()
   await page.locator('#splash').waitFor({state:'detached'})
@@ -56,7 +59,7 @@ try {
     return {gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
       load:Math.round(performance.getEntriesByName('that-son-ready')[0]?.startTime ?? performance.now())}
   })
-  console.log(browser.version(),quality,env)
+  console.log(browser.version(),quality,weatherMode,env)
   async function measure(scene,warmup=1800) {
     await page.waitForTimeout(warmup)
     const data=await page.evaluate(async duration=>{

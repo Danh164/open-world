@@ -13,13 +13,13 @@ try {
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(()=>{
     localStorage.setItem('that-son:settings:1','low')
-    // Tiếng xe lặp dưới 12 giây, còn tiếng rừng dài 20 giây.
+    // Tiếng xe dài 6,3 giây, tiếng mưa 9 giây và tiếng rừng 20 giây.
     window.bikeLoops=new Set()
     const proto=AudioBufferSourceNode.prototype
     const {start}=proto
     proto.start=function(...args) {
       start.apply(this,args)
-      if (this.loop && this.buffer?.duration<12) {
+      if (this.loop && this.buffer?.duration<7) {
         window.bikeLoops.add(this)
         this.addEventListener('ended',()=>window.bikeLoops.delete(this))
       }
@@ -91,7 +91,7 @@ try {
   await key.press('v')
   await button('Đêm trăng').tap()
   await button('Mùa nước nổi').tap()
-  await button('Áp dụng giờ và mùa').tap()
+  await button('Áp dụng thay đổi').tap()
   await page.waitForFunction(()=>Math.abs(game.location.y-clock.floodLevel)<.02)
   const environment=await world()
   assert.equal(environment.season,'flood')

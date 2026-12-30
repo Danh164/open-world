@@ -18,10 +18,10 @@ test('Qua nửa đêm đổi mùa, hai ngày trọn vẹn giữ nguyên mùa', (
 })
 
 test('Khôi phục giờ, mùa và kỷ lục độc lập khi dữ liệu lưu bị lỗi', () => {
-  const fallback = { time: { hour: 8, season: 'dry' }, best: 0 }
+  const fallback = { time: { hour: 8, season: 'dry' }, best: 0, weatherMode: 'auto' }
   for (const raw of [null, '{', '{"hour":24,"season":"rain","best":-1}']) assert.deepEqual(parseWorld(raw), fallback)
   const valid = { hour: 17.5, season: 'flood', best: 8.91 }
-  assert.deepEqual(parseWorld(JSON.stringify(valid)), { time: { hour: 17.5, season: 'flood' }, best: 8.91 })
+  assert.deepEqual(parseWorld(JSON.stringify(valid)), { time: { hour: 17.5, season: 'flood' }, best: 8.91, weatherMode: 'auto' })
   assert.deepEqual(parseWorld('{"hour":"9","best":11}'), { ...fallback, best: 11 })
 })
 

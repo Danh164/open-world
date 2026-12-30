@@ -1,7 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { TrimeshCollider } from '@react-three/rapier'
-import { Color, DynamicDrawUsage, Fog, Frustum, InstancedBufferAttribute, Matrix4, Sphere, InstancedMesh, Object3D, Vector3 } from 'three'
+import {
+  BufferGeometry, Color, DynamicDrawUsage, Fog, Frustum, InstancedBufferAttribute, InstancedBufferGeometry,
+  InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, RingGeometry, Sphere, Vector2, Vector3,
+} from 'three'
 import { Waypost } from './Structures'
 import { KhmerTemple, Maitreya, VanLinh } from './Temples'
 import { Paddies } from './Paddies'
@@ -11,7 +14,8 @@ import { Wetland } from './Wetland'
 import { floodLevel } from './calendar'
 import { useGame } from './game'
 import { clearingAt, trailDistance } from './trails'
-import { heightAt, khmer, lake, pathWidth, pathX, post, randomSequence, statue, tower } from './terrain'
+import { channelX, heightAt, khmer, lake, pathWidth, pathX, post, randomSequence, statue, taPa, tower, tram } from './terrain'
+import { weather } from './weather'
 
 // Một lưới va chạm tĩnh cho tất cả thân cây phụ ở ngoài đường mòn.
 function makeForest() {
@@ -149,9 +153,88 @@ function Grove() {
   </>
 }
 
+// Một lượt vẽ cho các vòng nước quanh máy quay. Mỗi vòng ở nguyên vị trí
+// chạm mặt nước tới khi tan, kể cả lúc đang chèo xuồng hay xoay góc nhìn.
+const ringCounts = { low:128, medium:240, high:400 }
+const glint = new Color('#3d5a69')
+const ringVertex = `
+  attribute vec4 drop;
+  uniform vec2 shower;
+  varying float alpha;
+  void main() {
+    float age = clamp((shower.x - drop.w) / .7, 0., 1.);
+    float radius = drop.z * (.12 + .88 * age);
+    vec3 p = vec3(drop.x, 0., drop.y) + position * radius;
+    vec4 view = modelViewMatrix * vec4(p, 1.);
+    alpha = shower.y * (1. - age * age) * .7 * (1. - smoothstep(9.,17.,-view.z));
+    gl_Position = projectionMatrix * view;
+  }
+`
+const ringFragment = `
+  uniform vec3 tint;
+  varying float alpha;
+  void main() {
+    gl_FragColor = vec4(tint, alpha);
+    #include <colorspace_fragment>
+  }
+`
+
+function makeRings() {
+  const ring = new RingGeometry(.84,1,10).rotateX(-Math.PI/2)
+  const geometry = new InstancedBufferGeometry()
+  const drops = new InstancedBufferAttribute(new Float32Array(4*ringCounts.high),4)
+  drops.setUsage(DynamicDrawUsage)
+  geometry.setIndex(ring.index)
+  geometry.setAttribute('position',ring.getAttribute('position'))
+  geometry.setAttribute('drop',drops)
+  const uniforms = { shower:{value:new Vector2()}, tint:{value:new Color()} }
+  return { geometry,drops,uniforms,focus:new Vector3(),random:randomSequence(7605) }
+}
+
+function nearWater(area: typeof lake, x:number, z:number) {
+  return ((x-area.x)/(area.rx+13))**2 + ((z-area.z)/(area.rz+13))**2 < 1
+}
+
+function RainRings() {
+  const quality = useGame(s=>s.quality)
+  const flood = useGame(s=>s.season==='flood')
+  const mesh = useRef<Mesh>(null!)
+  const { geometry,drops,uniforms,focus,random } = useMemo(makeRings,[])
+  useFrame(({camera,scene})=>{
+    mesh.current.visible = false
+    if (weather.rain < .01) return
+    camera.getWorldDirection(focus).multiplyScalar(7).add(camera.position)
+    const { x,z } = focus
+    const canal = Math.abs(z-tram.z)<70 && Math.abs(x-channelX(z))<16
+    if (!canal && !nearWater(lake,x,z) && !nearWater(taPa,x,z)) return
+    mesh.current.visible = true
+    const now = weather.elapsed
+    uniforms.shower.value.set(now,weather.rain)
+    if (scene.fog instanceof Fog) uniforms.tint.value.copy(scene.fog.color).multiplyScalar(1.3).add(glint)
+    geometry.instanceCount = canal ? ringCounts[quality]/2 : ringCounts[quality]
+    let dirty = false
+    for (let i=0;i<geometry.instanceCount;i++) {
+      const born = drops.getW(i)
+      const age = now-born
+      const reset = drops.getZ(i)===0 || age>1.4 || age<0 ||
+        Math.abs(drops.getX(i)-x)>30 || Math.abs(drops.getY(i)-z)>30
+      if (!reset && age<.7) continue
+      const pz = z + (random()-.5)*20
+      // Giữ vòng nước ở giữa luồng xuồng, tránh thảm bèo hai bên.
+      const px = canal ? channelX(pz)+(random()-.5)*5.8 : x+(random()-.5)*20
+      drops.setXYZW(i,px,pz,.16+random()*.2,reset ? now-.7*random() : born+.7)
+      dirty = true
+    }
+    if (dirty) drops.needsUpdate = true
+  })
+  return <mesh name="Gợn mưa" ref={mesh} geometry={geometry} position-y={(flood ? floodLevel : 0)+.032} frustumCulled={false}>
+    <shaderMaterial transparent depthWrite={false} uniforms={uniforms} vertexShader={ringVertex} fragmentShader={ringFragment} />
+  </mesh>
+}
+
 function Lake() {
   const flood = useGame(s => s.season === 'flood')
-  const ripples = useRef<InstancedMesh>(null!)
+  const ripples = useRef<InstancedMesh<BufferGeometry,MeshLambertMaterial>>(null!)
   useLayoutEffect(() => {
     const random = randomSequence(627)
     const o = new Object3D()
@@ -165,7 +248,10 @@ function Lake() {
     }
     ripples.current.instanceMatrix.needsUpdate = true
   }, [])
-  useFrame(({ clock }) => { ripples.current.position.x = Math.sin(clock.elapsedTime * 0.5) * 0.38 })
+  useFrame(() => {
+    ripples.current.position.x = Math.sin(weather.elapsed * .5) * .38
+    ripples.current.material.opacity = .64 - .4*weather.rain
+  })
   return <group position={[lake.x, flood ? floodLevel : 0, lake.z]}>
     <mesh rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[58, 70]} />
@@ -226,6 +312,7 @@ export function Scenery() {
     <Quarry />
     <Summits />
     <Lake />
+    <RainRings />
     <Fence />
     <group position={[13.9, 15.64, -30]}>
       {[-0.94, 0.94].map(x => <mesh key={x} position={[x, 0, 0]} castShadow>

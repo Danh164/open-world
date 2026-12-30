@@ -7,6 +7,7 @@ import {
 import { bridgeX, channelX, heightAt, randomSequence, tram, tramDistance } from './terrain'
 import { floodLevel } from './calendar'
 import { useGame } from './game'
+import { weather } from './weather'
 
 type P = [number, number, number]
 type Random = () => number
@@ -467,13 +468,14 @@ function WaterAndTrees() {
   const data = useMemo(marsh,[])
   const { banks,accents,rafts,moored,sparkle,map,sign,paint } = data
   const group = useRef<Group>(null!)
-  const ripples = useRef<Mesh>(null!)
+  const ripples = useRef<Mesh<BufferGeometry,MeshLambertMaterial>>(null!)
   useEffect(() => () => data.dispose(),[data])
-  useFrame(({camera,clock,scene}) => {
+  useFrame(({camera,scene}) => {
     const d = (camera.position.x-cx)**2 + (camera.position.z-cz)**2
     group.current.visible = d < rangeLimit(scene.fog)**2
     if (!group.current.visible) return
-    ripples.current.position.x = 0.32*Math.sin(clock.elapsedTime*0.76)
+    ripples.current.position.x = 0.32*Math.sin(weather.elapsed*0.76)
+    ripples.current.material.opacity = .55 - .36*weather.rain
     ripples.current.visible = d < 90**2
     const { near,mid,floating } = detailRanges[quality]
     const far = scene.fog instanceof Fog ? scene.fog.far : 203

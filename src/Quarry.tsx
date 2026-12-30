@@ -5,6 +5,7 @@ import {
   Mesh, type MeshLambertMaterial,
 } from 'three'
 import { floodLevel } from './calendar'
+import { weather } from './weather'
 import { useGame } from './game'
 import { heightAt, quarryDistance, randomSequence, smooth, taPa } from './terrain'
 import { trailDistance } from './trails'
@@ -196,17 +197,17 @@ export function Quarry() {
   const group = useRef<Group>(null!)
   const ripples = useRef<Mesh<BufferGeometry,MeshLambertMaterial>>(null!)
   const reeds = useRef<Mesh>(null!)
-  useFrame(({camera,clock,scene})=>{
+  useFrame(({camera,scene})=>{
     const d=(camera.position.x-cx)**2+(camera.position.z-cz)**2
     group.current.visible = d < (scene.fog instanceof Fog ? scene.fog.far+40 : 240)**2
     if (!group.current.visible) return
     reeds.current.visible = d < 96**2
     ripples.current.visible = d < 129**2
     if (!ripples.current.visible) return
-    const t = clock.elapsedTime
+    const t = weather.elapsed
     ripples.current.position.x = .36*Math.sin(.79*t)
     ripples.current.position.z = .24*Math.cos(.57*t)
-    ripples.current.material.opacity = .49+.12*Math.sin(t*1.32)
+    ripples.current.material.opacity = (.49+.12*Math.sin(t*1.32))*(1-.65*weather.rain)
   })
   return <group ref={group}>
     <mesh geometry={water} position-y={level} receiveShadow>

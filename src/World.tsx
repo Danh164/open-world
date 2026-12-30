@@ -4,10 +4,13 @@ import { Physics } from '@react-three/rapier'
 import { Vector3 } from 'three'
 import { Discoveries } from './Discoveries'
 import { calendar, tick } from './calendar'
+import { evolveWeather, forecast, weather } from './weather'
+import { rainSound } from './audio'
 import { adapt, autoLevels, newBudget, pixelRatio, readings } from './performance'
 import { Race } from './Race'
 import { Sky, Sun } from './Sky'
 import { Ground } from './Ground'
+import { Atmosphere } from './Atmosphere'
 import { Player, Obstacles } from './Player'
 import { Flora } from './Flora'
 import { Scenery } from './Scenery'
@@ -46,7 +49,10 @@ function Clock() {
   useFrame((_,dt)=>{
     const state=useGame.getState()
     if (!state.ready || state.panel) return
-    tick(calendar,Math.min(dt,.15))
+    const step=Math.min(dt,.15)
+    tick(calendar,step)
+    evolveWeather(weather,forecast(calendar,state.weatherMode),step)
+    rainSound(weather.rain)
     if (state.season!==calendar.season) useGame.setState({season:calendar.season})
   },-2)
   return null
@@ -103,6 +109,7 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <FrameBudget/>
       <Sky />
       <Sun />
+      <Atmosphere />
       <Scenery />
       <Discoveries />
       <Flora quality={quality} />

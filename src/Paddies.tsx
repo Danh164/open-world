@@ -4,7 +4,8 @@ import {
   Box3, Color, DoubleSide, DynamicDrawUsage, Fog, Frustum, Group, InstancedBufferAttribute,
   InstancedMesh, Matrix4, Mesh, Object3D, Sphere, Vector3 as V,
 } from 'three'
-import { Batch, palm } from './Flora'
+import { Batch, BreezeMaterial, palm } from './Flora'
+import { weather } from './weather'
 import { randomSequence, smooth } from './terrain'
 import { useGame } from './game'
 
@@ -227,7 +228,7 @@ function Rice({ data, visible }: { data: ReturnType<typeof paddyBeds>; visible: 
     }
   })
   return <instancedMesh ref={mesh} args={[geometry,undefined,capacity]} frustumCulled={false} receiveShadow>
-    <meshLambertMaterial vertexColors side={DoubleSide} />
+    {lite ? <meshLambertMaterial vertexColors side={DoubleSide} /> : <BreezeMaterial/>}
   </instancedMesh>
 }
 
@@ -522,13 +523,13 @@ function Surface({ data, visible, north }: { data: ReturnType<typeof waterBed>; 
     data.beds.dispose()
     data.sparkles.dispose()
   },[data])
-  useFrame(({camera,clock}) => {
+  useFrame(({camera}) => {
     if (!visible) return
     const {x,z} = camera.position
     const d2 = Math.max(0,Math.abs(x-86)-66)**2+Math.max(0,Math.abs(z-(north?130:164))-14)**2
     data.beds.setDrawRange(0,d2<detail*detail ? Infinity : data.simple)
     glints.current.visible = d2<Math.min(70,detail)**2
-    if (glints.current.visible) glints.current.position.x = Math.sin(clock.elapsedTime*1.2)*.13
+    if (glints.current.visible) glints.current.position.x = Math.sin(weather.elapsed*1.2)*.13
   })
   return <group visible={visible}>
     <mesh geometry={data.beds} receiveShadow>

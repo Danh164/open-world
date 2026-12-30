@@ -4,6 +4,7 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh,
   MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Sphere, SphereGeometry, Vector3,
 } from 'three'
+import { weather } from './weather'
 
 type Motion = { speed: number; grounded: boolean; vertical: number; paused: boolean }
 type Point = [number, number, number]
@@ -16,6 +17,8 @@ const pants = '#28495a', brass = '#ffd17c', hair = '#30232a'
 export class Part {
   private xyz: number[] = []
   private rgb: number[] = []
+
+  get vertexCount() { return this.xyz.length/3 }
 
   add(color: string, shape: BufferGeometry, [x, y, z]: Point = [0,0,0]) {
     shape.translate(x, y, z)
@@ -155,19 +158,35 @@ function faceAndHat(helmet: boolean) {
     return head
   }
 
-  // Nón lá, vành sẫm, các đường chỉ tròn và nan chạy từ chóp ra mép.
-  head.loft('#9e402d', [[.222, .44, .44], [.236, .443, .443]], 32)
-  head.loft('#f3ba63', [[.236, .443, .443], [.502, .01, .01]], 32)
-  for (let i = 1; i <= 8; i++) {
-    const r = .05 * i, y = .236 + (.443 - r) * .266 / .433
-    head.loft(i === 8 ? '#b6753b' : '#dfa04e', [[y, r+.002, r+.002], [y+.004, r-.004, r-.004]], 32)
+  // Chia mặt nón theo từng tàu lá. Chỉ khâu nằm ngay trong lưới nón
+  // để tránh hai lớp màu chồng lên nhau khi nhìn xa.
+  head.loft('#933b28', [[.218,.439,.439],[.236,.443,.443]], 32)
+  const straw = ['#f5b962','#fbc675','#ffd48b','#f8bf67','#f3b55a']
+  const edge = (r: number, i: number): Point =>
+    [r*Math.cos((i+.5)*TAU/32), .508-r*.614, r*Math.sin((i+.5)*TAU/32)]
+  for (let i=0; i<32; i++) {
+    let outer = .443
+    for (let j=0; j<8; j++) {
+      const seam = outer-(j === 0 ? .016 : .005), inner = outer-.054
+      head.quad(j === 0 ? '#bd602d' : '#d78f42',edge(outer,i),edge(seam,i),edge(seam,i+1),edge(outer,i+1))
+      head.quad(straw[(i+Math.floor(j/4))%5],edge(seam,i),edge(inner,i),edge(inner,i+1),edge(seam,i+1))
+      outer = inner
+    }
   }
-  for (let i = 0; i < 16; i++) {
-    const a = (i+.25)*TAU/16
-    head.rod('#ffda88', [0, .509, 0], [.443*Math.cos(a), .236, .443*Math.sin(a)], .0025, 4)
-  }
-  head.loft('#b35834', [[.495, .026, .026], [.509, .012, .012]])
+  head.loft('#ae3927', [[.488,.038,.038],[.515,.017,.017]])
+  head.rod(brass,[0,.514,0],[0,.522,0],.014)
   return head
+}
+
+// Huy hiệu mặt trời sau núi trên nắp ba lô và lưng áo mưa.
+function badge(part: Part, y: number, z: number, k: number) {
+  const p = (dx:number,dy:number,dz=0):Point => [dx*k,y+dy*k,z+dz*k]
+  part.rod('#723e2e',p(0,0,-.022),p(0,0),.052*k,12)
+  part.rod(brass,p(0,0),p(0,0,.004),.048*k,12)
+  part.rod('#125354',p(0,0,.004),p(0,0,.007),.042*k,12)
+  part.rod('#ffbd50',p(.013,.016,.007),p(.013,.016,.01),.011*k,8)
+  part.quad('#8ac8a2',p(.002,-.018,.01),p(.034,-.018,.01),p(.019,.002,.01),p(.011,-.001,.01))
+  part.quad('#fff5ce',p(-.035,-.018,.011),p(.013,-.018,.011),p(-.006,.013,.011),p(-.013,.008,.011))
 }
 
 function shirtAndPack() {
@@ -178,6 +197,8 @@ function shirtAndPack() {
   body.loft('#af2221', [[.462,.115,.084,-.073], [.516,.2,.164], [.563,.143,.133]], 12)
   body.loft(scarf, [[.502,.194,.159,-.01], [.543,.19,.176], [.583,.139,.132]], 12)
   body.oval('#ff5631', [-.153,.535,.096], [.061,.052,.06])
+  // Khi trùm áo mưa chỉ cần vẽ phần người trước mốc này.
+  const shirtCount = body.vertexCount
   body.loft(leather, [[.14,.174,.074,.19], [.184,.216,.105,.19],
     [.455,.197,.096,.185], [.49,.157,.081,.175]], 12, .4)
   body.loft('#c47a3c', [[.182,.185,.106,.202], [.209,.2,.114,.202],
@@ -188,8 +209,21 @@ function shirtAndPack() {
   body.box('#dc8949', [0,.272,.326], [.195,.097,.062])
   body.box('#f4b360', [0,.307,.36], [.199,.036,.016])
   body.oval(brass, [0,.291,.37], [.013,.013,.005])
-  body.box('#784334', [0,.413,.344], [.05,.049,.01])
-  body.oval(brass, [0,.413,.35], [.015,.015,.005])
+  badge(body,.412,.348,1)
+  // Cuộn bản đồ buộc bên hông, có lõi và dây da giữ giấy.
+  body.rod('#ffdfa4',[.212,.208,.249],[.251,.506,.244],.041,10)
+  body.rod('#965025',[.251,.506,.244],[.251,.508,.244],.026,10)
+  body.rod('#fff2c9',[.251,.508,.244],[.251,.51,.244],.014,8)
+  body.rod('#9d382a',[.229,.334,.247],[.234,.372,.246],.047,10)
+  body.box(brass,[.231,.351,.294],[.026,.025,.008])
+  // Bình nước tráng men và quai xách trên ba lô.
+  body.loft('#297774',[[.21,.042,.034,.242,-.21],[.24,.06,.048,.242,-.21],
+    [.345,.055,.046,.242,-.21],[.376,.031,.031,.242,-.21]],8)
+  body.rod(brass,[-.21,.371,.242],[-.21,.407,.242],.035,8)
+  body.box(leather,[-.19,.276,.29],[.137,.039,.016])
+  body.rod(leather,[-.088,.473,.205],[-.061,.524,.196],.014)
+  body.rod(leather,[.088,.473,.205],[.061,.524,.196],.014)
+  body.rod(leather,[-.061,.524,.196],[.061,.524,.196],.014)
   body.rod('#237373', [-.262,.137,.26], [.262,.137,.26], .084, 12)
   for (const s of [-1, 1]) {
     body.rod(leather, [.16*s,.477,.17], [.153*s,.507,-.084], .034)
@@ -205,7 +239,74 @@ function shirtAndPack() {
     body.rod(leather, [.142*s,.137,.26], [.18*s,.137,.26], .091, 12)
     body.box(brass, [.161*s,.144,.351], [.04,.022,.008])
   }
-  return body
+  return {body,shirtCount}
+}
+
+function wovenScarf() {
+  const cloth = new Part()
+  for (const short of [false,true]) {
+    const point = (t: number, across: number): Point => {
+      const width = (.032+.032*Math.sin(2.25*t))*(short ? .82 : 1)
+      return [
+        across*width + (short ? .132*t : -.022*t),
+        -(short ? .327 : .437)*t,
+        (short ? -.032 : .03)*Math.sin(t*5) + .026*across*t + (short ? -.026 : .075*t*t),
+      ]
+    }
+    // Hai dải vải lệch nhau, có viền chỉ dọc và tua ở đầu khăn.
+    const rows = [0,.23,.44,.65,.709,.742,.82,.852,1]
+    const cols = [-1,-.78,-.64,.64,.78,1]
+    for (let j=1; j<rows.length; j++) {
+      for (let i=1; i<cols.length; i++) {
+        const line = i === 2 || i === 4
+        const color = j === 5 || j === 7 ? (line ? '#fff5c8' : '#ffce79')
+          : line ? '#ff8e52' : short ? '#b51b22' : scarf
+        const a=point(rows[j-1],cols[i-1]), b=point(rows[j],cols[i-1])
+        const c=point(rows[j],cols[i]), d=point(rows[j-1],cols[i])
+        cloth.quad(color,a,b,c,d)
+        cloth.quad(color,d,c,b,a)
+      }
+    }
+    for (let i=-2;i<=2;i++) cloth.rod(i%2 ? '#ffe19d' : scarf,point(.99,i*.4),point(1.072,i*.44),.006,4)
+  }
+  return cloth
+}
+
+const marigold = '#ffb21a'
+function rainCape() {
+  const shell = new Part()
+  // Chừa chỗ cho ba lô, nếp vải xòe dần về phía gấu và dọc hai hông.
+  const edge = (i:number,y:number,width:number,back:number): Point => {
+    const a=(i+.5)*TAU/24, x=Math.sin(a), z=Math.cos(a)
+    const fold = (i%2 ? 1 : -1) * (.47-y)*.052*Math.abs(x)
+    const front = y > .46 ? -.14 : -.196
+    return [(width+fold)*Math.sign(x)*Math.abs(x)**.68, y + fold*.34,
+      (back+front)*.5 + ((back-front)*.5+fold)*Math.sign(z)*Math.abs(z)**.68]
+  }
+  const seams = [
+    [-.035,.298,.444],[-.012,.294,.444],[.016,.293,.44],[.044,.289,.44],
+    [.144,.275,.429],[.34,.248,.411],[.456,.225,.372],[.503,.185,.221],
+  ]
+  for (let i=0;i<24;i++) {
+    const point = (index:number,j:number) => {
+      const [y,width,back]=seams[j]
+      return edge(index,y,width,back)
+    }
+    for (let j=1;j<seams.length;j++) {
+      const color = j===1 ? '#b2651e' : j===3 ? '#fff6be' : i%2 ? marigold : '#f5a61b'
+      shell.quad(color,point(i,j-1),point(i+1,j-1),point(i+1,j),point(i,j))
+    }
+  }
+  // Cổ áo gấp dưới vành nón.
+  shell.loft('#d78018',[[.394,.204,.079,.311],[.427,.254,.256,.14],[.489,.241,.201,.055]],14,.58)
+  shell.loft('#ffca43',[[.418,.244,.067,.335],[.455,.275,.281,.112],[.511,.238,.215,.049],
+    [.544,.184,.164,.018]],16,.6)
+  shell.loft('#ef8d17',[[.391,.08,.027,.398],[.47,.16,.062,.328],[.524,.174,.071,.212]],12,.53)
+  shell.loft('#ffcc42',[[.431,.099,.05,.369],[.48,.159,.075,.323],[.535,.131,.069,.207]],12,.55)
+  badge(shell,.278,.425,1.54)
+  shell.rod('#ad5e20',[0,-.012,-.198],[0,.46,-.198],.009)
+  for (let i=0;i<4;i++) shell.rod('#733a29',[0,.072+i*.103,-.182],[0,.072+i*.103,-.211],.016,7)
+  return shell
 }
 
 const legLength = .356
@@ -215,13 +316,13 @@ export function createRig(helmet = false) {
   pelvis.oval(pants, [0,.034,0], [.195,.121,.14])
   const root = new Group()
   const hips = pelvis.mesh(material, root, [0,.821,0])
-  const chest = shirtAndPack().mesh(material, hips, [0,0,0])
+  const { body,shirtCount } = shirtAndPack()
+  const chest = body.mesh(material, hips, [0,0,0])
+  const bodyCount = body.vertexCount
   const head = faceAndHat(helmet).mesh(material, chest, [0,.565,0])
-  const tail = new Part()
-  tail.loft(scarf, [[-.38,.056,.009,.064], [-.241,.065,.014,.01], [-.112,.049,.014,.024], [0,.032,.013]])
-  tail.loft('#ffbd54', [[-.351,.06,.012,.053], [-.336,.062,.013,.047]])
-  tail.loft('#be2924', [[-.286,.046,.01,-.015,.073], [-.142,.044,.01,-.038,.032], [0,.03,.013]])
-  const ribbon = tail.mesh(material, chest, [-.158,.54,.14])
+  const ribbon = wovenScarf().mesh(material, chest, [-.158,.54,.14])
+  const cape = rainCape().mesh(material,chest,[0,0,0])
+  cape.visible=false
   const thigh = new Part(), shin = new Part(), shoe = new Part()
   thigh.loft(pants, [[-.436,.033,.04], [-.395,.082,.085], [-.322,.092,.101],
     [-.134,.107,.119], [.051,.094,.111]])
@@ -233,18 +334,29 @@ export function createRig(helmet = false) {
   shoe.loft('#a3572b', [[-.077,.092,.151,-.05], [-.029,.087,.141,-.043],
     [.007,.081,.092], [.061,.079,.081]], 10, .57)
   shoe.rod(leather, [0,.023,0], [0,.063,0], .089, 10)
+  shoe.box('#ecaa5c',[0,-.004,.086],[.026,.083,.014])
+  shoe.loft('#eeb466',[[-.082,.094,.154,-.05],[-.067,.094,.154,-.05]],10,.57)
   for (let i = 0; i < 3; i++) {
     shoe.rod('#ffd389', [-.041,-.017+i*.017,-.137+i*.021], [.041,-.017+i*.017,-.137+i*.021], .005)
   }
   const sleeve = new Part()
   sleeve.rod(skin, [0,-.279,0], [0,-.146,0], .059)
+  const sleeveStart = sleeve.vertexCount
   sleeve.loft(shirt, [[-.21,.091,.093], [-.091,.104,.111], [.022,.094,.095], [.064,.046,.061]])
+  const cuffStart = sleeve.vertexCount
   sleeve.rod('#e5c995', [0,-.217,0], [0,-.18,0], .101, 10)
 
   const putThigh = pair(hips,thigh.geometry(),material,.62)
   const putShin = pair(hips,shin.geometry(),material,.94)
   const putShoe = pair(hips,shoe.geometry(),material,1.08)
-  const putSleeve = pair(chest,sleeve.geometry(),material,.86)
+  const sleeves = sleeve.geometry()
+  const color = sleeves.getAttribute('color')
+  const dry = color.array.slice(), wet = dry.slice()
+  const amber = new Color(marigold), trim = new Color('#fff6be')
+  for (let i=sleeveStart;i<sleeve.vertexCount;i++) {
+    (i < cuffStart ? amber : trim).toArray(wet,3*i)
+  }
+  const putSleeve = pair(chest,sleeves,material,.86)
   const sides = [-1, 1].map(s => {
     const hip = joint(.104*s,0,0)
     const knee = joint(0,-legLength,0)
@@ -263,6 +375,15 @@ export function createRig(helmet = false) {
     return { s, hip, knee, foot, shoulder, elbow }
   })
   function syncPose(updateLegs = true) {
+    // Đổi màu tay áo ngay trên lưới dùng chung mỗi khi mặc hoặc cởi áo mưa.
+    const raining = weather.rain > .18
+    if (cape.visible !== raining) {
+      cape.visible=raining
+      chest.geometry.setDrawRange(0,raining ? shirtCount : bodyCount)
+      color.array.set(raining ? wet : dry)
+      color.needsUpdate=true
+      ribbon.position.set(raining ? -.197 : -.158,.54,raining ? .216 : .14)
+    }
     for (let i=0; i<2; i++) {
       const { hip, knee, foot, shoulder } = sides[i]
       if (updateLegs) {
@@ -330,15 +451,22 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     const drive = Math.cos(angle + .1*TAU*run) * stride
     const breath = Math.sin(time*2.6)
     const bounce = Math.cos(2*(angle - .1*TAU))
+    const idle = (1-walk)*(1-air)
+    const shift = Math.sin(time*1.31)*idle
+    const wind = Math.sin(weather.elapsed*3.1) + .36*Math.sin(weather.elapsed*7.4)
+    const rain = weather.rain
     hips.position.y = MathUtils.lerp(.821 - .044*swing*swing, .79 - .06*bounce, sprint) + air*.025
-    hips.position.x = (.021 - .009*run) * stride * Math.cos(angle - .18*TAU)
+    hips.position.x = (.021 - .009*run) * stride * Math.cos(angle - .18*TAU) + .014*shift
     hips.rotation.y = .11*drive*run
     chest.position.y = .006*breath
-    chest.rotation.set(-.018 - .07*walk - (.20+.027*bounce)*sprint - air*.035,
-      -(.115+.175*run)*drive, (.027+.034*run)*stride*Math.sin(angle))
-    head.rotation.set(-.048 + .018*breath + .196*sprint, .11*Math.sin(time*.86)*(1-walk)+.12*drive, -chest.rotation.z*.6)
-    ribbon.rotation.set(-.65-.76*walk+.09*Math.sin(time*5)+.135*sprint*Math.sin(2*angle),
-      .042*Math.cos(time*6)+.22*drive*run, -1.07+.16*Math.sin(time*3)+.47*sprint)
+    chest.rotation.set(-.018 - .07*walk - (.20+.027*bounce)*sprint - air*.035 - .046*rain,
+      -(.115+.175*run)*drive + .043*shift, (.027+.034*run)*stride*Math.sin(angle)+.029*shift)
+    // Khi nghỉ nhân vật đảo mắt ngắm đường, trời mưa thì cúi vành nón.
+    const glance = Math.sin(time*.86)*Math.sin(time*.43)
+    head.rotation.set(-.048 + .018*breath + .196*sprint + .065*glance*idle - .085*rain,
+      (.255+.086*weather.fog)*glance*idle+.12*drive, -chest.rotation.z*.6-.028*shift)
+    ribbon.rotation.set(-.65-.76*walk+.105*wind+.135*sprint*Math.sin(2*angle)-.12*air,
+      .042*Math.cos(time*6)+.22*drive*run+.11*rain*wind, -1.07+.14*wind+.47*sprint-.09*rain)
 
     // Động học nghịch giúp bàn chân trụ đặt đúng mặt đất trong từng bước đi.
     for (const {s, hip, knee, foot, shoulder, elbow} of sides) {
@@ -353,10 +481,11 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       const height = hips.position.y - ankle
       const bend = Math.acos(Math.min(1, Math.hypot(forward, height)/(2*legLength)))
       hip.rotation.x = Math.atan2(forward,height) + bend
+      hip.rotation.z = -.02*shift
       knee.rotation.x = -2*bend
       foot.rotation.x = toe - hip.rotation.x + 2*bend
       shoulder.rotation.x = -(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72
-      shoulder.rotation.z = s*(.18 + .03*breath + .07*sprint + air*(motion.vertical < 0 ? .86 : .44))
+      shoulder.rotation.z = s*(.18 + .03*breath + .07*sprint + .045*rain + air*(motion.vertical < 0 ? .86 : .44))
       elbow.rotation.x = .225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46
     }
     rig.syncPose()

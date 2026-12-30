@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpFromLine, Flag, Footprints, MoonStar, Motorbike, Pause, Play, RotateCcw,
-  Ship, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
+import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, MoonStar, Motorbike, Pause, Play,
+  RefreshCw, RotateCcw, Ship, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
 import { useGame, location } from './game'
 import { calendar, clockText, seasonName } from './calendar'
+import { forecast, weatherNames, weatherOptions } from './weather'
 import { bikeRestricted, gateRadius, gates, heat, raceLength } from './activities'
 import './activity.css'
 
@@ -19,9 +20,12 @@ export function DayButton() {
   useRefresh(240)
   const open=useGame(s=>s.open)
   const {hour,season}=calendar
-  const Icon=hour<5.5 || hour>=18.5 ? MoonStar : hour<7 ? Sunrise : hour>=17 ? Sunset : Sun
-  return <button className="day-button" title="Phương tiện, đua bò và thời gian (V)"
-    aria-label="Hoạt động và thời gian" onClick={()=>open('activities')}>
+  const condition=forecast(calendar,useGame(s=>s.weatherMode))
+  const Icon=condition==='rain' ? CloudRain : condition==='fog' ? CloudFog
+    : hour<5.5 || hour>=18.5 ? MoonStar : hour<7 ? Sunrise : hour>=17 ? Sunset : Sun
+  return <button className="day-button" title={weatherNames[condition]+' · Hoạt động và thời tiết (V)'}
+    aria-label="Hoạt động và thời tiết" aria-description={clockText(hour)+' · '+seasonName(season)+' · '+weatherNames[condition]}
+    onClick={()=>open('activities')}>
     <Icon size={18}/><b>{clockText(hour)}</b><span>{seasonName(season)}</span><em/>Hoạt động<kbd>V</kbd>
   </button>
 }
@@ -43,13 +47,16 @@ export function RidingStatus() {
 const hours=[6,8,17.5,22]
 const icons=[Sunrise,Sun,Sunset,MoonStar]
 const labels=['Bình minh','Ban ngày','Hoàng hôn','Đêm trăng']
+const weatherIcons={auto:RefreshCw,clear:Sun,fog:CloudFog,rain:CloudRain}
 
 export function Activities() {
-  const {mode,toggleRide,board,open,changeWorld,best}=useGame()
+  const {mode,toggleRide,board,open,changeWorld,best,weatherMode}=useGame()
   const walking=mode==='foot'
   const blocked=walking && bikeRestricted(location)
   const [hour,setHour]=useState(calendar.hour)
   const [season,setSeason]=useState(calendar.season)
+  const [option,setOption]=useState(weatherMode)
+  const selected=forecast({hour,season},option)
   const Icon=walking?Motorbike:Footprints
   return <>
     <div className="excursions">
@@ -67,19 +74,28 @@ export function Activities() {
         <span>Xuồng hồ Tà Pạ</span><small>Khám phá lòng hồ</small>
       </button>
     </div>
-    <div className="day-pick"><h3>Thời gian</h3><b>{clockText(hour)} · {seasonName(season)}</b></div>
-    <div className="quality times">{hours.map((value,i)=>{
-      const DayIcon=icons[i]
-      return <button key={value} onClick={()=>setHour(value)} aria-pressed={hour===value}>
-        <DayIcon size={19}/>{labels[i]}
-      </button>
-    })}</div>
-    <div className="quality seasons">
-      <button onClick={()=>setSeason('dry')} aria-pressed={season==='dry'}><Sun size={17}/>Mùa khô</button>
-      <button onClick={()=>setSeason('flood')} aria-pressed={season==='flood'}><Waves size={17}/>Mùa nước nổi</button>
-    </div>
-    <small>Một ngày trong game dài 12 phút. Mùa tự đổi lúc nửa đêm.</small>
-    <button className="primary" onClick={()=>changeWorld(hour,season)}>Áp dụng giờ và mùa</button>
+    <section className="weather-panel">
+      <div className="day-pick"><h3>Thời gian</h3><b>{clockText(hour)} · {seasonName(season)}</b></div>
+      <div className="quality times">{hours.map((value,i)=>{
+        const DayIcon=icons[i]
+        return <button key={value} onClick={()=>setHour(value)} aria-pressed={hour===value}>
+          <DayIcon size={19}/>{labels[i]}
+        </button>
+      })}</div>
+      <div className="quality seasons">
+        <button onClick={()=>setSeason('dry')} aria-pressed={season==='dry'}><Sun size={17}/>Mùa khô</button>
+        <button onClick={()=>setSeason('flood')} aria-pressed={season==='flood'}><Waves size={17}/>Mùa nước nổi</button>
+      </div>
+      <div className="day-pick"><h3>Thời tiết</h3><b aria-live="polite">{weatherNames[selected]}</b></div>
+      <div className="quality times weather-pick">{weatherOptions.map(value=>{
+        const WeatherIcon=value==='clear' && (hour<5.5 || hour>=18.5) ? MoonStar : weatherIcons[value]
+        return <button key={value} onClick={()=>setOption(value)} aria-pressed={option===value}>
+          <WeatherIcon size={19}/>{weatherNames[value]}
+        </button>
+      })}</div>
+      <small>{option==='auto'?'Thời tiết đổi theo giờ và mùa trong game.':'Thời tiết giữ nguyên đến khi bạn đổi lựa chọn.'}</small>
+      <button className="primary" onClick={()=>changeWorld(hour,season,option)}>Áp dụng thay đổi</button>
+    </section>
   </>
 }
 

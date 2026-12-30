@@ -1,8 +1,36 @@
-# Thất Sơn Huyền Bí · Giai đoạn 5
+# Thất Sơn Huyền Bí · Giai đoạn 6
 
-## Thiết kế ngắn · Chơi trên điện thoại
+## Thiết kế ngắn · Mưa và sương trên Bảy Núi
 
-Bản 0.5.1 thêm tiếng động cơ xe máy theo tay ga và tốc độ. Game giữ nguyên sổ tay, dữ liệu lưu và thiết lập âm thanh. Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế độ **Tự động**. Mở **Tạm dừng → Cài đặt → Hiện FPS khi chơi** để xem tốc độ vẽ tại góc phải. Nếu đã từng chọn Thấp, Vừa hoặc Cao, game giữ lại lựa chọn đó. Có thể bật **Tự động** bất cứ lúc nào.
+Trong bản **0.6.0**, khi mưa kéo tới, người lữ hành khoác áo mưa vàng, vành nón hạ thấp và khăn bay trong gió. Mặt đường sẫm lại, có những vệt sáng hắt màu trời. Khi tạnh, đường khô dần trong khoảng nửa phút. Vào đêm quang, bạn có thể thấy đom đóm cạnh lối đi.
+
+**Thử trong một phút** · Nhấn **V** hoặc chạm đồng hồ **Hoạt động**. Chọn **Mưa rào** rồi **Áp dụng thay đổi**. Mưa tăng dần trong khoảng 2,5 giây. Mở lại bảng, chọn **Xuồng hồ Tà Pạ** để xem các vòng nước. Thử **Bình minh** cùng **Tự động** để ngắm sương hoặc chọn **Đêm trăng** cùng **Trời quang** để xem trăng sao. Đóng bảng trước khi áp dụng sẽ hủy lựa chọn đang chỉnh.
+
+| Lựa chọn | Hiệu ứng |
+| --- | --- |
+| Tự động | Lịch trong game thay đổi theo giờ và mùa. Nhãn bên cạnh Thời tiết cho biết cảnh sẽ áp dụng. |
+| Trời quang | Giữ trời quang cho đến khi đổi lựa chọn, kể cả khi qua nửa đêm. |
+| Sương mù | Sương lững lờ giữa các triền núi. Màu sương và ánh sáng đổi theo giờ. |
+| Mưa rào | Vệt mưa trong không gian 3D, tiếng mưa, áo mưa, đường ẩm và vòng sóng ở hồ, kênh. |
+
+Lịch dưới đây do trò chơi quy định. Thời tiết ngoài các khung giờ này là trời quang.
+
+| Mùa trong game | Sương | Mưa |
+| --- | --- | --- |
+| Mùa khô | 04:30–06:45 | 15:00–15:45 |
+| Mùa nước nổi | 04:30–07:45 | 08:30–10:00, 13:00–16:00, 20:00–21:30 |
+
+### Cách dựng cảnh
+
+- `src/weather.ts` tính thời tiết theo đồng hồ trong game. `src/World.tsx` cập nhật cường độ mưa, sương và độ ướt trước mỗi bước vật lý. Mở menu sẽ dừng đồng hồ này.
+- `src/Atmosphere.tsx` vẽ toàn bộ vệt mưa trong một lượt. Sương, giọt bắn và đom đóm phân bố quanh camera theo từng ô địa hình. Mức Thấp dùng 2.000 vệt, Vừa dùng 3.500 và Cao dùng 5.300. Mức Thấp bỏ giọt bắn trên đất và chuyển động của hoa, cỏ và lúa.
+- `src/Sky.tsx` điều khiển mây trôi, màu chân trời, ánh sáng và tầm nhìn. `src/Flora.tsx` và `src/Paddies.tsx` uốn ngọn cây theo từng đợt gió. `src/Ground.tsx` mô phỏng ánh trời trên mặt đường bằng màu và góc nhìn. Các vòng sóng trong `src/Scenery.tsx` được tạo quanh xuồng độc lập với từng vệt mưa.
+- `src/Traveler.tsx` tạo nón, khăn dệt, huy hiệu núi và ba lô đựng bình nước, bản đồ. Nhân vật đổi tư thế khi nghỉ và tự mặc áo mưa lúc đi bộ, chạy, đi xe máy hoặc chèo xuồng.
+- `src/audio.ts` tạo tiếng mưa bằng Web Audio khi cần và giảm âm nền tiếng chim. Tiếng xe máy và bước chân giữ mức âm lượng của bản 0.5.1. Âm lượng chung áp dụng cho cả tiếng mưa.
+
+## Chơi trên điện thoại
+
+Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế độ **Tự động**. Mở **Tạm dừng → Cài đặt → Hiện FPS khi chơi** để xem tốc độ vẽ tại góc phải. Nếu đã từng chọn Thấp, Vừa hoặc Cao, game giữ lại lựa chọn đó. Có thể bật **Tự động** bất cứ lúc nào.
 
 ### Các mức đồ họa
 
@@ -26,7 +54,7 @@ Bản 0.5.1 thêm tiếng động cơ xe máy theo tay ga và tốc độ. Game 
 - **Nhân vật và cuộc đua.** Các phần hình học lặp lại dùng chung lưới. Các cổng vàng dùng ba lượt vẽ chung. Giảm chi tiết khán giả ở xa và bỏ những đoạn đường sau máy quay.
 - **Khởi động.** Tạo nền bản đồ bằng Web Worker và OffscreenCanvas song song với lúc tải mô-đun 3D. Nếu thiết bị thiếu hỗ trợ hoặc nền chưa sẵn sàng, game vẽ bằng canvas trên trang. Không cần tải hình nền bên ngoài.
 
-### Kết quả đo trên máy phát triển
+### Kết quả đo giai đoạn 5 trên máy phát triển
 
 Chrome 159 trên máy Apple M1, ANGLE Metal, khung nhìn cảm ứng 844 × 390, tỉ lệ điểm ảnh thiết bị 2. Bài thử mở bản build bằng HTTP trong hồ sơ mới, tắt âm thanh và đo bốn giây mỗi cảnh sau khi ổn định. Xuồng ở Trà Sư và đôi bò di chuyển trong lúc đo. Các cảnh còn lại dùng góc nhìn lúc đến nơi. Kết quả đo lặp lại có thể lệch do thời điểm hoạt ảnh và tải của máy.
 
@@ -52,14 +80,14 @@ Chạy lại bằng `npm run build` rồi `npm run test:performance`. Trên macO
 
 ## Đường quê và mùa nước nổi
 
-Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ và đổi mùa. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.5.1 đọc tiếp sổ tay và nhiệm vụ của các bản 0.3.0, 0.4.0 và 0.5.0 trên cùng trình duyệt và địa chỉ.
+Giai đoạn 4 mở thêm hai cách đi lại và một cuộc đua trên ruộng bùn. Nhấn **V** hoặc chạm đồng hồ **Hoạt động** để chọn phương tiện, vào đường đua, chỉnh giờ, mùa và thời tiết. Có thể mở cùng bảng từ menu tạm dừng. Bản 0.6.0 đọc tiếp sổ tay và nhiệm vụ của các bản từ 0.3.0 đến 0.5.1 trên cùng trình duyệt và địa chỉ.
 
 ### Thử ngay
 
 1. **Xe máy** · Nhấn **B** để lên xe tại chỗ. Giữ W tiến, S lùi, A hoặc D để rẽ, Space để phanh. Kéo chuột hoặc vuốt để nhìn ngang. Camera theo hướng lái khi xe di chuyển. Nhấn B lần nữa hoặc chạm **Xuống xe** để đi bộ, trò chuyện hoặc nhặt đồ. Nhân vật tự xuống xe khi tới cầu gỗ và khu vực thờ tự.
 2. **Xuồng** · Chọn **Xuồng Trà Sư** để đi dọc kênh hoặc **Xuồng hồ Tà Pạ** để chèo tự do trong hồ. Trò chơi đưa bạn tới điểm xuất phát trên mặt nước. Dùng các phím lái như xe máy hoặc kéo cần bên trái. Tại Trà Sư, luồng nước dẫn xuồng theo khúc quanh. Nhấn B hoặc chạm **Lên bờ** để lên cầu gần nhất hoặc về bờ hồ. Đích nhiệm vụ vẫn được giữ. Dùng **Đến gần** trên bản đồ hoặc trong sổ tay sẽ chuyển sang đi bộ.
 3. **Đua bò Bảy Núi** · Chọn cuộc đua, đọc luật và nhấn **Vào đường đua**. Bạn điều khiển đôi bò trắng đeo khăn đỏ. Sau 3 giây, hai đội tự xuất phát trên hai làn riêng. Điều hướng qua năm cổng vàng bằng A, D hoặc cần cảm ứng. Giữ Space, W hoặc nút **Tăng tốc** để dùng sức. Thả ra để hồi dần. Mỗi cổng đúng hồi 30% thanh sức, tối đa 100%. Trượt cổng sẽ mất đà. Đội đi hết 112 m trước sẽ thắng. Có thể tạm dừng, đua lại hoặc trở ra đường giữa hai hàng thốt nốt. Kỷ lục cá nhân tính theo thời gian hoàn thành nhanh nhất. Đường đua và luật chơi do nhóm phát triển thiết kế cho trò chơi.
-4. **Thời gian** · Một ngày trong game tương ứng 12 phút chơi. Bầu trời, sương, ánh sáng và bóng đổ đổi theo giờ. Ban đêm có trăng và sao. Để xem nhanh, chọn Bình minh (06:00), Ban ngày (08:00), Hoàng hôn (17:30) hoặc Đêm trăng (22:00) rồi nhấn **Áp dụng giờ và mùa**. Mở menu sẽ dừng thời gian và chuyển động.
+4. **Thời gian** · Một ngày trong game tương ứng 12 phút chơi. Bầu trời, sương, ánh sáng và bóng đổ đổi theo giờ. Ban đêm có trăng và sao. Để xem nhanh, chọn Bình minh (06:00), Ban ngày (08:00), Hoàng hôn (17:30) hoặc Đêm trăng (22:00) rồi nhấn **Áp dụng thay đổi**. Mở menu sẽ dừng thời gian và chuyển động.
 5. **Hai mùa** · Game luân phiên mùa khô và mùa nước nổi lúc nửa đêm. Bạn cũng có thể chọn trực tiếp ở bảng hoạt động. Mùa nước nổi làm ngập ruộng hai bên đường thốt nốt, nâng nước ở hồ và rừng tràm, thay đổi sương và màu ruộng trên bản đồ. Chu kỳ này là quy ước trong game.
 
 Trên màn hình cảm ứng, giữ cần trái theo hướng tiến hoặc lùi và nghiêng cần để rẽ. Dùng ngón thứ hai giữ **Phanh**, **Dừng** hoặc **Tăng tốc**. Khi chơi ở chiều dọc, vạch phía trên đường đua cho biết vị trí của đối thủ ngay cả khi đội đó nằm ngoài góc nhìn.
@@ -95,7 +123,7 @@ Người chơi trở về An Giang với cuốn sổ bìa xanh của ông nội.
 
 ### Lưu và tiếp tục
 
-- Khóa `that-son:world:1` lưu giờ, mùa và kỷ lục đua bò riêng với sổ tay. Khi mở lại game, nhân vật đi bộ tại vị trí đã lưu. Nếu đang chèo xuồng, nhân vật trở về cầu gỗ hoặc bờ hồ. Nếu đang đua, nhân vật xuất hiện ở lối vào sân. Lượt đua dở dang không tính vào kỷ lục. **Chơi lại từ đầu** xóa cả kỷ lục và đặt lại 08:00 mùa khô.
+- Khóa `that-son:world:1` lưu giờ, mùa, chế độ thời tiết và kỷ lục đua bò riêng với sổ tay. Khi mở lại game, nhân vật đi bộ tại vị trí đã lưu. Nếu đang chèo xuồng, nhân vật trở về cầu gỗ hoặc bờ hồ. Nếu đang đua, nhân vật xuất hiện ở lối vào sân. Lượt đua dở dang không tính vào kỷ lục. **Chơi lại từ đầu** xóa cả kỷ lục và đặt lại 08:00 mùa khô với thời tiết tự động. Bản lưu cũ mặc định dùng thời tiết tự động. Khi mở lại game, hiệu ứng bắt đầu theo thời tiết đã lưu, không giữ lại độ ẩm còn sót từ cơn mưa trước.
 
 - Game tự ghi vào `localStorage` với khóa `that-son:journey:1` khi có tiến triển, đổi nhiệm vụ, mở menu, ẩn hoặc rời trang. Khi di chuyển, vị trí và hướng nhìn được kiểm tra để lưu mỗi 1,8 giây. Khi tải lại, nhân vật đứng trên mặt đất hoặc cầu. Game không lưu trạng thái đang nhảy hay câu trả lời đang xếp dở.
 - Mở lại cùng địa chỉ trên cùng trình duyệt và hồ sơ để tiếp tục. Cổng Vite khác hoặc tên miền Vercel khác có vùng lưu riêng. Xóa dữ liệu trang sẽ làm mất tiến trình. Nếu trình duyệt chặn ghi, menu tạm dừng sẽ báo chỉ giữ trong phiên.
@@ -153,8 +181,9 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 3 | Nhiệm vụ, câu đố, vật phẩm, nhân vật phụ, sổ tay và lưu tiến trình | Chạy được |
 | 4 | Xe máy, xuồng, đua bò, chu kỳ ngày đêm và hai mùa | Chạy được |
 | 5 | Đo và tối ưu trên điện thoại, hướng dẫn triển khai Vercel | Đã tối ưu và đo trên Chrome. Chưa đo trên điện thoại thật |
+| 6 | Nhân vật, ánh sáng, gió, mưa, sương và âm thanh thời tiết | Chạy được |
 
-## Cây thư mục giai đoạn 5
+## Cây thư mục giai đoạn 6
 
 ```text
 open-world/
@@ -173,6 +202,7 @@ open-world/
 │   └── xe-may.mp3
 ├── src/
 │   ├── ActivityUI.tsx
+│   ├── Atmosphere.tsx
 │   ├── Discoveries.tsx
 │   ├── Flora.tsx
 │   ├── Ground.tsx
@@ -214,7 +244,8 @@ open-world/
 │   ├── style.css
 │   ├── terrain.ts
 │   ├── terrainLod.ts
-│   └── trails.ts
+│   ├── trails.ts
+│   └── weather.ts
 └── tests/
     ├── activities.mjs
     ├── activities.test.mjs
@@ -225,7 +256,9 @@ open-world/
     ├── performance.test.mjs
     ├── save.test.mjs
     ├── story.test.mjs
-    └── terrain.test.mjs
+    ├── terrain.test.mjs
+    ├── weather.mjs
+    └── weather.test.mjs
 ```
 
 Cây trên liệt kê tệp đầu vào. npm tạo `node_modules/`, Vite tạo `dist/`. Thư mục `ban-giao/` của bản làm việc chứa bản sao theo từng giai đoạn, nằm ngoài mã nguồn cần chạy.
@@ -248,7 +281,7 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Đi bộ, leo dốc | W A S D hoặc phím mũi tên | Kéo cần bên trái |
 | Bật/tắt chạy | Nhấn Shift | Chạm Chạy |
 | Nhảy khi đi bộ | Space | Chạm Nhảy |
-| Hoạt động, giờ và mùa | V | Chạm đồng hồ |
+| Hoạt động, giờ, mùa và thời tiết | V | Chạm đồng hồ |
 | Lên xe, xuống xe hoặc lên bờ | B | Chọn Xe máy hoặc chạm Xuống xe, Lên bờ |
 | Lái xe hoặc chèo xuồng | W S tiến lùi, A D rẽ | Kéo cần bên trái |
 | Phanh xe hoặc dừng xuồng | Giữ Space | Giữ Phanh hoặc Dừng |
@@ -271,6 +304,7 @@ npm test
 npm run test:browser
 npm run test:journey
 npm run test:activities
+npm run test:weather
 npm run build
 npm run test:graphics
 npm run test:performance
@@ -283,7 +317,8 @@ npm run preview
 - `npm run test:activities` dùng Chrome để kiểm tra tiếng xe khi lên ga bằng phím và cần, phanh, tạm dừng, bật tắt âm thanh và xuống xe. Kịch bản cũng thử chèo ở hai nơi, thay đổi giờ và mùa, tải lại trên cầu, chặn xe trên cầu, qua nửa đêm, tạm dừng đua, thắng đủ 5 cổng, đua lại và khôi phục kỷ lục. Các kịch bản trình duyệt chạy trong hồ sơ tạm riêng.
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 13 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
-- `npm test` gồm 30 bài. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
+- `npm test` gồm 33 bài. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập năm cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
@@ -291,8 +326,11 @@ npm run preview
 
 ### Kiểm tra bằng tay
 
+- Chọn **Mưa rào**, nhấn **Áp dụng thay đổi**, thử chạy rồi lên xe. Kiểm tra tiếng máy lên xuống theo tay ga trong mưa. Chỉnh âm lượng và tạm dừng. Tải lại trang để thử khôi phục mưa. Chuyển sang **Trời quang**, quan sát mặt đường khô dần.
+- Chọn **Bình minh** cùng **Tự động** trong mùa khô. Sau khoảng 23 giây chơi, sương bắt đầu tan. Thử mức đồ họa Thấp, Vừa và Cao khi mưa. Bật **Hiện FPS khi chơi** trên điện thoại để đo trực tiếp.
+
 - Thử các thao tác ở mục **Thử ngay**. Khi đi xe, phanh rồi nhấn B và kiểm tra có thể trò chuyện. Trên xuồng, lái sát mép nước và thử xoay cả hai phía. Tải lại khi đang ở Trà Sư rồi kiểm tra nhân vật đứng trên cầu gỗ.
-- Chọn **Đêm trăng** và **Mùa khô**, nhấn **Áp dụng giờ và mùa**. Sau khoảng một phút chơi, kiểm tra đồng hồ đổi ngày và ruộng lên nước. Thử dừng game giữa chừng để xác nhận đồng hồ ngừng chạy. Có thể chọn lại **Ban ngày** để quan sát ruộng rõ hơn.
+- Chọn **Đêm trăng** và **Mùa khô**, nhấn **Áp dụng thay đổi**. Sau khoảng một phút chơi, kiểm tra đồng hồ đổi ngày và ruộng lên nước. Thử dừng game giữa chừng để xác nhận đồng hồ ngừng chạy. Có thể chọn lại **Ban ngày** để quan sát ruộng rõ hơn.
 - Thử đua một lượt không rẽ, rồi đua lại và chủ động lái qua từng cổng. So sánh thanh sức, thời gian và hạng. Tải lại sau khi về đích, mở bảng hoạt động để kiểm tra kỷ lục.
 
 Thử lộ trình **Bắt đầu chơi** ở đầu tài liệu. Tải lại sau khi nhặt chiếc bút đầu tiên, kiểm tra bút chỉ xuất hiện trong sổ tay và mốc đang trỏ đến lá ép. Khi trả lời sai, thử gợi ý rồi giải lại. Sau khi mở được trang, chọn lại núi Cấm trong sổ để đọc. Thử đến một đỉnh khác trước khi có đủ hai món và kiểm tra game chỉ đúng manh mối còn thiếu.

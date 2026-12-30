@@ -210,7 +210,7 @@ export function Hud() {
 }
 
 const titles = {
-  activities:'Hoạt động và thời gian',raceIntro:'Đua bò Bảy Núi',result:'Kết quả cuộc đua',
+  activities:'Hoạt động và thời tiết',raceIntro:'Đua bò Bảy Núi',result:'Kết quả cuộc đua',
   pause: 'Tạm dừng', guide: 'Sổ hướng dẫn', settings: 'Cài đặt', map: 'Bản đồ Thất Sơn', arrived: 'Điểm ngắm cảnh', reset:'Chơi lại từ đầu?',
 }
 function Menu() {
@@ -237,7 +237,7 @@ function Menu() {
       {panel === 'pause' && <div className="menu-items">
         <button className="primary" onClick={() => open(null)}><Play fill="currentColor" /> Tiếp tục</button>
         {mode==='race'?<RaceOptions/>:<>
-        <button onClick={() => open('activities')}><Explore/>Hoạt động và thời gian</button>
+        <button onClick={() => open('activities')}><Explore/>Hoạt động và thời tiết</button>
         <button onClick={() => open('map')}><MapPin />Bản đồ Thất Sơn</button>
         <button onClick={() => open('journal')}><BookMarked />Sổ tay khám phá</button>
         <button onClick={() => open('guide')}><BookOpen />Sổ hướng dẫn</button>
@@ -256,9 +256,9 @@ function Menu() {
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>
-        <p>Nhấn đồng hồ để chọn xe máy, chèo xuồng, đua bò hoặc đổi giờ và mùa. Lên bờ hay xuống xe trước khi trò chuyện và tìm kỷ vật.</p>
+        <p>Nhấn đồng hồ để chọn xe máy, chèo xuồng, đua bò hoặc đổi giờ, mùa và thời tiết. Mỗi ngày dài 12 phút, mùa đổi lúc nửa đêm. Lên bờ hay xuống xe trước khi trò chuyện và tìm kỷ vật.</p>
         <dl className="controls">
-          <dt>Hoạt động · Giờ và mùa</dt><dd>V</dd>
+          <dt>Hoạt động · Thời tiết</dt><dd>V</dd>
           <dt>Lên, xuống xe · Lên bờ</dt><dd>B</dd>
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>

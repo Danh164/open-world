@@ -1,6 +1,6 @@
 {
   "name": "that-son-huyen-bi",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "test:browser": "node tests/browser.mjs",
     "test:performance": "node tests/performance.mjs",
     "test:graphics": "node tests/graphics.mjs",
+    "test:weather": "node tests/weather.mjs",
     "test:activities": "node tests/activities.mjs",
     "test:journey": "node --experimental-strip-types tests/journey.mjs"
   },

@@ -1,3 +1,5 @@
+import { readWeather, type WeatherMode } from './weather.ts'
+
 export type Season = 'dry' | 'flood'
 export type Calendar = { hour:number; season:Season }
 export const calendar:Calendar = { hour:8, season:'dry' }
@@ -20,11 +22,13 @@ export function seasonName(season:Season) {
 export function parseWorld(raw:string|null) {
   const time:Calendar={hour:8,season:'dry'}
   let best=0
+  let weatherMode:WeatherMode='auto'
   try {
     const v=JSON.parse(raw||'null')
     if (Number.isFinite(v?.hour) && v.hour>=0 && v.hour<24) time.hour=v.hour
     if (v?.season==='flood') time.season='flood'
+    weatherMode=readWeather(v?.weatherMode)
     if (Number.isFinite(v?.best) && v.best>0 && v.best<120) best=v.best
   } catch { /* Tách thời tiết khỏi dữ liệu sổ tay. */ }
-  return {time,best}
+  return {time,best,weatherMode}
 }
