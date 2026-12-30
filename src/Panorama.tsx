@@ -8,6 +8,7 @@ const skies: Record<string, [string, string, number, number]> = {
   tuong: ['#ecac9f', '#ffe1ad', 213, 66],
   nuoc: ['#db7756', '#ffdf86', 253, 84],
   nguho: ['#6aabb1', '#ffe2a1', 275, 44],
+  market: ['#64b3b6', '#ffe4a2', 245, 53],
   ket: ['#80b8ad', '#f8d68b', 346, 60],
 }
 
@@ -261,9 +262,50 @@ function ForestCanal() {
   </>
 }
 
+function MarketDay() {
+  return <>
+    <path fill="#d99a62" d="M0 129L600 125V200H0Z"/>
+    <path fill="#f9c478" d="M274 129H322L396 200H163Z"/>
+    <Palm x={185} y={144} s={.93}/><Palm x={201} y={141} s={.61}/><Palm x={426} y={143} s={.85}/>
+    <path fill="#945437" d="M213 91H387V141H213Z"/>
+    <path fill="#682f2b" d="M187 99L222 75H378L413 99Z"/>
+    <path fill="#d8613b" d="M192 93L222 73H378L408 93Z"/>
+    <path fill="#e09040" d="M244 96L300 55L356 96Z"/>
+    <path fill="#994030" d="M249 96L300 62L351 96Z"/>
+    <path fill="#1d5350" d="M218 105H382V141H218ZM265 83H335V98H265Z"/>
+    <path fill="#eca34f" d="M238 102H244V141H238ZM275 102H281V141H275ZM319 102H325V141H319ZM356 102H362V141H356Z"/>
+    <path stroke="#fff1b4" strokeWidth="3" d="M276 90H290M297 90H305M313 90H325"/>
+    <path stroke="#603c30" strokeWidth="2" fill="none" d="M129 4Q300 86 471 4"/>
+    {Array.from({length:13},(_,i)=><path key={i} transform={`translate(${144+26*i} ${45-.93*(i-6)**2}) rotate(${(i-6)*-4})`}
+      fill={['#b7392a','#ec9d2c','#176f68'][i%3]} d="M-10 0L0 17L10 0Z"/>)}
+    {[false,true].map(reverse=><g key={String(reverse)} transform={reverse?'translate(600 0)scale(-1 1)':''}>
+      <path fill="#754136" d="M0 95H177V198H0ZM198 85H206V194H198Z"/>
+      <path fill="#431f2b" d="M23 98H167V155H23Z"/>
+      <path fill="#e89058" d="M0 147L189 143V200H0Z"/>
+      <path fill="#a74c2c" d="M0 161L181 153V200H0Z"/>
+      {Array.from({length:8},(_,i)=><path key={i} transform={`translate(${i*28} 0)`}
+        fill={i%2?'#ffecbb':reverse?'#17857a':'#d8482e'}
+        d="M-33 58H-5L28 100Q14 118 0 100Z"/>)}
+      <path fill="#4a2427" d="M94 124L131 121L136 160H84Z"/>
+      <circle cx="112" cy="125" r="12" fill="#f3aa65"/>
+      <path fill="#ffdd8b" d="M82 120L112 103L143 120Z"/>
+      {[25,84,155].map((x,i)=><g key={x} transform={`translate(${x} ${153-i*2})`}>
+        {[0,1,2,3,4].map(j=><circle key={j} cx={(j-2)*9} cy={-9-j%2*7} r="8"
+          fill={['#ec6932','#aabc46','#faae33','#67933c'][(j+i+(reverse?1:0))%4]}/>)}
+        <path fill="#ffce75" d="M-32 -7H32L21 8H-21Z"/>
+        <path fill="#98552a" d="M-28 -3H28L26 0H-26Z"/>
+      </g>)}
+    </g>)}
+    <path fill="#743831" d="M346 145L360 146L365 190H341Z"/>
+    <path fill="#19837b" d="M334 179L341 143L364 146L373 179Z"/>
+    <circle fill="#492732" cx="352" cy="143" r="10"/>
+    <path fill="#ffe1a0" d="M325 142L353 123L379 142Z"/>
+  </>
+}
+
 const landscapes = {
   cam: PagodaHill, dai: LongRidge, coto: QuarryLake, tuong: BlossomPond,
-  nuoc: PaddySunset, nguho: FivePools, ket: ForestCanal,
+  nuoc: PaddySunset, nguho: FivePools, ket: ForestCanal, market: MarketDay,
 }
 
 export function Panorama({ id }: { id: string }) {

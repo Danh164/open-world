@@ -1,5 +1,6 @@
 import { bounds, channelX, heightAt, inField, randomSequence, tramDistance } from './terrain'
 import { trails, type Point } from './trails'
+import { buildings } from './village'
 
 export const width = bounds.east - bounds.west
 export const height = bounds.south - bounds.north
@@ -71,5 +72,13 @@ export function drawChart(canvas:HTMLCanvasElement|OffscreenCanvas) {
     ctx.lineWidth=3.6
     ctx.strokeStyle='#ffe1a2'
     ctx.stroke()
+  }
+  for (const {x,z,width:w,depth:d} of buildings) {
+    ctx.fillStyle='#64462e'
+    ctx.fillRect(x-w/2,z-d/2+.9,w,d)
+    ctx.fillStyle=z<49?'#bb492b':'#a66230'
+    ctx.fillRect(x-w/2,z-d/2,w,d)
+    ctx.fillStyle='#f4b969'
+    ctx.fillRect(x-w/2,z-d/2,w,d*.43)
   }
 }

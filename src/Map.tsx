@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, Eye, Footprints, Landmark, Mountain, Navigation, Trees, Waves, Wheat, X } from 'lucide-react'
+import { Check, ChevronRight, Eye, Footprints, Landmark, Mountain, Navigation, Store, Trees, Waves, Wheat, X } from 'lucide-react'
 import { location, useGame } from './game'
 import { bounds } from './terrain'
 import { width, height, path } from './chart'
@@ -8,7 +8,7 @@ import { spotById } from './story'
 import { distance, placeById, places, routeTo, type Place, type Point } from './trails'
 import './map.css'
 
-const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye }
+const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store }
 
 function paintMap(canvas: HTMLCanvasElement, full: boolean, route:Point[], target:Place, reached:boolean) {
   const chart=chartImage()
@@ -155,12 +155,17 @@ export function Atlas() {
   const rows=useRef<HTMLDivElement>(null!)
   useEffect(()=>{
     paintMap(ref.current,true,route,selected,false)
-    const focus=rows.current.querySelector<HTMLButtonElement>('button[aria-pressed=true]')
-    if (focus) {
-      if (focus.offsetTop+focus.offsetHeight>rows.current.scrollTop+rows.current.clientHeight)
-        rows.current.scrollTop=focus.offsetTop+focus.offsetHeight-rows.current.clientHeight
-      if (focus.offsetTop<rows.current.scrollTop) rows.current.scrollTop=focus.offsetTop
-    }
+    // Hộp thoại chỉ có chiều cao sau showModal và khi xoay điện thoại.
+    const container=rows.current
+    const observer=new ResizeObserver(()=>{
+      const focus=container.querySelector<HTMLButtonElement>('button[aria-pressed=true]')
+      if (!focus || !container.clientHeight) return
+      const bottom=focus.offsetTop+focus.offsetHeight
+      if (bottom>container.scrollTop+container.clientHeight) container.scrollTop=bottom-container.clientHeight
+      if (focus.offsetTop<container.scrollTop) container.scrollTop=focus.offsetTop
+    })
+    observer.observe(container)
+    return ()=>observer.disconnect()
   },[route,selected,mountains])
   function filter(peaks:boolean) {
     setMountains(peaks)
@@ -186,7 +191,7 @@ export function Atlas() {
       <div className="place-list" ref={rows}>
         {list.map(p=>{
           const Icon=icons[p.kind]
-          return <button key={p.id} aria-pressed={selected===p} onClick={()=>select(p)}>
+          return <button key={p.id} style={{height:100/list.length+'%'}} aria-pressed={selected===p} onClick={()=>select(p)}>
             <span className="place-symbol">{visited.includes(p.id)?<Check size={19}/>:<Icon size={19}/>}</span>
             <span><strong>{p.name}</strong><small>{p.alias}</small></span>
             <span className="place-distance">{Math.round(distance(p,location))} m</span>

@@ -8,6 +8,8 @@ import {
 import { Group, MathUtils, Vector3 } from 'three'
 import { actionRange, closestSpot, people, spotById } from './story'
 import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
+import { buildings, villageY, avoidTraffic, inMarket } from './village'
+import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
 import { Ride } from './Rides'
 import { Traveler } from './Traveler'
@@ -41,6 +43,8 @@ const bridge = (() => {
 export function Obstacles() {
   return <RigidBody type="fixed" colliders={false}>
     <ForestObstacles />
+    {buildings.map(({x,z,width,depth,height},i)=><CuboidCollider key={'village'+i}
+      position={[x,villageY+height/2,z]} args={[width/2,height/2,depth/2]}/>) }
     {people.map(({role,position:{x,z}})=><CylinderCollider key={role} args={[.82,.26]} position={[x,floorAt(x,z)+.82,z]}/>)}
     {[...quarryObstacles, ...summitObstacles].map(({x,z,h,r},i) => <CylinderCollider key={'bo'+i} args={[(h+4)/2,r]} position={[x,heightAt(x,z)+(h-4)/2,z]} />)}
     <TrimeshCollider args={bridge} />
@@ -229,6 +233,7 @@ export function Player() {
       if (floorAt(p.x + delta.x, p.z) < limit) delta.x = 0
       if (floorAt(p.x + delta.x, nextZ) < limit) delta.z = 0
     }
+    avoidTraffic(p,delta)
     controller.computeColliderMovement(collider, delta)
     const step = controller.computedMovement()
     const x = MathUtils.clamp(p.x + step.x, bounds.west + 2, bounds.east - 2)
@@ -295,14 +300,15 @@ export function Player() {
     if (area !== state.area) useGame.setState({ area })
     if (state.mode==='boat') return
     if (state.visited.length < places.length) {
-      const nearby = places.filter(p=>!state.visited.includes(p.id) && separation(p,location) < 3)
+      const nearby = places.filter(p=>!state.visited.includes(p.id) && (p.kind==='market' ? inMarket(location) : separation(p,location)<3))
       if (nearby.length) state.visit(nearby.map(p=>p.id))
     }
     const current=useGame.getState()
     if (current.target!==state.target || current.panel) return
-    const nearest=current.mode==='foot'?closestSpot(current,location,current.target.id)?.id ?? null:null
+    const nearest=current.mode==='foot' ? marketAction(location,calendar.hour)
+      ?? closestSpot(current,location,current.target.id)?.id ?? null : null
     if (current.nearby!==nearest) useGame.setState({nearby:nearest})
-    const reached=meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
+    const reached=current.target.kind==='market' ? inMarket(location) : meters < (current.tracked && spotById[current.target.id] ? actionRange : 3)
     if (reached!==current.reached) useGame.setState({reached})
   })
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>

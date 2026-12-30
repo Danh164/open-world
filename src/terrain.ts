@@ -1,3 +1,5 @@
+import { villageY } from './village.ts'
+
 // Một đơn vị trong cảnh là một mét chơi. Đây là địa hình hư cấu, không phải bản đồ đo đạc.
 export const bounds = { west: -320, east: 320, north: -344, south: 296 }
 export const start = { x: 0, z: 38 }
@@ -150,6 +152,11 @@ export function heightAt(x: number, z: number) {
   if (z > 92 && x > 0) {
     const d = Math.max(20-x, x-152, 116-z, z-178)
     y += (2.2-y) * smooth(16, 2.3, d)
+  }
+  // Nền xóm nối êm với sườn đồi. Nhà, đường làng và sân chợ chung một cao độ.
+  if (x>27 && x<146 && z>8 && z<96) {
+    const edge=Math.max(46-x,x-130,26-z,z-80)
+    y+=(villageY-y)*smooth(16,0,edge)
   }
   // Dãy đồi thấp bao quanh rìa ngoài của vùng chơi.
   return y + smooth(286, 319, Math.max(Math.abs(x), Math.abs(z+24))) * (12 + 2.6 * Math.cos(x*0.07 + z*0.06))

@@ -1,5 +1,6 @@
 import { bridgeX, pathX, start } from './terrain.ts'
 import { distance, placeById, places, type Place, type Point } from './trails.ts'
+import { vendors } from './vendors.ts'
 import type { RelicKind } from './Keepsake'
 
 // Mọi nhân vật, lời thoại, kỷ vật và trang nhật ký dưới đây đều là hư cấu.
@@ -137,6 +138,7 @@ export const notes: Record<string,string> = {
   tapa:'Một khoảng nước xanh lọt giữa những vách đá. Tôi ngồi yên đợi bóng núi hiện lên.',
   khmer:'Tôi ngắm mái chùa từ lối vào, nhường đường và giữ im lặng.',
   rice:'Từ căn chòi nhỏ, một đàn cò trắng bay qua con đường giữa hai hàng thốt nốt.',
+  market:'Giữa hai dãy mái hiên là một lối nhỏ dẫn vào chợ. Tôi nhận ra mùi bánh mới, tiếng xe qua và những gương mặt quen trong nét vẽ của ông.',
   trasu:'Dọc cầu gỗ qua rừng tràm, tôi nhìn thấy bèo xanh và chiếc xuồng nép bên bờ.',
 }
 
@@ -215,6 +217,6 @@ export function closestSpot(p:Progress, point:Point, target:string) {
 }
 
 export const knownIds = {
-  visited:places.map(p=>p.id), met:people.map(p=>p.role),
+  visited:places.map(p=>p.id), met:[...people,...vendors].map(p=>p.role),
   found:spots.filter(s=>s.action==='pick').map(s=>s.id), pages:chapters.map(c=>c.id),
 }

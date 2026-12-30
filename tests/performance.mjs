@@ -97,6 +97,9 @@ try {
   await tap('.race-pause')
   await page.getByText('Rời đường đua').tap()
   await measure('Đồng lúa')
+  await tap('.day-button')
+  await tap('.market-trip')
+  await measure('Chợ quê')
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

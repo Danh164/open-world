@@ -9,6 +9,7 @@ import { heat, raceLength } from './activities'
 import { Encounter, Journal, Prompt } from './Journal'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
+import { vendors } from './vendors'
 import { Atlas, MiniMap } from './Map'
 import { placeById } from './trails'
 import { autoSave, handleKeys, input, location, turn, useGame, view } from './game'
@@ -169,13 +170,19 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, mode, meter } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
+  const market=target.kind==='market'
+  const chatted=market ? vendors.filter(v=>met.includes(v.role)).length : 0
+  const marketTip=nearby==='market-closed' ? 'Chợ mở lại lúc 05:00'
+    : chatted===vendors.length ? 'Đã gặp đủ người bán' : 'Đến sát sạp để trò chuyện'
+  const objective=tracked ? taskName(target.id) : market && reached ? marketTip
+    : reached ? 'Đã đến nơi' : target.alias
   return <main className="hud">
     <Look />
     <header>
@@ -197,8 +204,8 @@ export function Hud() {
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
-        <p>{tracked ? taskName(target.id) : reached ? 'Đã đến nơi' : target.alias}</p>
-        <div className="progress-pages"><BookOpen size={13}/> {pages.length}/7 trang <kbd>J</kbd></div>
+        <p>{objective}</p>
+        <div className="progress-pages"><BookOpen size={13}/> {market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>J</kbd></div>
       </div>
     </button>}
     <Prompt/>
@@ -254,6 +261,7 @@ function Menu() {
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
+        <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp, nhấn F hoặc chạm Trò chuyện để ghi lại món ăn và kỷ niệm của ông.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
         <p>Nhấn vào tên nhiệm vụ để mở sổ tay. Tìm hai kỷ vật trên mỗi núi rồi giải câu đố ở đỉnh. Các trang có thể tìm theo thứ tự bất kỳ.</p>
         <p>Nhấn đồng hồ để chọn xe máy, chèo xuồng, đua bò hoặc đổi giờ, mùa và thời tiết. Mỗi ngày dài 12 phút, mùa đổi lúc nửa đêm. Lên bờ hay xuống xe trước khi trò chuyện và tìm kỷ vật.</p>

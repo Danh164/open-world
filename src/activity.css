@@ -146,7 +146,7 @@
   .touch .run { right:calc(var(--right) + 54px); bottom:calc(var(--bottom) + 77px) }
   .excursions button { font-size:13px }
 }
-@media(max-width:549px) and (max-height:670px) {
+@media(max-width:549px) and (max-height:798px) {
   .panel.activities { max-height:calc(100dvh - 12px) }
   .activities .paper { padding:18px 16px }
   .activities .book-title { display:none }
@@ -172,7 +172,10 @@
   .activities .quality.times { gap:3px }
   .activities .quality.times button { font-size:10px; padding-inline:0 }
 }
-@media(max-width:549px) and (max-height:600px) {
+@media(max-width:549px) and (max-height:632px) {
+  .activities .divider { display:none }
+  .activities h2 { margin:3px 24px 11px }
+  .activities .paper { padding-block:13px }
   .activities .weather-panel small { display:none }
   .activities .weather-panel .day-pick { margin-top:8px }
   .activities .quality.times { margin-top:6px }
@@ -185,4 +188,16 @@
   .activities .excursions svg { margin-bottom:8px; width:23px; height:23px }
   .activities .quality.times button { min-height:49px }
   .activities .day-pick { margin-top:10px }
+}
+
+.activities .excursions .market-trip {
+  --shade:#803737; --light:#ef9955;
+  grid-column:1/-1; grid-template-columns:auto 1fr; column-gap:13px;
+  align-content:center; padding-block:10px
+}
+.activities .excursions .market-trip svg { margin:0; grid-row:span 2; align-self:center }
+.activities .excursions .market-trip:before { top:5px; right:12% }
+@media (max-height:380px) and (orientation:landscape), (max-height:675px) and (orientation:portrait) {
+  .activities .excursions .market-trip { padding-block:6px }
+  .activities .excursions > button:not(.market-trip) { padding-block:5px }
 }

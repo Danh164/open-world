@@ -98,7 +98,7 @@ try {
     const { places } = await import(path.name)
     return places.map(({ name, id, kind }) => ({ name, id, kind }))
   })
-  assert.equal(placeNames.length, 14)
+  assert.equal(placeNames.length, 15)
   await button('Mở bản đồ').click()
   await button('Chọn Ngọa Long Sơn').click()
   const before = await position()
@@ -130,11 +130,11 @@ try {
     assert.ok(await page.evaluate(key => game.useGame.getState().visited.includes(key),id))
     console.log('Đã tới ' + name)
   }
-  assert.equal(await page.evaluate(() => game.useGame.getState().visited.length), 14)
+  assert.equal(await page.evaluate(() => game.useGame.getState().visited.length), 15)
   await keys.press('Shift')
   assert.equal(await run.getAttribute('aria-pressed'), 'false')
 } finally {
   await Promise.all([browser?.close(), server.close()])
   assert.deepEqual(errors, [], 'Có lỗi JavaScript trong trình duyệt')
 }
-console.log('Đã ghé đủ 14 mốc. Kiểm thử trình duyệt thành công.')
+console.log('Đã ghé đủ 15 mốc. Kiểm thử trình duyệt thành công.')

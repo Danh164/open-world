@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpFromLine, CloudFog, CloudRain, Flag, Footprints, MoonStar, Motorbike, Pause, Play,
-  RefreshCw, RotateCcw, Ship, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
+  RefreshCw, RotateCcw, Ship, Store, Sun, Sunrise, Sunset, Trees, Trophy, Waves, Zap } from 'lucide-react'
 import { useGame, location } from './game'
+import { marketOpen } from './village'
+import { placeById } from './trails'
 import { calendar, clockText, seasonName } from './calendar'
 import { forecast, weatherNames, weatherOptions } from './weather'
 import { bikeRestricted, gateRadius, gates, heat, raceLength } from './activities'
@@ -50,7 +52,7 @@ const labels=['Bình minh','Ban ngày','Hoàng hôn','Đêm trăng']
 const weatherIcons={auto:RefreshCw,clear:Sun,fog:CloudFog,rain:CloudRain}
 
 export function Activities() {
-  const {mode,toggleRide,board,open,changeWorld,best,weatherMode}=useGame()
+  const {mode,toggleRide,board,open,changeWorld,best,weatherMode,navigate}=useGame()
   const walking=mode==='foot'
   const blocked=walking && bikeRestricted(location)
   const [hour,setHour]=useState(calendar.hour)
@@ -72,6 +74,9 @@ export function Activities() {
       </button>
       <button className="lake" onClick={()=>board('tapa')}><Ship/>
         <span>Xuồng hồ Tà Pạ</span><small>Khám phá lòng hồ</small>
+      </button>
+      <button className="market-trip" onClick={()=>navigate(placeById.market,true)}><Store/>
+        <span>Ghé chợ quê</span><small>{marketOpen(calendar.hour)?'Đang họp chợ':'Chợ nghỉ'} · 05:00–18:00</small>
       </button>
     </div>
     <section className="weather-panel">

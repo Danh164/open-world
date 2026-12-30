@@ -62,8 +62,8 @@ test('Bảy đỉnh có tên riêng, độ cao rõ ràng và nằm trong vùng �
   }
 })
 
-test('Mỗi cặp trong 14 mốc đều có đường đi liên tục trên mạng lưới', () => {
-  assert.equal(places.length,14)
+test('Mỗi cặp trong 15 mốc đều có đường đi liên tục trên mạng lưới', () => {
+  assert.equal(places.length,15)
   assert.equal(new Set(places.map(p=>p.id)).size,places.length)
   for (const a of [start,...places]) {
     for (const b of places) {

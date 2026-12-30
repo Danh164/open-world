@@ -1,4 +1,6 @@
 import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, type Mode, type Waterway } from './activities'
+import { resetVillage } from './village'
+import { marketAction } from './vendors'
 import { calendar, parseWorld, type Season } from './calendar'
 import { forecast, initialWeather, weather, type WeatherMode } from './weather'
 import { initialQuality, type Preset, type Quality } from './performance'
@@ -182,6 +184,14 @@ export const useGame = create<Game>((set, get) => ({
   interact() {
     const state=get()
     if (state.mode!=='foot' || state.panel || !state.ready || input.reset || input.transfer) return
+    const vendor=marketAction(location,calendar.hour)
+    if (vendor && vendor===state.nearby) {
+      if (vendor==='market-closed') return state.open('activities')
+      clearInput()
+      const met=state.met.includes(vendor)?state.met:[...state.met,vendor]
+      set({met,encounter:vendor,panel:'encounter',notice:''})
+      return
+    }
     const current=closestSpot(state,location,state.target.id)
     if (!current || current.id!==state.nearby) return
     const id=current.id
@@ -210,6 +220,7 @@ export const useGame = create<Game>((set, get) => ({
     input.reset=true
     input.transfer=null
     Object.assign(calendar,{hour:8,season:'dry'})
+    resetVillage()
     Object.assign(weather,initialWeather('clear'))
     set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })

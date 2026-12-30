@@ -91,6 +91,12 @@ function landscape() {
         }
       }
       // Chỉ cho nước đọng từng mảng trên những đoạn đường ít dốc.
+      if (x>46 && x<130 && pz>26 && pz<80) {
+        const lane=smooth(5.7,2.8,Math.abs(pz-58))
+        const square=smooth(12,9,Math.abs(x-88))*smooth(33,38,pz)*smooth(58,53,pz)
+        dirt=Math.max(dirt,lane,square)
+        c.lerp(tint.copy(sand).lerp(mud,.28+.15*Math.cos(pz+x)),Math.max(lane,square))
+      }
       const patch = dirt ? smooth(-.15,.85,Math.sin(1.3*x+.62*pz)+.75*Math.cos(1.78*pz-.8*x)) : 0
       pools.push(Math.round(255*dirt*patch*smooth(.36,.08,slope)))
       c.multiplyScalar(0.91 + random() * 0.16)

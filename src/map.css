@@ -47,7 +47,7 @@ dialog.panel.map {
 .pin-dilac { margin-left: -4%; margin-top: 1.2% }
 .pin-dilac .pin-name,.pin-tapa .pin-name { top: auto; right: 100%; margin-right: 2px }
 .pin-view { margin-left: 2%; margin-top: 1% }
-.pin-view .pin-name,.pin-khmer .pin-name { top: auto; left: 100%; margin-left: 2px }
+.pin-view .pin-name { top: auto; left: 100%; margin-left: 2px }
 .pin-vanlinh::before,.pin-dilac::before,.pin-view::before {
   content:''; position: absolute; left: 50%; top: 50%; width: calc(var(--size)*.041);
   background: var(--marker); height: 2px; transform-origin: left; z-index: -1;
@@ -57,6 +57,7 @@ dialog.panel.map {
 .pin-view::before { transform: rotate(207deg); width: calc(var(--size)*.023) }
 .pin-tapa { margin-left: -1% }
 .pin-khmer { margin-left: 2% }
+.pin-market .pin-name { top:auto; bottom:100%; margin-bottom:3px }
 .atlas-side {
   box-shadow: -4px 0 14px #223b2f2e; z-index: 3;
   flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 22px 20px 18px; position: relative; text-align: left;
@@ -75,7 +76,7 @@ dialog.panel.map {
 .atlas .place-list { overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: #c7c1a5 transparent; position: relative; padding-right: 3px }
 .place-list button {
   display: flex; text-align: left; align-items: center; padding: 3px 10px; gap: 9px; border-radius: 9px;
-  width: 100%; min-height: 48px; height: calc(100% / 7);
+  width: 100%; min-height: 48px;
 }
 .place-list button:hover { background: #efe9d5 }
 .place-list button[aria-pressed=true] { background: #f4e5ba; box-shadow: inset 0 0 0 1px #d9bb73 }

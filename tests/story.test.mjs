@@ -7,9 +7,9 @@ import {
   goalFor, isDone, knownIds, nextTask, notes, objectives, people, spotById, spots, taskName,
 } from '../src/story.ts'
 
-test('Bảy núi có đủ trang nhật ký, 14 kỷ vật và bốn người kể chuyện', () => {
+test('Bảy núi có đủ trang nhật ký, 14 kỷ vật, bốn nhân vật chính và bốn người bán ở chợ', () => {
   assert.deepEqual(knownIds.pages.toSorted(), peaks.map(p => p.id).sort())
-  assert.deepEqual(knownIds.met.toSorted(), ['boat', 'herbalist', 'monk', 'sugar'])
+  assert.deepEqual(knownIds.met.toSorted(), ['baker', 'boat', 'broth', 'greens', 'herbalist', 'monk', 'orchard', 'sugar'])
   assert.deepEqual(knownIds.visited.toSorted(), Object.keys(notes).sort())
   assert.equal(knownIds.found.length, 14)
   assert.equal(spots.length, 25)

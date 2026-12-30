@@ -1,4 +1,5 @@
 import { bounds, floorAt, start } from './terrain.ts'
+import { insideBuilding, marketEntry } from './village.ts'
 import { emptyProgress, knownIds, nextTask, type Progress } from './story.ts'
 
 export const slot = 'that-son:journey:1'
@@ -33,7 +34,7 @@ export function decode(raw:string|null):Journey {
     data.pages=data.pages.filter(id=>!nextTask(data,id))
     if (safePosition(record.position)) {
       const { x,z,yaw,pitch }=record.position
-      data.position={x,z,yaw,pitch}
+      data.position=insideBuilding(record.position) ? {...marketEntry,yaw:0,pitch:.025} : {x,z,yaw,pitch}
     }
     data.tracked=knownIds.pages.includes(record.tracked) && !data.pages.includes(record.tracked)
       ? record.tracked : null

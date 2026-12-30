@@ -8,6 +8,7 @@ import { goal, heightAt, inField, onDeck, pathX, pathWidth, peaks, post, randomS
 import { clearingAt, deck, trailDistance, trails } from './trails'
 import type { Quality } from './game'
 import { weather } from './weather'
+import { inVillage } from './village'
 
 const turn = Math.PI * 2
 const radial = (a: number, d = 1, h = 0) => new V(d * Math.cos(a), h, d * Math.sin(a))
@@ -320,7 +321,7 @@ function scatter() {
   // Gieo theo từng mép đường. Khoảng cách tới đường gần nhất giữ cho cả ngã rẽ thông thoáng.
   const accents = [0xffc23b, 0xff7137, 0xff89af, 0xfff5ba, 0xb899ff, 0xff5035]
   function sprinkle(type: Cover, x: number, z: number, size: number, tone: number) {
-    if (inField(x,z) || onDeck(x,z)) return
+    if (inField(x,z) || onDeck(x,z) || inVillage(x,z)) return
     store(type,x,0,z,size,rnd()*turn,tone)
   }
   for (const line of trails.slice(1)) {

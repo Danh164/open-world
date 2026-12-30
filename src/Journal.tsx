@@ -8,6 +8,7 @@ import { useGame } from './game'
 import { placeById, places } from './trails'
 import { chapters, chapterById, ending, isDone, nextTask, notes, objectives, people,
   spotById, spots, taskName } from './story'
+import { vendors } from './vendors'
 import { Panorama } from './Panorama'
 import './journal.css'
 
@@ -54,7 +55,7 @@ function Entries({tab}:{tab:number}) {
     id:p.id, name:p.name, tag:p.alias, text:notes[p.id], known:visited.includes(p.id),
   })) : tab===4 ? spots.filter(s=>s.action==='pick').map(s=>({
     id:s.id,name:s.name,tag:s.alias,text:s.clue, known:found.includes(s.id),
-  })) : people.map(p=>({
+  })) : [...people,...vendors].map(p=>({
     id:p.role, name:tab===2?p.dish:p.name, tag:tab===2?p.name:p.work,
     text:tab===2?p.taste:p.lines.join(' '), known:met.includes(p.role),
   }))
@@ -155,6 +156,17 @@ function Riddle({id}:{id:string}) {
 
 export function Encounter() {
   const game=useGame()
+  const vendor=vendors.find(v=>v.role===game.encounter)
+  if (vendor) return <div className="conversation">
+    <Painting id="market"/><Close/>
+    <div className="dialogue">
+      <div className="ink"><MessageCircle size={16}/>{vendor.work} · Lời kể hư cấu</div>
+      <h2 id="title">{vendor.name}</h2>
+      {vendor.lines.map(line=><p key={line}>{line}</p>)}
+      <div className="recorded"><BookOpen size={18}/><span>Đã ghi vào sổ tay · {vendor.dish}</span></div>
+      <button className="primary" onClick={()=>game.open(null)}>Chào tạm biệt<ArrowRight size={17}/></button>
+    </div>
+  </div>
   const spot=spotById[game.encounter!]!
   const {person,chapter:id}=spot
   const done=game.pages.includes(id)
@@ -195,6 +207,11 @@ export function Prompt() {
     const timer=setTimeout(()=>useGame.setState({notice:''}),2400)
     return ()=>clearTimeout(timer)
   },[notice])
+  const vendor=vendors.find(v=>v.role===nearby)
+  if (vendor || nearby==='market-closed') return <button className="interaction" onClick={interact}>
+    <kbd>F</kbd><MessageCircle size={19}/>
+    {vendor?'Trò chuyện · '+vendor.name:'Chợ nghỉ · Đổi giờ'}
+  </button>
   if (spot) {
     const Icon=spot.person?MessageCircle:spot.action==='page'?Feather:Sparkles
     return <button className="interaction" onClick={interact}

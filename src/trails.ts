@@ -1,11 +1,12 @@
 import { bridgeX, goal, khmer, pathX, peaks, start, statue, tower } from './terrain.ts'
+import { inVillage, marketEntry } from './village.ts'
 
 export type Point = { x: number; z: number }
 export type Place = Point & {
   id: string
   name: string
   alias: string
-  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view'
+  kind: 'peak' | 'temple' | 'water' | 'field' | 'forest' | 'view' | 'market'
   approach: Point
   look?: Point
 }
@@ -23,6 +24,7 @@ export const places: Place[] = [
   { id:'khmer', name:'Chùa Khmer', alias:'Gần hồ Tà Pạ', kind:'temple', x:khmer.x,z:147, approach:at(-36,159), look:khmer },
   { id:'rice', name:'Đồng lúa', alias:'Hàng thốt nốt', kind:'field', x:84,z:147, approach:at(62,147) },
   { id:'trasu', name:'Rừng tràm Trà Sư', alias:'Cầu gỗ', kind:'forest', x:bridgeX(-4),z:-4, approach:at(bridgeX(9),9) },
+  { id:'market', name:'Chợ quê', alias:'Đường làng · 05:00–18:00', kind:'market', x:88,z:45, approach:marketEntry },
 ]
 export const placeById = Object.fromEntries(places.map(p => [p.id,p])) as Record<string, Place>
 export const deck = Array.from({ length:73 }, (_,i) => at(bridgeX(-76+i*2),-76+i*2))
@@ -43,7 +45,8 @@ export const trails: Point[][] = [
   road([193,-155],[207,-141],[214,-117],[205,-93],[deck[0].x,-76]),
   deck,
   road([deck[72].x,68],[193,83],[178,88],[164,108],[166,140]),
-  road([8,62],[31,71],[54,70],[76,57],[106,58],[135,76],[152,87],[178,88]),
+  road([8,62],[31,71],[49,58],[88,58],[128,58],[142,76],[152,87],[178,88]),
+  road([88,58],[88,45],[88,38]),
   road([-209,-60],[-197,-83],[-185,-116],[-169,-148],[-144,-161],[-118,-161],[-89,-174],[-53,-158],
     [-24,-162],[11,-143],[47,-152],[86,-138],[113,-116]),
   road([-39,147],[-36,159],[-17,164]),
@@ -135,6 +138,7 @@ export function routeTo(from: Point, to: Point): Point[] {
 }
 
 export function areaAt(p:Point) {
+  if (inVillage(p.x,p.z)) return placeById.market
   if (p.x>15 && p.x<156 && p.z>112 && p.z<182) return placeById.rice
   if (Math.hypot((p.x-203)/65,(p.z+4)/74)<1) return placeById.trasu
   if (p.x>-54 && distance(p,khmer)<26) return placeById.khmer
@@ -150,6 +154,7 @@ export function areaAt(p:Point) {
 }
 
 export function clearingAt(x:number,z:number) {
+  if (inVillage(x,z)) return true
   if (x>14 && x<159 && z>111 && z<183) return true
   if (x>131 && x<275 && z>-78 && z<69 && Math.hypot((x-203)/72,(z+4)/74)<1) return true
   if (x<-58 && x>-160 && z>97 && z<176 && Math.hypot((x+102)/47,(z-138)/32)<1) return true

@@ -2,6 +2,11 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Vector3 } from 'three'
+import { Market } from './Market'
+import { Residents } from './Residents'
+import { Hamlet } from './Hamlet'
+import { Commuters } from './Commuters'
+import { dailyLife } from './village'
 import { Discoveries } from './Discoveries'
 import { calendar, tick } from './calendar'
 import { evolveWeather, forecast, weather } from './weather'
@@ -53,6 +58,7 @@ function Clock() {
     tick(calendar,step)
     evolveWeather(weather,forecast(calendar,state.weatherMode),step)
     rainSound(weather.rain)
+    dailyLife(location,calendar.hour,weather.rain,step)
     if (state.season!==calendar.season) useGame.setState({season:calendar.season})
   },-2)
   return null
@@ -67,7 +73,7 @@ function Waypoint() {
     const target = useGame.getState().target
     destination.set(target.x,floorAt(target.x,target.z)+2.6,target.z)
     projected.copy(destination).project(camera)
-    const visible = Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
+    const visible = !(target.kind==='market' && location.meters<=12) && Math.abs(projected.x) < 0.93 && Math.abs(projected.y) < 0.86 && projected.z < 1
     pin.style.display = visible ? 'flex' : 'none'
     if (visible) {
       const x = (1 + projected.x) * size.width * 0.5, y = (1 - projected.y) * size.height * 0.5
@@ -111,6 +117,10 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <Sun />
       <Atmosphere />
       <Scenery />
+      <Hamlet />
+      <Market />
+      <Residents />
+      <Commuters />
       <Discoveries />
       <Flora quality={quality} />
       <Waypoint />
