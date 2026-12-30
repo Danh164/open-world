@@ -191,7 +191,7 @@ function Home() {
   useEffect(()=>{
     function key(e:KeyboardEvent) {
       if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
-      if (e.code==='KeyE') toggleSeat()
+      if (e.code==='KeyE' || e.code==='KeyC') toggleSeat()
       if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) standUp()
       if (e.code==='Escape' && useSeat.getState().route) return standUp()
       if (e.code==='KeyT') changeRoom('decorate')

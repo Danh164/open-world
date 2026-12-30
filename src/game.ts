@@ -74,6 +74,9 @@ type Game = Progress & {
   cards:string[]
   give:()=>boolean
   giftTrip:(role:string,trip:Trip)=>void
+  resting:boolean
+  nearSeat:boolean
+  toggleRest:()=>void
   room:'walk'|'decorate'|null
   layout:Layout
   draft:Piece|null
@@ -140,12 +143,20 @@ export const useGame = create<Game>((set, get) => ({
   layout:saved.layout,
   draft:null,
   room:null,
+  resting:false,
+  nearSeat:false,
+  toggleRest() {
+    const s=get()
+    if (!s.ready || s.room || s.panel || s.fishing || s.mode!=='foot' || input.transfer || input.reset) return
+    if (!s.resting) clearInput()
+    set({resting:!s.resting,notice:''})
+  },
   enterHouse() {
     const s=get()
     if (!s.ready || s.room || s.panel || s.fishing || s.mode!=='foot' || input.transfer || input.reset ||
         farmAt(location)?.key!=='home' || s.nearby!=='farm-home') return
     clearInput()
-    set({room:'walk',notice:''})
+    set({room:'walk',notice:'',resting:false})
   },
   changeRoom(room) {
     if (!get().room) return
@@ -230,7 +241,7 @@ export const useGame = create<Game>((set, get) => ({
     const {x,z,yaw}=boatStarts[waterway]
     input.reset=false
     input.transfer={ ...placeById[waterway], approach:{x,z}, look:{x:x+Math.sin(yaw), z:z-Math.cos(yaw)} }
-    set({mode:'boat',waterway,panel:null,nearby:null,notice:'',reached:false})
+    set({resting:false,mode:'boat',waterway,panel:null,nearby:null,notice:'',reached:false})
   },
   toggleRide() {
     const {mode,waterway}=get()
@@ -240,14 +251,14 @@ export const useGame = create<Game>((set, get) => ({
       input.transfer={ ...placeById[waterway], approach:landing(waterway,location.z) }
     }
     const notice=mode==='foot' ? bikeRestricted(location) : ''
-    set({mode:mode==='foot' && !notice?'bike':'foot',panel:null,nearby:null,notice})
+    set({resting:false,mode:mode==='foot' && !notice?'bike':'foot',panel:null,nearby:null,notice})
   },
   startRace() {
     clearInput()
     input.reset=false
     input.transfer=null
     Object.assign(heat,newHeat())
-    set({mode:'race',panel:null,record:false,nearby:null,notice:'',reached:false})
+    set({resting:false,mode:'race',panel:null,record:false,nearby:null,notice:'',reached:false})
   },
   finishRace() {
     const {mode,panel,best,pantry}=get()
@@ -279,7 +290,7 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     input.reset=false
     input.transfer=travel ? target : null
-    set({ mode:travel?'foot':get().mode, target, tracked:chapter, panel:null, reached:false, nearby:null })
+    set({ resting:false, mode:travel?'foot':get().mode, target, tracked:chapter, panel:null, reached:false, nearby:null })
   },
   visit(ids) {
     const state=get()
@@ -295,6 +306,7 @@ export const useGame = create<Game>((set, get) => ({
   interact() {
     const state=get()
     if (state.mode!=='foot' || state.room || state.panel || state.fishing || !state.ready || input.reset || input.transfer) return
+    if (state.resting) return state.toggleRest()
     const farm=farmAt(location)
     if (farm && farm.id===state.nearby) return farm.key==='home' ? state.enterHouse() : state.open('work')
     const site=siteAt(location)
@@ -354,21 +366,21 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], room:null, draft:null, layout:newLayout(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], resting:false, room:null, draft:null, layout:newLayout(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
     clearInput()
     input.reset = false
     input.transfer = travel ? target : null
-    set({ mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null, notice:'' })
+    set({ resting:false, mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null, notice:'' })
   },
   open(panel) {
     if (get().room) return
     if (get().panel==='result') return get().leaveRace()
     clearInput()
     releaseRod()
-    set({ panel, fishing:null, notice:'' })
+    set({ panel, resting:false, fishing:null, notice:'' })
   },
   setMeter(meter) {
     try { localStorage.setItem('that-son:fps',meter?'on':'off') } catch { /* Giữ trong phiên */ }
@@ -383,7 +395,7 @@ export const useGame = create<Game>((set, get) => ({
     clearInput()
     input.reset = true
     input.transfer = null
-    set({ mode:'foot', panel: null, reached: false, tracked:null, target:placeById.view, nearby:null, notice:'' })
+    set({ resting:false, mode:'foot', panel: null, reached: false, tracked:null, target:placeById.view, nearby:null, notice:'' })
   },
 }))
 
@@ -535,6 +547,7 @@ export function handleKeys() {
       return
     }
     if (panel) return
+    if (e.code==='KeyC' && !e.repeat) useGame.getState().toggleRest()
     if (e.code==='KeyU' && !e.repeat && mode==='foot' && useGame.getState().nearby==='farm-home') open('work')
     if (e.code==='KeyB' && !e.repeat) toggleRide()
     if (e.code==='KeyF' && !e.repeat) useGame.getState().interact()
@@ -546,7 +559,9 @@ export function handleKeys() {
     if (e.code === 'KeyK' && !e.repeat) useGame.setState({ showKeys: !showKeys })
     if (move.includes(e.code)) {
       e.preventDefault()
-      if (mode==='foot' && !e.repeat && e.code === 'Space') input.jump = true
+      if (useGame.getState().resting && e.code!=='KeyQ' && e.code!=='KeyE') {
+        useGame.setState({resting:false})
+      } else if (mode==='foot' && !e.repeat && e.code === 'Space') input.jump = true
       input.keys.add(e.code)
     }
   }

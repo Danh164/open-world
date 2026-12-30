@@ -265,3 +265,29 @@ dd { text-align: right }
   .settings .sound-control { gap:6px; margin-bottom:9px }
   .settings .sound-control button { flex-shrink:0 }
 }
+
+.rest-button {
+  position:absolute; right:var(--right); bottom:calc(var(--bottom) + 45px);
+  display:flex; align-items:center; gap:8px; justify-content:center;
+  min-height:42px; padding:6px 13px; border:1px solid #ffebbcad; border-radius:24px;
+  background:#12362de0; box-shadow:0 3px 8px #122e2440;
+  font-size:13px; font-weight:600; color:#ffefc9;
+}
+.rest-button svg { width:19px; height:19px }
+.rest-button kbd { height:21px; min-width:21px; padding:0 3px; font-size:11px }
+.rest-button:hover { background:#225141 }
+.rest-button[aria-pressed=true] { color:#16372b; background:#ffdb87 }
+@media(pointer:coarse),(max-width:760px) {
+  .rest-button kbd { display:none }
+  .rest-button {
+    bottom:calc(var(--bottom) + 95px); min-width:57px; min-height:54px;
+    padding:6px 8px; border-radius:21px; flex-direction:column; gap:2px; font-size:11px;
+  }
+  .rest-button[aria-pressed=true] { bottom:calc(var(--bottom) + 19px); min-width:74px }
+}
+@media(max-width:365px) {
+  .hud .touch .run { right:calc(var(--right) + 74px); bottom:calc(var(--bottom) + 59px) }
+}
+@media(max-height:500px) {
+  .rest-button { bottom:calc(var(--bottom) + 81px); min-height:44px; min-width:49px; padding:4px 7px; font-size:10px }
+}

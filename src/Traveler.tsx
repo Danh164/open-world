@@ -9,7 +9,7 @@ import { weather } from './weather'
 
 type Motion = {
   speed: number; grounded: boolean; vertical: number; paused: boolean
-  sit?: number; seatHeight?: number
+  sit?: number; seatHeight?: number; rest?: number
 }
 type Point = [number, number, number]
 type Section = [height: number, width: number, depth: number, z?: number, x?: number]
@@ -409,14 +409,14 @@ export function armSolver({ hips, chest }: Rig, elbowZ = .4) {
   const down = new Vector3(0,-1,0)
   const axis = new Vector3(), first = new Vector3(), second = new Vector3()
   const inverse = new Quaternion()
-  return ({ s, shoulder, elbow }: Rig['sides'][number], hand: Vector3) => {
+  return ({ s, shoulder, elbow }: Rig['sides'][number], hand: Vector3, spread = .68) => {
     axis.copy(hand).sub(hips.position).applyQuaternion(inverse.copy(hips.quaternion).invert())
       .sub(chest.position).applyQuaternion(inverse.copy(chest.quaternion).invert()).sub(shoulder.position)
     const distance = MathUtils.clamp(axis.length(), .04, .5249)
     axis.normalize()
     const along = (distance*distance + .27**2 - .255**2) / (2*distance)
     const away = Math.sqrt(Math.max(0, .27**2 - along*along))
-    first.set(.68*s,-1,elbowZ)
+    first.set(spread*s,-1,elbowZ)
     first.addScaledVector(axis, -first.dot(axis)).setLength(away).addScaledVector(axis, along)
     second.copy(axis).multiplyScalar(distance).sub(first)
     shoulder.quaternion.setFromUnitVectors(down, first.normalize())
@@ -429,14 +429,19 @@ export function armSolver({ hips, chest }: Rig, elbowZ = .4) {
 function lapPose(rig: Rig) {
   const reach = armSolver(rig), hand = new Vector3()
   const upper = new Quaternion(), lower = new Quaternion()
-  return (side: Rig['sides'][number], sit: number) => {
+  return (side: Rig['sides'][number], amount: number, onGround: boolean) => {
     const { shoulder, elbow, hip, s } = side
     upper.copy(shoulder.quaternion)
     lower.copy(elbow.quaternion)
-    hand.set(.125*s,rig.hips.position.y + .165 - .245*Math.cos(hip.rotation.x),-.245)
-    reach(side,hand)
-    shoulder.quaternion.slerp(upper,1-sit)
-    elbow.quaternion.slerp(lower,1-sit)
+    if (onGround) {
+      // Hai gối co khác nhau nên mỗi tay bám theo đúng khớp gối bên mình.
+      hand.copy(side.knee.position).applyQuaternion(hip.quaternion).add(hip.position).add(rig.hips.position)
+      hand.y += .144
+      hand.z -= .103
+    } else hand.set(.125*s,rig.hips.position.y + .165 - .245*Math.cos(hip.rotation.x),-.245)
+    reach(side,hand,onGround ? 2.5 : .68)
+    shoulder.quaternion.slerp(upper,1-amount)
+    elbow.quaternion.slerp(lower,1-amount)
   }
 }
 
@@ -538,7 +543,7 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     const idle = (1-walk)*(1-air)
     const shift = Math.sin(time*1.31)*idle
     const wind = Math.sin(weather.elapsed*3.1) + .36*Math.sin(weather.elapsed*7.4)
-    const rain = motion.sit === undefined ? weather.rain : 0
+    const rain = motion.rest !== undefined || motion.sit === undefined ? weather.rain : 0
     hips.position.y = MathUtils.lerp(.821 - .044*swing*swing, .79 - .06*bounce, sprint) + air*.025
     hips.position.x = (.021 - .009*run) * stride * Math.cos(angle - .18*TAU) + .014*shift
     hips.rotation.y = .11*drive*run
@@ -553,17 +558,19 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       .042*Math.cos(time*6)+.22*drive*run+.11*rain*wind, -1.07+.14*wind+.47*sprint-.09*rain)
 
     const sit = MathUtils.smoothstep(motion.sit ?? 0,0,1)
+    const rest = MathUtils.smoothstep(motion.rest ?? 0,0,1)
+    const seated = sit || rest
     const seat = motion.seatHeight ?? .45
     const gap = Math.max(0,seat-.44)*sit
-    if (sit) {
-      // Chuyển trọng tâm ra trước khi đứng lên và hạ người xuống đệm.
-      const lean = sit*(1-sit)
-      hips.position.y = MathUtils.lerp(hips.position.y,seat+.124,sit)
-      hips.position.x *= 1-sit
-      chest.rotation.x = MathUtils.lerp(chest.rotation.x,-.108+.013*breath,sit)-.97*lean
-      chest.rotation.z *= 1-sit
-      head.rotation.x += .12*sit+.37*lean
-      ribbon.rotation.x += .33*sit
+    if (seated) {
+      // Chuyển trọng tâm ra trước khi ngồi xuống và đứng lên.
+      const lean = seated*(1-seated)
+      hips.position.y = MathUtils.lerp(hips.position.y,rest ? .113 : seat+.124,seated)
+      hips.position.x *= 1-seated
+      chest.rotation.x = MathUtils.lerp(chest.rotation.x,-.108+.013*breath-.046*rain,seated)-.97*lean
+      chest.rotation.z *= 1-seated
+      head.rotation.x += .12*seated+.37*lean
+      ribbon.rotation.x += .33*seated
     }
 
     // Động học nghịch giúp bàn chân trụ đặt đúng mặt đất trong từng bước đi.
@@ -578,6 +585,10 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       if (sit) {
         toe = MathUtils.lerp(toe,-.65*gap,sit)
         forward = MathUtils.lerp(forward,.361+.018*s+.12*gap*Math.sin(time*2+s),sit)
+      } else if (rest) {
+        // Gập một chân sát người hơn, thả chân còn lại ra trước và tì hai gót lên đất.
+        toe = MathUtils.lerp(toe,.48+.19*s,rest)
+        forward = MathUtils.lerp(forward,.455+.06*s,rest)
       }
       // Khi nhón gót, cổ chân chuyển quanh mũi giày để đế không xuyên đất.
       const sole = .112*Math.cos(toe) + (toe < 0 ? -.19 : .092)*Math.sin(toe)
@@ -585,13 +596,13 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       const height = hips.position.y - ankle - gap
       const bend = Math.acos(Math.min(1, Math.hypot(forward, height)/(2*legLength)))
       hip.rotation.x = Math.atan2(forward,height) + bend
-      hip.rotation.z = MathUtils.lerp(-.02*shift,.051*s,sit)
+      hip.rotation.z = MathUtils.lerp(-.02*shift,.051*s,seated)
       knee.rotation.x = -2*bend
       foot.rotation.x = toe - hip.rotation.x + 2*bend
       shoulder.rotation.set(-(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72, 0,
         s*(.18 + .03*breath + .07*sprint + .045*rain + air*(motion.vertical < 0 ? .86 : .44)))
       elbow.rotation.set(.225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46,0,0)
-      if (sit) lap(side,sit)
+      if (seated) lap(side,rest ? MathUtils.smoothstep(rest,0,.42) : sit,rest>0)
     }
     rig.syncPose(true,rain>.18)
   })

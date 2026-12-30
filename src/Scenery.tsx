@@ -5,6 +5,7 @@ import {
   BufferGeometry, Color, DynamicDrawUsage, Fog, Frustum, InstancedBufferAttribute, InstancedBufferGeometry,
   InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, RingGeometry, Sphere, Vector2, Vector3,
 } from 'three'
+import { lookoutBench } from './rest'
 import { Waypost } from './Structures'
 import { KhmerTemple, Maitreya, VanLinh } from './Temples'
 import { Paddies } from './Paddies'
@@ -314,7 +315,7 @@ export function Scenery() {
     <Lake />
     <RainRings />
     <Fence />
-    <group position={[13.9, 15.64, -30]}>
+    <group position={[lookoutBench.x,lookoutBench.y,lookoutBench.z]}>
       {[-0.94, 0.94].map(x => <mesh key={x} position={[x, 0, 0]} castShadow>
         <boxGeometry args={[0.18, 1.1, 0.28]} />
         <meshLambertMaterial color="#713e25" />

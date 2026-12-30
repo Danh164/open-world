@@ -5,7 +5,7 @@ import {
   CapsuleCollider, CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useBeforePhysicsStep, useRapier,
   type RapierCollider, type RapierRigidBody,
 } from '@react-three/rapier'
-import { Group, MathUtils, Vector3 } from 'three'
+import { Group, MathUtils, Quaternion, Vector3 } from 'three'
 import { actionRange, closestSpot, people, spotById } from './story'
 import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
 import { buildings, villageY, avoidTraffic, inMarket } from './village'
@@ -14,6 +14,7 @@ import { allSites, gardenProps, onPier, pondPalms, shoreStep, siteAt, stove } fr
 import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
 import { Ride } from './Rides'
+import { groundRest, lookoutBench, outdoorSeat, restWarning, type RestPose } from './rest'
 import { Traveler } from './Traveler'
 import { FishingRig } from './FishingRig'
 import { footfall, motorSound } from './audio'
@@ -67,7 +68,7 @@ export function Obstacles() {
       return <CuboidCollider key={'rai' + i} position={[(v.x+a.x)/2, (v.y+a.y)/2+.38, (v.z+a.z)/2]}
         rotation={[0, angle, 0]} args={[.085, .51, v.distanceTo(a)/2+.05]} />
     })}
-    <CuboidCollider position={[13.9, 15.82, -30]} args={[1.21, .4, .33]} />
+    <CuboidCollider position={[lookoutBench.x,lookoutBench.y+.18,lookoutBench.z]} args={[1.21, .4, .33]} />
     <CuboidCollider args={[2.5, 6, 2.5]} position={[tower.x, tower.y + 5, tower.z]} />
     <CuboidCollider args={[3.5, 2.5, 2.8]} position={[tower.x + 5.9, tower.y + 1.9, tower.z]} />
   </RigidBody>
@@ -104,6 +105,12 @@ export function Player() {
   const shape = useRef<RapierCollider>(null)
   const model = useRef<Group>(null)
   const shadow = useRef<ShadowType>(null!)
+  const traveler=useRef<Group>(null!)
+  const rest=useMemo(()=>({
+    pose:null as RestPose|null, amount:0,
+    normal:new Vector3(), up:new Vector3(0,1,0), tilt:new Quaternion(),
+    probe:new rapier.Ray(new Vector3(),new Vector3()),
+  }),[rapier])
   const { drive, riding, motion, pivot, ray, velocity, controller, follow, sight, down } = useMemo(() => {
     const controller = world.createCharacterController(0.017)
     controller.enableSnapToGround(0.32)
@@ -113,7 +120,7 @@ export function Player() {
       controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
       drive: { speed:0, heading:origin.yaw, mode:'foot' as Mode },
       riding: { speed:0, steer:0, throttle:0, pitch:0, paused:false },
-      motion: { speed: 0, grounded: false, vertical: 0, paused: false, jumped: false },
+      motion: { speed: 0, rest:0, sit:0, seatHeight:0, grounded: false, vertical: 0, paused: false, jumped: false },
       follow: { fishing:0, range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
     }
   }, [world, rapier])
@@ -127,6 +134,10 @@ export function Player() {
     const boosted=state.pantry.boost>0
     if (!boosted) runningTicks.current=0
     const water=calendar.season==='flood' ? floodLevel : 0
+    if (input.transfer || input.reset || mode!=='foot' || state.fishing) {
+      rest.pose=null
+      motion.rest=motion.sit=rest.amount=0
+    }
     if (mode!==drive.mode) {
       Object.assign(drive,{mode,speed:0,heading:view.yaw})
       Object.assign(riding,{speed:0,steer:0,throttle:0,pitch:0})
@@ -172,6 +183,42 @@ export function Player() {
     const right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + input.stickX
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
     const p = player.translation()
+    if (state.resting || rest.pose) {
+      let requested=state.resting && !right && !forward && !input.jump
+      if (requested && !rest.pose) {
+        if (!motion.grounded) {
+          if (motion.jumped) useGame.setState({resting:false})
+        } else {
+          const choice=outdoorSeat(p)
+          const footY=p.y-offset
+          const free=(x:number,y:number,z:number)=>{
+            rest.probe.origin={x:p.x,y:footY+.21,z:p.z}
+            rest.probe.dir={x,y,z}
+            return !world.castRay(rest.probe,1,true,rapier.QueryFilterFlags.ONLY_FIXED)
+          }
+          rest.pose=choice ?? groundRest(p,follow.facing,water,free)
+          if (!rest.pose) useGame.setState({resting:false,notice:restWarning})
+        }
+      }
+      if (rest.pose?.kind==='ground' && rest.pose.y<water+.18) requested=false
+      if (!requested && state.resting) useGame.setState({resting:false})
+      if (rest.pose) {
+        // Giữ thân vật lý và điểm lưu ở vị trí đứng an toàn. Chỉ dịch mô hình
+        // lên ghế, để khi đứng dậy nhân vật luôn ở phía ngoài vật cản.
+        const ground=rest.pose.kind==='ground'
+        const duration=ground ? .66 : .56
+        rest.amount=clamp(rest.amount+(requested?dt:-dt)/duration,0,1)
+        motion.rest=ground?rest.amount:0
+        motion.sit=ground?0:rest.amount
+        motion.seatHeight=rest.pose.seatHeight
+        motion.speed=motion.vertical=follow.buffer=0
+        velocity.set(0,0,0)
+        input.jump=false
+        player.setNextKinematicTranslation(p)
+        if (rest.amount===0) rest.pose=null
+        return
+      }
+    }
     if (mode==='foot') {
       const speed = (state.running ? (boosted ? 8.4 : 7) : 3.55) / Math.max(1, Math.hypot(right, forward))
       const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
@@ -294,14 +341,50 @@ export function Player() {
     model.current.position.y=MathUtils.damp(model.current.position.y,stepUp-offset,28,dt)
     model.current.getWorldPosition(pivot)
     const { x, y, z } = pivot
+    const pose=rest.pose
+    const blend=MathUtils.smoothstep(rest.amount,0,1)
+    if (traveler.current) {
+      const figure=traveler.current
+      figure.position.set(0,0,0)
+      figure.quaternion.identity()
+      if (pose) {
+        const {facing}=follow
+        const yaw=pose.yaw-facing
+        const turn=Math.atan2(Math.sin(yaw),Math.cos(yaw))*MathUtils.smoothstep(rest.amount,0,.75)
+        const dx=pose.x-x,dz=pose.z-z
+        const sin=Math.sin(facing),cos=Math.cos(facing)
+        const groundY=pose.kind==='ground'?MathUtils.clamp(pose.y-y,-.07,.07):pose.y-y
+        figure.position.set(dx*cos-dz*sin,groundY,dx*sin+dz*cos).multiplyScalar(blend)
+        rest.normal.set(-pose.slopeX*cos+pose.slopeZ*sin,1,-pose.slopeX*sin-pose.slopeZ*cos).normalize()
+        rest.tilt.setFromUnitVectors(rest.up,rest.normal)
+        figure.quaternion.slerp(rest.tilt,blend)
+        figure.rotateY(turn)
+      }
+    }
     const jumpHeight = motion.grounded ? 0 : Math.max(0, y - floorAt(x,z))
     shadow.current.position.y = 0.033 - jumpHeight
-    shadow.current.material.opacity = 0.53 / (1 + jumpHeight * 2)
+    shadow.current.material.opacity = 0.53 * (1-(pose && pose.kind!=='ground'?blend:0)) / (1 + jumpHeight * 2)
     follow.y = MathUtils.damp(follow.y, y, motion.grounded ? 23 : 10, dt)
-    const { yaw, pitch, distance } = view
+    const {pitch,distance}=view
+    let yaw=view.yaw
+    const underRoof=pose?.kind==='porch' || pose?.kind==='market'
+    if (underRoof) {
+      // Giữ máy quay ở phía lối đi, tránh nhìn xuyên vách nhà hoặc sạp.
+      const front=pose.yaw===0?Math.PI:0
+      const angle=Math.atan2(Math.sin(yaw-front),Math.cos(yaw-front))
+      const limit=size.width<size.height ? .72 : 1.05
+      yaw+=(clamp(angle,-limit,limit)-angle)*blend
+    }
     const altitude = (mode==='boat'?1.02:1.4) + distance * 0.144
     pivot.y = follow.y + altitude - Math.max(0, 4.6 - follow.range) * 0.23
     ray.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+    if (pose) {
+      const focus=pose.kind==='ground' ? .87 : pose.y-y+1.14
+      pivot.y=MathUtils.lerp(pivot.y,follow.y+focus,blend)
+      pivot.x=MathUtils.lerp(x,pose.x,blend)
+      // Ghế dưới mái nằm trong khối va chạm, dùng điểm đứng làm gốc dò camera.
+      if (!underRoof) pivot.z=MathUtils.lerp(z,pose.z,blend)
+    }
     // Vật cản là tĩnh. Không dò lại cả tia khi người chơi đứng yên.
     if (lastCamera.pivot.distanceToSquared(pivot)>.000001 || lastCamera.yaw!==yaw ||
         lastCamera.pitch!==pitch || lastCamera.distance!==distance) {
@@ -316,6 +399,7 @@ export function Player() {
     // Trượt lại gần vai khi buông câu. Giữ nguyên góc nhìn khám phá để trả lại khi cất cần.
     follow.fishing=MathUtils.damp(follow.fishing,fishing?1:0,8,dt)
     let heading=yaw, elevation=pitch, range=follow.range
+    if (pose) range*=1-.18*blend
     if (follow.fishing>.001) {
       const blend=follow.fishing
       const aspect=size.width/size.height
@@ -332,7 +416,9 @@ export function Player() {
     camera.rotation.set(-elevation, -heading, 0, 'YXZ')
     camera.updateMatrixWorld()
     const state = useGame.getState()
-    const meters = separation(pivot, state.target)
+    const meters = separation({x,z}, state.target)
+    const nearSeat=mode==='foot' && outdoorSeat({x,z})!==null
+    if (state.nearSeat!==nearSeat) useGame.setState({nearSeat})
     Object.assign(location, { x, y, z, yaw:heading, meters: Math.round(meters) })
     if (!follow.ready) {
       follow.ready = true
@@ -359,7 +445,9 @@ export function Player() {
   return <RigidBody ref={body} position={spawn} type="kinematicPosition" colliders={false}>
     <CapsuleCollider ref={shape} args={[half, radius]} />
     <group ref={model} position-y={-offset} visible={mode!=='race'}>
-      {mode==='foot' ? <Traveler motion={motion} onStep={() => footfall('step', motion.speed)} /> :
+      {mode==='foot' ? <group ref={traveler} name="traveler-outdoors">
+        <Traveler motion={motion} onStep={() => footfall('step', motion.speed)}/>
+      </group> :
         mode!=='race' && <Ride mode={mode} motion={riding}/>}
       {fishing && <FishingRig/>}
       <Shadow ref={shadow} visible={mode!=='boat'} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />

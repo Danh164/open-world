@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, Color, DoubleSide, Fog, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { porchStools, porchTableZ } from './rest'
 import { Batch } from './Flora'
 import { useGame } from './game'
 import { calendar } from './calendar'
@@ -238,11 +239,11 @@ function porch(d:Timber,lamp:Timber,level:number) {
     }
   }
   // Một bàn trà dưới cửa sổ, ghế đẩu và ấm men xanh.
-  for(const x of [1.935,2.809,3.685]) {
+  for(const x of [...porchStools,2.809]) {
     const table=x===2.809
     const h=table?.671:.402,r=table?.386:.214
-    d.urn(wood,x,.536,2.374,[[0,r*.69],[h-.081,r*.461],[h-.073,r],[h,r]])
-    d.urn(cane,x,.536+h,2.374,[[0,r],[.024,0]])
+    d.urn(wood,x,.536,porchTableZ,[[0,r*.69],[h-.081,r*.461],[h-.073,r],[h,r]])
+    d.urn(cane,x,.536+h,porchTableZ,[[0,r],[.024,0]])
   }
   d.urn(jade,2.809,1.227,2.37,[[0,.098],[.084,.176],[.198,.134],[.226,.08],[.235,0]])
   d.rod(jade,p(2.89,1.312,2.37),p(3.049,1.426,2.37),.068,.031)

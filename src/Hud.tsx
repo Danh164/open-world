@@ -2,7 +2,7 @@ import { RoomHUD } from './RoomHUD'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
-  Compass as Explore, CircleStop, Zap, Settings2, Volume2, VolumeX, X,
+  Compass as Explore, CircleStop, Sofa, Zap, Settings2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { Activities, DayButton, RaceHUD, RaceIntro, RaceOptions, RidingStatus } from './ActivityUI'
 import { labels, readings } from './performance'
@@ -92,7 +92,7 @@ function Look() {
     onContextMenu={e => e.preventDefault()} />
 }
 
-function TouchControls({indoor=false}:{indoor?:boolean}) {
+function TouchControls({stickOnly=false}:{stickOnly?:boolean}) {
   const { running, toggleRun, mode, toggleRide } = useGame()
   const thumb = useRef<HTMLSpanElement>(null!)
   const active = useRef<number | null>(null)
@@ -123,7 +123,7 @@ function TouchControls({indoor=false}:{indoor?:boolean}) {
       }}>
       <span ref={thumb} />
     </div>
-    {indoor?null:mode==='foot' ? <>
+    {stickOnly?null:mode==='foot' ? <>
     <button className="run" aria-pressed={running}
       onPointerDown={e => { if (e.button === 0) toggleRun() }}
       onClick={e => { if (e.detail === 0) toggleRun() }}>
@@ -146,6 +146,15 @@ function TouchControls({indoor=false}:{indoor?:boolean}) {
 
 function Keys({ children, name }: { children: ReactNode; name: string }) {
   return <span><span className="keys">{children}</span>{name}</span>
+}
+
+function RestButton() {
+  const {resting,nearSeat,toggleRest}=useGame()
+  return <button className="rest-button" aria-pressed={resting} onClick={toggleRest}
+    title={resting?'Đứng dậy (C)':nearSeat?'Ngồi ghế (C)':'Ngồi nghỉ (C)'}>
+    {resting?<Footprints/>:<Sofa/>}
+    {resting?'Đứng dậy':nearSeat?'Ngồi ghế':'Ngồi'}<kbd>C</kbd>
+  </button>
 }
 
 function Hints() {
@@ -178,12 +187,12 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room, resting } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
-  if (room) return <RoomHUD>{room==='walk' && <TouchControls indoor/>}</RoomHUD>
+  if (room) return <RoomHUD>{room==='walk' && <TouchControls stickOnly/>}</RoomHUD>
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
   const field=target.kind==='farm' ? farmPlaces.find(site=>site.id===target.id) : undefined
@@ -222,11 +231,12 @@ export function Hud() {
         <div className="progress-pages"><BookOpen size={13}/> {field ? 'Nhà cấp '+farm.level+' · '+farm.store.corn+' bắp' : garden ? 'Đã nấu '+harvest.cooked.length+'/'+vendors.length+' món' : market ? chatted+'/'+vendors.length+' người bán' : pages.length+'/7 trang'} <kbd>{field?'N':garden?'G':'J'}</kbd></div>
       </div>
     </button>}
-    {!fishing && <Prompt/>}
-    {!fishing && mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
+    {!fishing && !resting && <Prompt/>}
+    {!fishing && mode==='foot' && <RestButton/>}
+    {!fishing && !resting && mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
     <MiniMap />
-    {!fishing && showKeys && <Hints />}
-    {!fishing && <TouchControls />}
+    {!fishing && !resting && showKeys && <Hints />}
+    {!fishing && <TouchControls stickOnly={resting}/>}
   </main>
 }
 
@@ -281,6 +291,7 @@ function Menu() {
         <p>Đến gần một người rồi nhấn F hoặc chạm Trò chuyện. Nhấn 1, 2 hoặc chạm vào câu muốn hỏi. Bạn có thể đọc lại lời kể trong Sổ tay → Chuyện kể.</p>
         <p>Nhấn P hoặc mở Sổ tay → Bưu thiếp. Chọn một người để tìm món quà rồi ghé thăm họ. Khi trò chuyện, chọn Tặng quà và xác nhận. Chạm vào bưu thiếp để lật xem lời ông. Mỗi người giữ một tấm, bạn có thể sưu tập theo thứ tự tùy thích.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
+        <p>Đi bộ ngoài trời, nhấn C hoặc chọn Ngồi để nghỉ. Đến gần ghế gỗ ở điểm ngắm cảnh núi Cấm hay ghế đẩu ngoài hiên và hai bên sạp chợ để ngồi ghế. Nhấn C lần nữa hoặc di chuyển để đứng dậy.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Trước hiên, nhấn F để vào nhà hoặc U để nâng cấp. Bên trong, chạm ghế hoặc mép giường để ngồi. Nhấn E để ngồi ở chỗ gần nhất hoặc đứng dậy. Chọn Trang trí để kê đồ và đổi màu nhà. Nhấn F để ra sân.</p>
         <p>Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Tại ao, nhấn F để thả câu. Chờ phao chìm hẳn rồi nhấn Space hoặc chạm Giật cần. Giữ để thu dây, nhả khi dây căng, kéo tiếp khi lực giảm. Nhấn Esc hoặc chạm Cất cần để dừng. Chọn Đến bếp và nhấn F để nấu.</p>

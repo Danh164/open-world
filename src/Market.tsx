@@ -4,6 +4,7 @@ import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Fog, Group, Mesh, MeshBasicMaterial,
   SRGBColorSpace, Vector3 as V,
 } from 'three'
+import { marketStoolOffset } from './rest'
 import { Batch, palm } from './Flora'
 import { calendar } from './calendar'
 import { useGame } from './game'
@@ -351,8 +352,13 @@ function produce(g:Workshop,index:number) {
       const u=side*(1.86+.16*random()), v=-1.32+.081*random()
       g.rail(0xfdd695,[u,1.55,v],[u+random()*.1,1.79+.15*random(),v-.055],.009,.009,3)
     }
-    // Ghế thấp sát quầy, để trống lối khách qua lại.
-    const x=side*1.88
+  }
+}
+
+// Ghế thấp sát quầy vẫn còn khi người bán đã dọn hàng.
+function seats(g:Workshop) {
+  for (const side of [-1,1]) {
+    const x=side*marketStoolOffset
     g.box(cane,x,.446,-.02,.54,.094,.49)
     for(const i of [-1,1]) for(const j of [-1,1])
       g.rail(timber,[x+i*.194,.411,j*.167],[x+i*.237,0,j*.19],.043,.038,4)
@@ -409,6 +415,7 @@ function marketplace() {
   hall(shell,trim,lights,boards)
   for (let i=0;i<stalls.length;i++) {
     stall(shell,trim,lights,boards,i)
+    seats(trim)
     produce(goods,i)
   }
   goods.move(88,36.18)
