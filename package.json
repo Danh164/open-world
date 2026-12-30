@@ -1,6 +1,6 @@
 {
   "name": "that-son-huyen-bi",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "test:performance": "node tests/performance.mjs",
     "test:graphics": "node tests/graphics.mjs",
     "test:shop": "node tests/shop.mjs",
+    "test:postcards": "node tests/postcards.mjs",
     "test:farm": "node tests/farm.mjs",
     "test:harvest": "node tests/harvest.mjs",
     "test:village": "node tests/village.mjs",

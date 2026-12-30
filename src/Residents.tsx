@@ -9,6 +9,8 @@ import { calendar } from './calendar'
 import { useGame } from './game'
 import { stalls, villageY, marketOpen, walkers } from './village'
 import { vendors } from './vendors'
+import { contactMarker } from './contactMarker'
+import { giftReady } from './postcards'
 import { weather } from './weather'
 
 const skin='#e8a06b', hair='#38272b', navy='#243749', straw='#f6bc68'
@@ -76,11 +78,8 @@ function residents() {
   }
   basket.oval('#ff9d36',[0,-.074,-.045],[.076,.081,.074],6)
   const baskets=batch(basket)
-  const mark=new Part()
-  mark.oval('#ffda81',[0,0,0],[.173,.161,.025],12)
-  mark.oval('#174637',[0,0,.012],[.154,.142,.025],12)
-  for (const x of [-.069,0,.069]) mark.oval('#fff6cc',[x,0,.04],[.019,.019,.01],5)
-  const markers=batch(mark,true)
+  const markers=batch(contactMarker(false),true)
+  const gifts=batch(contactMarker(true),true)
 
   const disc=new CircleGeometry(.47,12).rotateX(-Math.PI/2)
   const tint=new Float32Array(disc.getAttribute('position').count*4)
@@ -104,7 +103,7 @@ function residents() {
   function update(cx:number,cz:number,lite:boolean) {
     root.visible=Math.abs(cx-88)<84 && Math.abs(cz-51)<63
     if (!root.visible) return
-    const {met}=useGame.getState()
+    const game=useGame.getState()
     for (const mesh of meshes) mesh.count=0
     for (let i=0;i<8;i++) {
       const counter=stalls[i],walker=walkers[i-4]
@@ -140,8 +139,11 @@ function residents() {
         put(hands,0,-.282,0,selling ? .78+.23*Math.sin(3*t+s) : carry?.19:.27,0,-s*.115,undefined,elbow)
         if (carry) put(baskets,.398,y-.174,-.032+.17*stride,0,.45)
       }
-      if (selling && dist<19*19 && !met.includes(vendors[i].role)) {
-        put(markers,.32*counter.face,1.85+.04*Math.sin(t*2),-1.55,0,Math.atan2(dx,dz-.96)-yaw)
+      if (selling && dist<19*19) {
+        const {role}=vendors[i]
+        const ready=giftReady(game,role)
+        if (ready || !game.met.includes(role))
+          put(ready?gifts:markers,.32*counter.face,1.85+.04*Math.sin(t*2),-1.55,0,Math.atan2(dx,dz-.96)-yaw)
       }
     }
     for(const mesh of meshes) {

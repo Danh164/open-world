@@ -7,6 +7,7 @@ import { Activities, DayButton, RaceHUD, RaceIntro, RaceOptions, RidingStatus } 
 import { labels, readings } from './performance'
 import { heat, raceLength } from './activities'
 import { Encounter, Journal, Prompt } from './Journal'
+import { Postcards } from './Album'
 import { chapterById, taskName } from './story'
 import { connectAudio } from './audio'
 import { vendors } from './vendors'
@@ -244,6 +245,7 @@ function Menu() {
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
     {panel==='farm' || panel==='work' ? <FarmPanel key={panel}/>
+      : panel==='postcards' ? <Postcards/>
       : panel==='fishing' ? <Fishing onCatch={catchFish} onClose={()=>open(null)} count={harvest.stock.fish} limit={limit}/>
       : panel==='kitchen' ? <Kitchen/> : panel==='map' ? <Atlas /> : panel==='bag' ? <Bag/> : panel==='journal'? <Journal/> : panel==='encounter'? <Encounter/> : <div className="paper">
       {panel !== 'pause' && panel !== 'arrived' && panel!=='result' &&
@@ -269,13 +271,14 @@ function Menu() {
         </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, xu, đồ ăn, nguyên liệu, các món đã nấu, nhà, cây trồng, gà, kho nông sản, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, bưu thiếp, xu, đồ ăn, nguyên liệu, các món đã nấu, nhà, cây trồng, gà, kho nông sản, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
       {panel === 'guide' && <>
         <p>Tôi về An Giang với cuốn nhật ký thiếu trang của ông nội. Thầy An ở đầu đường lên núi Cấm có thể giúp tôi tìm trang đầu tiên.</p>
         <p>Đến gần một người rồi nhấn F hoặc chạm Trò chuyện. Nhấn 1, 2 hoặc chạm vào câu muốn hỏi. Bạn có thể đọc lại lời kể trong Sổ tay → Chuyện kể.</p>
+        <p>Nhấn P hoặc mở Sổ tay → Bưu thiếp. Chọn một người để tìm món quà rồi ghé thăm họ. Khi trò chuyện, chọn Tặng quà và xác nhận. Chạm vào bưu thiếp để lật xem lời ông. Mỗi người giữ một tấm, bạn có thể sưu tập theo thứ tự tùy thích.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Thả câu, chờ phao chìm rồi nhấn Space hoặc chạm Giật cần. Chọn Đến bếp và nhấn F để nấu.</p>
@@ -289,6 +292,7 @@ function Menu() {
           <dt>Lái · Phanh</dt><dd>W A S D · Space</dd>
           <dt>Tương tác · Sổ tay</dt><dd>F · J</dd>
           <dt>Chọn câu hỏi</dt><dd>1 hoặc 2</dd>
+          <dt>Bưu thiếp của ông</dt><dd>P</dd>
           <dt>Nhà mình · Nông sản</dt><dd>N</dd>
           <dt>Túi đồ · Vườn và bếp</dt><dd>I · G</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>

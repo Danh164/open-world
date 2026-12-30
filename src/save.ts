@@ -9,6 +9,7 @@ import { emptyProgress, knownIds, nextTask, type Progress } from './story.ts'
 export const slot = 'that-son:journey:1'
 export type Position = { x:number; z:number; yaw:number; pitch:number }
 export type Journey = Progress & {
+  cards: string[]
   farm: Farm
   harvest: Harvest
   pantry: Pantry
@@ -17,7 +18,7 @@ export type Journey = Progress & {
   destination: string
 }
 export function fresh():Journey {
-  return { ...emptyProgress(), farm:newFarm(), harvest:newHarvest(), pantry:newPantry(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
+  return { ...emptyProgress(), cards:[], farm:newFarm(), harvest:newHarvest(), pantry:newPantry(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
 }
 
 function safePosition(value:Position) {
@@ -39,6 +40,9 @@ export function decode(raw:string|null):Journey {
     }
     // Chỉ khôi phục những trang đã hoàn thành đủ các bước trước đó.
     data.pages=data.pages.filter(id=>!nextTask(data,id))
+    if (Array.isArray(record.cards)) {
+      for (const id of record.cards) if (data.met.includes(id) && !data.cards.includes(id)) data.cards.push(id)
+    }
     data.farm=readFarm(record.farm)
     data.harvest=readHarvest(record.harvest)
     data.pantry=readPantry(record.pantry,data.found.length,data.pages.length)
@@ -54,7 +58,7 @@ export function decode(raw:string|null):Journey {
   } catch { return fresh() }
 }
 
-export function encode(p:Progress & {pantry?:Pantry;harvest?:Harvest;farm?:Farm},tracked:string|null,destination:string,position:Position) {
-  return JSON.stringify({version:1, visited:p.visited, met:p.met, found:p.found, pages:p.pages,
+export function encode(p:Progress & {pantry?:Pantry;harvest?:Harvest;farm?:Farm;cards?:string[]},tracked:string|null,destination:string,position:Position) {
+  return JSON.stringify({version:1, visited:p.visited, met:p.met, found:p.found, pages:p.pages,cards:p.cards ?? [],
     tracked,destination,position,farm:p.farm ?? newFarm(),harvest:p.harvest ?? newHarvest(),pantry:p.pantry ?? newPantry(p.found.length,p.pages.length)})
 }

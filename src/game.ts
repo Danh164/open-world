@@ -2,6 +2,7 @@ import { bikeRestricted, boatStarts, heat, landing, newHeat, raceExit, raceLengt
 import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, reward, type Pantry } from './pantry'
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
+import { cardFor, closed, giftStop, present, type Trip } from './postcards'
 import { farmAt } from './homestead'
 import { newFarm, work, type Farm, type FarmAction } from './farm'
 import { cookMeal, gather, ingredientNames, newHarvest, siteAt, type Harvest } from './harvest'
@@ -14,7 +15,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | 'farm' | 'work' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'fishing' | 'farm' | 'work' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -68,6 +69,9 @@ export const location = {
 }
 
 type Game = Progress & {
+  cards:string[]
+  give:()=>boolean
+  giftTrip:(role:string,trip:Trip)=>void
   farm:Farm
   manage:(action:FarmAction)=>boolean
   harvest:Harvest
@@ -125,6 +129,32 @@ export const useGame = create<Game>((set, get) => ({
   pantry:saved.pantry,
   harvest:saved.harvest,
   farm:saved.farm,
+  cards:saved.cards,
+  give() {
+    const state=get()
+    const role=state.encounter
+    if (!role || role!==state.nearby || state.panel!=='encounter' || state.mode!=='foot' ||
+        input.reset || input.transfer) return false
+    const here=marketAction(location,calendar.hour) ?? closestSpot(state,location,state.target.id)?.id
+    if (role!==here) return false
+    const changes=present(state,role)
+    if (!changes) return false
+    set(changes)
+    return true
+  },
+  giftTrip(role,trip) {
+    const state=get()
+    const card=cardFor(role)
+    if (!card || state.mode==='race' || !(state.panel==='postcards' ||
+        (state.panel==='encounter' && state.encounter===role))) return
+    const stop=giftStop(card,trip)
+    if (closed(stop,calendar.hour)) return state.open('activities')
+    // Đi thăm người quen vẫn giữ nguyên đích và chương đang theo dõi.
+    clearInput()
+    input.reset=false
+    input.transfer=stop
+    set({mode:'foot',panel:null,nearby:null,notice:'',reached:false})
+  },
   manage(action) {
     const s=get()
     const site=farmAt(location)
@@ -295,7 +325,7 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -363,7 +393,7 @@ export function autoSave() {
     }
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
-    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry ||
+    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry || a.cards!==b.cards ||
         a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && !!a.panel) ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
@@ -385,7 +415,7 @@ export function turn(dx: number, dy: number) {
 }
 
 export function handleKeys() {
-  const shortcuts:Record<string,Panel>={KeyN:'farm',KeyI:'bag',KeyV:'activities',KeyG:'kitchen',KeyM:'map',KeyJ:'journal',KeyH:'guide'}
+  const shortcuts:Record<string,Panel>={KeyN:'farm',KeyI:'bag',KeyV:'activities',KeyG:'kitchen',KeyM:'map',KeyJ:'journal',KeyP:'postcards',KeyH:'guide'}
   const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE',
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {

@@ -1,4 +1,33 @@
-# Thất Sơn Huyền Bí · Giai đoạn 10
+# Thất Sơn Huyền Bí · Giai đoạn 11
+
+## Thiết kế ngắn · Quà quê và bưu thiếp của ông
+
+Trong bản **0.11.0**, tám người quen giữ tám bưu thiếp do ông vẽ. Mang một món quà đến thăm từng người để nghe thêm một kỷ niệm. Chạm vào tranh để lật xem lời ông viết ở mặt sau. Khi đủ tám tấm, mở bộ sưu tập để đọc đoạn kết **Trang thứ chín**. Đây là câu chuyện hư cấu riêng của gia đình nhân vật. Bạn có thể tìm bảy trang nhật ký theo cách cũ mà không cần tặng quà.
+
+### Tấm thiếp đầu tiên
+
+1. Nhấn **P** hoặc vào **Sổ tay → Bưu thiếp**. Chọn **Dì Sáu**. Hành trình mới có sẵn một trái bắp, nên bạn có thể chọn **Gặp dì Sáu** ngay.
+2. Khi thấy hộp quà trên đầu dì, nhấn **F** hoặc chạm **Trò chuyện**. Chọn **Tặng quà** để xem trước. Chọn **Trò chuyện** để quay lại nếu bạn muốn để dành bắp cho gà. Kho chỉ thay đổi sau khi bấm **Tặng 1 bắp**.
+3. Tặng bắp để mở bức **Chiếc giỏ có cánh**. Chạm vào tranh để đọc lời nhắn, chạm lần nữa để xem mặt tranh. Tải lại rồi nhấn **P**. Bộ sưu tập vẫn ghi 1/8 và bạn có thể đọc lại cuộc trò chuyện.
+4. Chọn **Thầy An** để thử tìm quà. Ban ngày, chọn **Ghé chỗ dì Bảy**, nhấn **F** rồi mua bánh với 3 xu. Mở lại **P → Thầy An → Gặp thầy An**. Nhấn **F → Tặng quà** và xác nhận. Mỗi người chỉ nhận một món trong cả hành trình.
+
+### Tám món quà
+
+| Người nhận | Món quà | Cách chuẩn bị | Tên tranh |
+| --- | --- | --- | --- |
+| Thầy An | Bánh bò thốt nốt | Sạp dì Bảy hoặc nấu gạo với thốt nốt | Ghế gỗ lưng chừng núi |
+| Dì Sáu | Bắp | Kho nhà, luống bắp hoặc quầy nông sản | Chiếc giỏ có cánh |
+| Cô Ba | Xoài dầm muối ớt | Sạp chú Lộc hoặc nấu xoài với thốt nốt | Nắp hũ màu xanh |
+| Chú Tư | Bún cá bông súng | Gánh bún anh Tâm hoặc nấu cá với gạo | Theo bóng cò bay |
+| Dì Bảy | Trứng | Cho gà ăn bắp, ra sân chờ rồi nhặt trứng | Mẻ bánh đầu ngày |
+| Chú Lộc | Xoài | Cây xoài hoặc quầy nông sản | Buồm lá chuối |
+| Cô Hạnh | Bông điên điển | Luống điên điển hoặc quầy nông sản | Sau cơn mưa |
+| Anh Tâm | Cá | Câu ở ao làng hoặc mua ở quầy nông sản | Chỗ ngồi để dành |
+
+- Hộp quà hiện khi có sẵn món phù hợp và người nhận còn giữ thiếp. Ghé chợ từ 05:00 đến trước 18:00. Khi chợ nghỉ, chọn **Đổi giờ** để mở bảng hoạt động và tự chọn giờ.
+- Đi nhanh từ bộ sưu tập giữ nguyên nhiệm vụ hoặc điểm đến đang theo dõi. Gặp nhân vật vẫn tính vào hành trình như khi tự đi bộ tới. Tặng quà chỉ trừ một món trong kho tương ứng và giữ nguyên xu cùng thời gian chạy nhanh.
+- Game lưu danh sách người đã tặng quà trong trường `cards` của `that-son:journey:1`. Bản lưu cũ bắt đầu với bộ sưu tập trống. Chơi lại từ đầu sẽ xóa cả bộ sưu tập.
+- `src/postcards.ts` chứa lời kể, điểm hẹn và quy tắc tặng. `src/Album.tsx` hiển thị bộ sưu tập và hai mặt của thiếp. `src/CardPicture.tsx` tải tranh SVG trong `src/HillCards.tsx` và `src/VillageCards.tsx` khi cần. `src/contactMarker.ts` dựng biểu tượng trên đầu người nhận bằng mã 3D.
 
 ## Bản 0.10.1 · Trò chuyện
 
@@ -125,7 +154,7 @@ Bản **0.7.0** thêm một xóm nhỏ trên đường từ chân núi Cấm san
 
 1. Nhấn **V** hoặc chạm đồng hồ **Hoạt động**, chọn **Ghé chợ quê**. Nếu muốn đi theo đường làng, nhấn **M → Cảnh quan → Chợ quê → Đặt đích** rồi đi theo vạch vàng. Bản đồ có 15 mốc.
 2. Đi bộ qua dây cờ vào giữa hai hàng sạp để ghi địa danh. Xe máy tự dừng và nhân vật xuống xe khi vào sân. Chợ mở từ **05:00 đến trước 18:00** trong game. Ngoài giờ, chạm **Chợ nghỉ · Đổi giờ → Ban ngày → Áp dụng thay đổi**.
-3. Đi chếch sang một bên, đứng trước sạp có biểu tượng ba chấm. Nhấn **F** hoặc chạm **Trò chuyện**. Mỗi lần gặp một người mới, bộ đếm tăng lên và biểu tượng ở sạp đó biến mất. Bạn có thể ghé lại nghe kể mà không ghi trùng.
+3. Đi chếch sang một bên, đứng trước sạp có biểu tượng ba chấm hoặc hộp quà. Nhấn **F** hoặc chạm **Trò chuyện**. Mỗi lần gặp một người mới, bộ đếm tăng lên và biểu tượng ba chấm biến mất. Hộp quà vẫn hiện nếu có sẵn món để tặng. Bạn có thể ghé lại nghe kể mà không ghi trùng.
 4. Mở **J → Món ăn** hoặc **Chuyện kể** để xem ghi chép. Cùng với bốn người trong hành trình chính, mỗi mục có tám ghi chép. Ghé chợ là hoạt động tự chọn. Để tiếp tục tìm trang nhật ký, vào **J → Nhiệm vụ**, chọn chương đang làm rồi **Theo dõi**.
 
 | Vị trí nhìn từ cổng | Người bán | Ghi chép món ăn |
@@ -206,6 +235,26 @@ Trên điện thoại chưa có thiết lập cũ, game bắt đầu ở chế �
 - **Khởi động.** Tạo nền bản đồ bằng Web Worker và OffscreenCanvas song song với lúc tải mô-đun 3D. Nếu thiết bị thiếu hỗ trợ hoặc nền chưa sẵn sàng, game vẽ bằng canvas trên trang. Không cần tải hình nền bên ngoài.
 - **Ao và vườn.** Cá, gợn nước và hơi bếp dùng instancing. Cảnh ở xa lược bỏ lửa, hơi nước và đồ trang trí nhỏ. Khi cây đang chờ cho quả, hình học vườn chỉ đổi trạng thái hiển thị khi danh sách cây đã hái thay đổi.
 - **Nhà và sân.** Các chi tiết nhà được gộp vào lưới, giảm khi nhìn xa. Đàn gà dùng chung lưới cho từng phần thân, đầu, chân và bóng. Cây trên luống chỉ đổi mô hình khi sang giai đoạn mới.
+
+### Kết quả đo giai đoạn 11
+
+Bản tĩnh **0.11.0** chạy trên Chrome 159, Apple M1, ANGLE Metal. Kịch bản `npm run test:performance` dùng khung nhìn cảm ứng mô phỏng 844 × 390, tỉ lệ điểm ảnh thiết bị 2, đồ họa Vừa, vùng vẽ WebGL 844 × 390, thời tiết tự động và tắt âm thanh. Mỗi cảnh chơi đo bốn giây. P95 là thời gian mà 95% khung hình hoàn thành trong khoảng đó hoặc nhanh hơn. Các số đo này chưa xác nhận mục tiêu 30 FPS trên điện thoại tầm trung thật.
+
+| Cảnh | FPS trung bình | P95 | Lượt vẽ | Tam giác |
+| --- | ---: | ---: | ---: | ---: |
+| Núi Cấm | 60 | 17,3 ms | 94 | 192.200 |
+| Trà Sư | 60 | 17,2 ms | 77 | 145.880 |
+| Tà Pạ | 60 | 17,5 ms | 52 | 118.599 |
+| Đua bò | 60 | 17,4 ms | 92 | 183.876 |
+| Đồng lúa | 60 | 17,2 ms | 61 | 127.868 |
+| Chợ quê | 60 | 17,4 ms | 109 | 229.056 |
+| Ao làng | 60 | 17,4 ms | 107 | 232.482 |
+| Bếp quê | 60 | 17,5 ms | 90 | 160.247 |
+| Nhà mình | 60 | 17,6 ms | 122 | 239.533 |
+| Luống bắp | 60 | 17,4 ms | 122 | 237.769 |
+| Chuồng gà | 60 | 17,6 ms | 120 | 219.660 |
+
+Bộ tranh được tách thành một mô-đun tải khi mở bưu thiếp, dung lượng sau nén gzip khoảng 14 kB. Lúc trò chuyện, thế giới 3D tạm dừng như khi mở sổ tay. Biểu tượng quà và trò chuyện dùng chung hai mẫu hình học. Các sạp chợ vẽ theo nhóm.
 
 ### Kết quả đo giai đoạn 10
 
@@ -470,8 +519,9 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 8 | Túi đồ, quà chợ, phần thưởng và chạy nhanh sau khi ăn | Chạy được |
 | 9 | Ao câu cá, thu hoạch, giỏ nguyên liệu và bốn món tự nấu | Chạy được |
 | 10 | Nhà riêng, trồng bắp, nuôi gà, mua bán nông sản và nâng cấp nhà | Chạy được |
+| 11 | Tặng quà, tám bưu thiếp minh họa, lời nhắn của ông và đoạn kết riêng | Chạy được |
 
-## Cây thư mục bản 0.10.1
+## Cây thư mục bản 0.11.0
 
 ```text
 open-world/
@@ -490,8 +540,10 @@ open-world/
 │   └── xe-may.mp3
 ├── src/
 │   ├── ActivityUI.tsx
+│   ├── Album.tsx
 │   ├── Atmosphere.tsx
 │   ├── Bag.tsx
+│   ├── CardPicture.tsx
 │   ├── Commuters.tsx
 │   ├── Discoveries.tsx
 │   ├── FarmArt.tsx
@@ -504,6 +556,7 @@ open-world/
 │   ├── Garden.tsx
 │   ├── Ground.tsx
 │   ├── Hamlet.tsx
+│   ├── HillCards.tsx
 │   ├── Hud.tsx
 │   ├── IngredientArt.tsx
 │   ├── Journal.tsx
@@ -528,6 +581,7 @@ open-world/
 │   ├── Summits.tsx
 │   ├── Temples.tsx
 │   ├── Traveler.tsx
+│   ├── VillageCards.tsx
 │   ├── Wetland.tsx
 │   ├── World.tsx
 │   ├── activities.ts
@@ -538,6 +592,7 @@ open-world/
 │   ├── calendar.ts
 │   ├── chart.ts
 │   ├── chart.worker.ts
+│   ├── contactMarker.ts
 │   ├── farm.css
 │   ├── farm.ts
 │   ├── fishing.css
@@ -552,6 +607,8 @@ open-world/
 │   ├── mapSource.ts
 │   ├── pantry.ts
 │   ├── performance.ts
+│   ├── postcards.css
+│   ├── postcards.ts
 │   ├── save.ts
 │   ├── story.ts
 │   ├── style.css
@@ -575,6 +632,8 @@ open-world/
     ├── pantry.test.mjs
     ├── performance.mjs
     ├── performance.test.mjs
+    ├── postcards.mjs
+    ├── postcards.test.mjs
     ├── save.test.mjs
     ├── shop.mjs
     ├── story.test.mjs
@@ -621,6 +680,8 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Bản đồ | M hoặc nhấn bản đồ tròn | Chạm bản đồ tròn |
 | Tương tác | F | Chạm nút hiện khi đến gần |
 | Chọn câu hỏi khi trò chuyện | 1, 2 hoặc nhấp vào câu hỏi | Chạm câu muốn hỏi |
+| Bưu thiếp của ông | P | Sổ tay → Bưu thiếp |
+| Tặng quà và đọc lời ông | F, chọn Tặng quà rồi xác nhận, nhấp vào tranh | Trò chuyện → Tặng quà, xác nhận, chạm vào tranh |
 | Nhật ký nhiệm vụ và sổ tay | J hoặc tên nhiệm vụ | Chạm biểu tượng sách hoặc tên nhiệm vụ |
 | Hướng dẫn | H | Tạm dừng → Sổ hướng dẫn |
 | Tạm dừng, tiếp tục | Esc hoặc nút tạm dừng | Chạm nút tạm dừng rồi chọn Tiếp tục |
@@ -638,6 +699,7 @@ npm run test:activities
 npm run test:weather
 npm run test:village
 npm run test:shop
+npm run test:postcards
 npm run test:harvest
 npm run test:farm
 npm run build
@@ -655,9 +717,10 @@ npm run preview
 - `npm run test:farm` thử cả dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
 - `npm run test:harvest` đi hết cầu ván, thử giật sớm và đúng lúc, thu hoạch, kiểm tra thời gian chờ, nấu bốn món, ăn, xoay màn hình, tải lại và đặt lại hành trình trong hồ sơ Chrome tạm.
 - `npm run test:shop` thử nâng cấp bản lưu cũ trong Chrome, mua nhiều lần, ăn khi có và khi hết món, đo tốc độ chạy, kiểm tra thời gian, chặn mua khi thiếu xu, tải lại và đặt lại túi.
+- `npm run test:postcards` dùng hồ sơ Chrome tạm để tặng đủ tám người, lật từng tấm, thử tặng trùng, tải lại và chơi lại. Kịch bản cũng thử hành trình mới, tìm bánh ở chợ, hủy tặng rồi xác nhận và kiểm tra trạng thái nhiệm vụ.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 69 bài. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Hai bài trong `tests/angling.test.mjs` thử thời gian cá cắn câu và giới hạn giỏ. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 74 bài. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Hai bài trong `tests/angling.test.mjs` thử thời gian cá cắn câu và giới hạn giỏ. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
@@ -665,6 +728,7 @@ npm run preview
 
 ### Kiểm tra bằng tay
 
+- Thử **Tấm thiếp đầu tiên**. Khi chưa có món phù hợp, kiểm tra hướng dẫn tìm quà. Thử chuyển sang đêm và ghé chỗ người bán. Sau khi nhận thiếp, mở lại để kiểm tra cả lời hỏi và lời đáp.
 - Thử các bước trong **Từ vụ đầu đến nhà mái ngói**. Dừng ở giữa vụ, tải lại trang, kiểm tra thời gian còn lại và xem bắp đổi màu. Thử đổi sang đêm ở quầy nông sản để kiểm tra giờ đóng cửa.
 
 - Làm theo **Nấu phần bún cá đầu tiên**, tải lại sau khi ăn và kiểm tra còn một gạo, một dấu đã nấu và 60 giây chạy nhanh nếu chưa chạy. Hái thêm xoài, mở bảng vườn vài giây rồi đóng. Sau khoảng 30 giây chơi ngoài bảng, bạn sẽ hái lại được.

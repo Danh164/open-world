@@ -1,0 +1,250 @@
+/* Bìa sổ xanh, giấy ngà, góc tem cắt răng cưa. */
+dialog.panel.postcards {
+  width:min(940px,94vw); max-height:94dvh; overflow:hidden;
+  background:#fff7e4; border:1px solid #f8dc9b; text-align:left
+}
+.album { display:flex; flex-direction:column; max-height:calc(94dvh - 2px) }
+.album-header {
+  display:flex; align-items:center; gap:10px; padding:15px 65px 15px 16px; position:relative;
+  color:#ffefbd; background:linear-gradient(105deg,#113d35,#23604a); border-bottom:3px double #edc57a
+}
+.album-header h2 { font-size:25px }
+.album-header span,.album-return { display:flex; align-items:center; gap:8px }
+.album-header span { margin-left:auto; font-weight:600; font-size:14px }
+.album-header .close,.album-return { width:40px; height:40px; border-radius:50%; justify-content:center; color:#fff3cd }
+.panel .album-header .close { right:13px; top:50%; transform:translateY(-50%) }
+.panel .album-header button:hover { color:white; background:#ffffff1c }
+.album-paper {
+  padding:19px 29px 13px; overflow-y:auto; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at top,#fffdf2 0%,#faf0d4 77%,#efe0bd 100%); scrollbar-width:thin
+}
+.album-lead,.album-finale,.album-credit,.all-cards { display:flex; align-items:center; justify-content:center; gap:10px }
+.album-lead,.album-finale { color:#594e34; margin:0 auto 20px; font-size:13px; line-height:1.55 }
+.album-lead svg,.album-finale svg { color:#ac5e2b; flex:none }
+.album .album-lead p,.album .album-finale p { margin:0; color:inherit }
+.album-finale b { font:700 20px var(--serif); color:#864322 }
+.album-credit { margin-top:17px; font:600 11px var(--serif); color:#815936; letter-spacing:.1em; text-transform:uppercase }
+.album-credit span { width:50px; height:1px; background:#c0864e }
+.stamp-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:21px 15px }
+.album-tile {
+  position:relative; display:flex; flex-direction:column; text-align:left; min-width:0; padding:7px 7px 10px; color:#214736;
+  background:#fffdf4; border:1px solid #d9c6a0; box-shadow:0 3px 0 #dbc7a7,0 6px 12px #795b2d1a; border-radius:5px;
+  transition:transform .18s,box-shadow .18s
+}
+.album-tile:hover,.album-tile:focus-visible {
+  z-index:1; transform:translateY(-3px) rotate(-1deg); box-shadow:0 3px #d8b370,0 8px 17px #69482940
+}
+.stamp-cover,.card-print,.card-print svg { display:block; width:100% }
+.card-print { aspect-ratio:12/7; background:#ebd8ae; overflow:hidden }
+.loading-print { display:grid; place-items:center; height:100%; color:#71542d }
+.stamp-cover { position:relative }
+.album-tile:not(.collected) .card-print,.unopened .card-print { filter:sepia(.67) saturate(.76); opacity:.78 }
+.album-tile.prepared .card-print { opacity:.94; filter:sepia(.25) }
+.plate-no {
+  position:absolute; top:0; left:0; color:#fff5c7; background:#1c5145e8; padding:1px 7px;
+  font:700 12px/1.8 var(--serif); border-bottom-right-radius:8px
+}
+.portrait-stamp {
+  display:block; position:absolute; bottom:-5px; right:4px; width:48px; height:54px; padding:4px; background:#fffbef;
+  outline:2px dotted #fffbef; transform:rotate(6deg); box-shadow:0 1px 5px #56350c66
+}
+.portrait-stamp svg { width:100%; height:100%; display:block; background:#ffdfa0; border:1px solid #ce996a }
+.album-tile>b { font:700 19px/1.35 var(--serif); margin:9px 5px 3px }
+.stamp-status { display:flex; align-items:center; gap:5px; margin-inline:5px; font-size:12px; line-height:1.45; color:#795637; font-weight:500 }
+.stamp-status svg { flex:none }
+.collected .stamp-status { color:#216249 }
+.prepared .stamp-status { color:#a4461b; font-weight:600 }
+.prepared .plate-no { background:#af4c23 }
+.collected .portrait-stamp svg { background:#a6d5bc; border-color:#529576 }
+.all-cards { margin:18px auto 0; min-height:39px; font-weight:600; color:#275947; font-size:13px }
+.all-cards:hover { text-decoration:underline }
+
+/* Lúc trò chuyện, vị trí nút đổi giữa Tặng quà và Trò chuyện. */
+.gift-open,.gift-link,.send-gift,.saved-card,.turn-over {
+  display:flex; align-items:center; justify-content:center; gap:7px; font-size:13px; font-weight:600
+}
+.talk-title .gift-open {
+  margin-left:auto; margin-right:8px; flex:none; min-height:36px; padding:7px 12px;
+  background:#113a31e8; color:#ffe6ae; border:1px solid #ecc881; border-radius:10px
+}
+.talk-title .gift-open.prepared,.talk-title .gift-open:hover { color:#593314; background:#ffdc88 }
+.panel.encounter:has(.gifting .revealed) { width:min(840px,94vw) }
+.card-detail { display:grid; align-items:center; gap:24px; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr) }
+.album .card-detail { min-height:340px; padding:12px }
+.talk .card-detail { padding:22px }
+.talk .card-detail:not(.revealed) { display:block }
+.card-message,.prepare-gift { display:grid; min-width:0; gap:16px }
+.unopened { position:relative; padding:9px; box-shadow:0 4px 12px #67451f44; background:#fffcf0; transform:rotate(-1deg) }
+.unopened .portrait-stamp { top:22px; right:22px; width:15%; height:28% }
+.letter-flap {
+  display:flex; justify-content:center; align-items:center; gap:9px;
+  background:#fff9e8; position:absolute; bottom:9px; left:9px; right:9px; height:42%;
+  padding-top:12%; clip-path:polygon(0 0,50% 53%,100% 0,100% 100%,0 100%); font:700 18px var(--serif)
+}
+.parcel {
+  display:flex; align-items:center; gap:16px; padding:10px 14px; background:#f8e9bf;
+  border:1px solid #d9b66e; border-radius:14px
+}
+.parcel small { color:#795032; font-weight:500 }
+.parcel b { display:block; font:700 19px/1.35 var(--serif); margin-block:2px }
+.parcel span { color:#9a4924; font-size:12px; font-weight:600 }
+.parcel span.enough { color:#2e6445 }
+.parcel-art { width:85px; height:78px; flex:none }
+.card-message .speech { align-items:flex-start }
+.card-message .speech p,.card-message .prepare-gift>p {
+  font-size:14px; line-height:1.6; margin:0; color:#513e2b
+}
+.card-message .speech p { border-radius:13px; padding:12px 14px; border:1px solid #e8d4a8; background:#fffcf2 }
+.card-message .speech.mine p { color:#fffadc; background:#235744; border:none }
+.card-message .portrait { width:50px; height:50px }
+.parcel-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px }
+.send-gift,.gift-link { border-radius:11px; padding:9px 16px; min-height:44px; line-height:1.4 }
+.gift-link { color:#225542; border:1px solid #c1b58a }
+.send-gift { color:#fffade; background:#175441; flex:1 1 auto }
+.gift-link:hover { background:#f5e7c6 }
+.send-gift:hover { background:#2d6b51 }
+.card-message .gift-link { justify-self:center }
+.saved-card { color:#286749; font-size:12px }
+.keepsake-card { min-width:0 }
+.flip-card { display:block; width:100%; text-align:left; perspective:800px }
+.postcard-front,.postcard-back {
+  position:relative; width:100%; padding:9px; background:#fffef4; border:1px solid #d5c397;
+  box-shadow:0 5px 0 #dfccab,0 10px 16px #643c1621; transform:rotate(-1deg); border-radius:3px
+}
+.postcard-front { display:block }
+.print-label,.note-foot,.note-top { display:flex; align-items:center; gap:7px }
+.print-label { font:700 18px/1.2 var(--serif); color:#174937; padding:11px 5px 4px; justify-content:space-between }
+.postmark {
+  display:grid; justify-items:center; align-content:center; position:absolute; top:16px; right:17px; width:58px; height:58px;
+  background:#fff8d9c9; border-radius:50%; transform:rotate(15deg); border:3px double #a34624;
+  font-size:7px; letter-spacing:.05em; font-weight:600; color:#983e21; line-height:1.3
+}
+.postmark b { font:700 19px/1.15 var(--serif) }
+.turn-over { margin-top:16px; color:#245744; min-height:32px }
+.flip-card:hover .turn-over { text-decoration:underline }
+.postcard-back {
+  display:flex; flex-direction:column; justify-content:space-between; gap:13px; min-height:0; aspect-ratio:1.4;
+  padding:20px 22px; background:repeating-linear-gradient(90deg,#af5029 0 12px,transparent 12px 21px,#2f7964 21px 33px,transparent 33px 42px) top left / 100% 4px no-repeat,#fffae9
+}
+.note-top { position:relative; font:700 17px var(--serif); color:#9d4825; min-height:44px; padding-right:51px }
+.note-top .portrait-stamp { top:1px; right:1px; width:37px; height:42px; padding:3px }
+.note-text { font:500 italic 17px/1.65 var(--serif); color:#294836; background:linear-gradient(transparent 95%,#e3dec8 95%) 0 0 / 100% 1.65em }
+.note-foot { justify-content:space-between; color:#895234; font-size:11px; letter-spacing:.06em; font-weight:600 }
+.note-foot b { font:700 18px var(--serif) }
+@media(prefers-reduced-motion:no-preference) {
+  .postcard-front,.postcard-back { animation:turn-print .34s ease-out }
+  @keyframes turn-print { from { opacity:.4; transform:rotateY(78deg) } to { opacity:1; transform:rotateY(0) rotate(-1deg) } }
+}
+@media(max-width:830px) {
+  .album-paper { padding:15px 17px 10px }
+  .stamp-grid { gap:14px 10px }
+  .stamp-status { font-size:11px }
+  .album-tile { padding:5px 5px 8px }
+  .album-tile>b { font-size:17px }
+  .portrait-stamp { width:35px; height:40px; padding:3px }
+  .card-detail { gap:14px; grid-template-columns:minmax(0,1.16fr) minmax(0,1fr) }
+  .album .card-detail { padding:2px; min-height:0 }
+  .card-message .speech { gap:6px }
+  .card-message .speech p,.card-message .prepare-gift>p { font-size:13px }
+  .card-message .portrait { width:38px; height:38px }
+  .card-message .speech p { padding:8px 10px }
+  .parcel { gap:9px; padding:9px }
+  .parcel-art { width:62px; height:58px }
+  .parcel b { font-size:17px }
+  .parcel small,.parcel span { font-size:11px }
+  .print-label,.letter-flap { font-size:15px }
+  .postcard-back { padding:14px; aspect-ratio:auto }
+  .note-text { font-size:15px }
+}
+@media(max-width:680px) {
+  .stamp-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .album-header { padding:6px 47px 6px 4px; gap:4px }
+  .album-header h2 { font-size:19px }
+  .panel .album-header .close { right:4px }
+  .album-header span { font-size:12px; gap:4px }
+  .album-paper { padding:13px 12px 10px }
+  .album-lead,.album-finale { font-size:12px; margin-bottom:13px; gap:8px }
+  .talk .card-detail { padding:16px }
+  .album-tile>b { margin:7px 3px 3px; font-size:16px }
+  .stamp-status { margin-inline:3px }
+  .album-credit { font-size:10px }
+  .album-credit span { width:20px }
+  .album-finale b { font-size:16px }
+  .album .all-cards { margin-top:9px }
+}
+@media(max-width:520px),(max-height:540px) {
+  .talk-title .gift-open { font-size:11px; gap:4px; padding:5px 8px; margin-right:2px }
+  .talk .talk-title { padding-right:52px }
+  .talk .talk-title .ink { padding-right:0 }
+  .card-message,.prepare-gift { gap:10px }
+  .portrait-stamp { transform:rotate(4deg) }
+  .print-label { padding:8px 3px 2px }
+  .postmark { top:12px; right:12px; width:49px; height:49px; font-size:6px }
+  .postcard-front,.unopened { padding:6px }
+  .letter-flap { bottom:6px; right:6px; left:6px }
+  .turn-over { margin-top:10px; font-size:12px }
+  .send-gift,.gift-link { padding:7px 12px; min-height:39px; font-size:12px }
+}
+@media(max-width:560px) {
+  .album .card-detail,.talk .card-detail { display:flex; flex-direction:column; gap:9px }
+  .card-message,.keepsake-card,.unopened { width:100% }
+  .keepsake-card,.unopened { max-width:380px }
+  .album-paper .parcel-actions { display:grid; grid-template-columns:1fr 1fr }
+  .album-paper .parcel-actions .gift-link { width:100% }
+  .album-paper .parcel-actions button:only-child { grid-column:1/-1 }
+  .unopened { margin-bottom:6px }
+  .talk .talk-title .ink { max-width:180px; font-size:10px }
+  .book-tabs button { white-space:nowrap }
+  .panel.journal .book-tabs button { font-size:clamp(9px,2.55vw,11px) }
+}
+@media(max-width:370px) {
+  .album-header h2 { font-size:16px }
+  .album-header span svg { display:none }
+  .stamp-status { font-size:10px }
+  .album-tile>b { font-size:15px }
+  .talk .talk-title .ink { max-width:130px }
+  .talk-title .gift-open { padding-inline:6px }
+  .talk .talk-title { padding-left:10px }
+  .panel.journal .book-tabs { padding:0 2px }
+}
+@media(max-height:540px) and (min-width:561px) {
+  .album-header { padding:2px 48px 2px 6px }
+  .album-header h2 { font-size:19px }
+  .album-paper { padding:11px 15px }
+  .album-lead,.album-finale { font-size:11px; margin-bottom:10px }
+  .stamp-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .album .card-detail { min-height:0; padding:0 }
+  .talk .card-detail { padding:9px 14px }
+  .talk .card-detail:not(.revealed) .prepare-gift { grid-template-columns:1fr 1fr; align-items:center }
+  .talk .card-detail:not(.revealed) .parcel-actions { grid-column:1/-1 }
+  .talk .card-detail .parcel { padding-block:4px }
+  .card-detail .card-message .speech p,.card-message .prepare-gift>p { font-size:12px; line-height:1.47 }
+  .card-detail .card-message .speech p { padding:7px }
+  .card-detail .speech strong { font-size:11px }
+  .note-text { font-size:13px }
+  .postcard-back { padding:10px 12px; gap:6px; aspect-ratio:auto }
+  .note-top,.note-foot b,.print-label,.letter-flap { font-size:14px }
+  .postcard-front { max-width:calc((94dvh - 155px)*12/7); margin:auto }
+  .talk .card-detail .card-message { gap:7px }
+  .turn-over { min-height:26px }
+  .album-credit { margin-top:9px }
+}
+@media(max-height:380px) and (min-width:561px) {
+  .album .parcel-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px }
+  .album .parcel-actions button { padding:5px; gap:4px; font-size:11px; width:100% }
+  .album .parcel-actions button:only-child { grid-column:1/-1 }
+  .parcel-actions svg { flex:none }
+  .album .parcel { padding:6px; gap:5px }
+  .album .parcel b { font-size:14px }
+  .album .parcel-art { width:52px; height:54px }
+}
+@media(max-width:370px) and (max-height:620px) {
+  .talk .card-detail { padding:10px 12px; gap:6px }
+  .gifting .postcard-back { padding:10px 12px; gap:7px }
+  .gifting .note-text { font-size:14px; line-height:1.5; background-size:100% 1.5em }
+  .gifting .note-top,.gifting .note-foot b { font-size:15px }
+  .gifting .card-message { gap:6px }
+  .gifting .speech p { font-size:12px; padding:7px 9px }
+  .gifting .turn-over { min-height:27px }
+  .album .album-return:focus-visible { outline-offset:-3px }
+}

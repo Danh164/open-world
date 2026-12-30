@@ -1,14 +1,16 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
-import { Group, MathUtils } from 'three'
+import { Group, MathUtils, type BufferGeometry } from 'three'
 import { floorAt } from './terrain'
 import { useGame, location } from './game'
 import { isDone, spots, type Spot } from './story'
 import { Keepsake } from './Keepsake'
 import { Local } from './Locals'
+import { contactMarker } from './contactMarker'
+import { giftReady } from './postcards'
 
-function Discovery({ spot }: { spot:Spot }) {
+function Discovery({ spot, marker }: { spot:Spot; marker?:BufferGeometry }) {
   const ref=useRef<Group>(null!), actor=useRef<Group>(null!)
   const { x,z,person,model }=spot
   useFrame((_,dt)=>{
@@ -24,15 +26,7 @@ function Discovery({ spot }: { spot:Spot }) {
     {person && <>
       <group ref={actor} rotation-y={Math.PI}><Local role={person.role}/></group>
       <Billboard position-y={2.13}>
-        <mesh>
-          <circleGeometry args={[.17,18]}/><meshBasicMaterial color="#16443b"/>
-        </mesh>
-        <mesh position-z={.002}>
-          <ringGeometry args={[.153,.17,18]}/><meshBasicMaterial color="#ffda81"/>
-        </mesh>
-        {[-.072,0,.072].map(x=><mesh key={x} position={[x,0,.005]}>
-          <circleGeometry args={[.022,8]}/><meshBasicMaterial color="#ffeaab"/>
-        </mesh>)}
+        <mesh geometry={marker}><meshBasicMaterial vertexColors/></mesh>
       </Billboard>
     </>}
   </group>
@@ -40,5 +34,9 @@ function Discovery({ spot }: { spot:Spot }) {
 
 export function Discoveries() {
   const game=useGame()
-  return <>{spots.map(spot=>spot.person || !isDone(game,spot.id) ? <Discovery key={spot.id} spot={spot}/> : null)}</>
+  const markers=useMemo(()=>[contactMarker(false).geometry(),contactMarker(true).geometry()],[])
+  useEffect(()=>()=>markers.forEach(m=>m.dispose()),[markers])
+  return <>{spots.map(spot=>spot.person || !isDone(game,spot.id)
+    ? <Discovery key={spot.id} spot={spot} marker={spot.person ? markers[giftReady(game,spot.id)?1:0] : undefined}/>
+    : null)}</>
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowRight, BookOpen, BookMarked, Check, CheckCircle2, Circle, Compass, CookingPot,
-  Feather, Footprints, Gem, Lightbulb, LockKeyhole, MapPin, MessageCircle, Navigation,
+  Feather, Footprints, Gem, Gift, Lightbulb, LockKeyhole, Mail, MapPin, MessageCircle, Navigation,
   NotebookPen, RotateCcw, Sparkles, X,
 } from 'lucide-react'
 import { useGame } from './game'
@@ -13,6 +13,8 @@ import { FarmPrompt } from './FarmUI'
 import { GardenPrompt } from './Kitchen'
 import { Offer } from './Bag'
 import { Speaker } from './Speaker'
+import { cardFor, giftReady } from './postcards'
+import { CardDetail } from './Album'
 import { keepsakeBonus, pageBonus } from './pantry'
 import { Panorama } from './Panorama'
 import './journal.css'
@@ -98,7 +100,7 @@ export function Journal() {
     </div>
     <div className="book-tabs">{tabs.map(({label,icon:Icon},i)=>
       <button key={label} aria-pressed={tab===i} onClick={()=>setTab(i)}><Icon size={17}/>{label}</button>
-    )}</div>
+    )}<button onClick={()=>game.open('postcards')} title="Bưu thiếp của ông (P)"><Mail size={17}/>Bưu thiếp</button></div>
     {tab===0 ? <div className="chapters">
       <div className="chapter-index">
         {chapters.map((c,i)=><button key={c.id} aria-pressed={c.id===id} onClick={()=>select(c.id)}>
@@ -165,14 +167,19 @@ function Riddle({id}:{id:string}) {
 type Contact=typeof people[number] | typeof vendors[number]
 
 function Talk({person}:{person:Contact}) {
-  const {pages,open,track}=useGame()
+  const game=useGame()
+  const {pages,open,track}=game
+  const [gift,setGift]=useState(false)
   const [asked,setAsked]=useState<number[]>([])
   const {lines,role,name}=person
+  const card=cardFor(role)
+  const owned=game.cards.includes(role)
   const last=asked.at(-1)
   const turn=last===undefined?null:lines[last]
   const chapter='chapter' in person ? person.chapter : undefined
   const follow=chapter && !pages.includes(chapter)
   useEffect(()=>{
+    if (gift) return
     function choose(e:KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
       const index=e.key==='1'?0:e.key==='2'?1:-1
@@ -182,9 +189,9 @@ function Talk({person}:{person:Contact}) {
     }
     window.addEventListener('keydown',choose)
     return ()=>window.removeEventListener('keydown',choose)
-  },[lines])
+  },[lines,gift])
 
-  return <div className="dialogue talk">
+  return <div className={'dialogue talk'+(gift?' gifting':'')}>
     <div className="talk-title">
       <Painting id={chapter ?? 'market'}/>
       <div>
@@ -192,8 +199,12 @@ function Talk({person}:{person:Contact}) {
         <span className="ink">{person.work} · Lời kể hư cấu</span>
       </div>
       <Close/>
+      {card && <button className={'gift-open'+(giftReady(game,role)?' prepared':'')} aria-expanded={gift}
+        onClick={()=>setGift(!gift)}>
+        {gift?<><MessageCircle size={16}/>Trò chuyện</>:owned?<><Mail size={16}/>Bưu thiếp</>:<><Gift size={16}/>Tặng quà</>}
+      </button>}
     </div>
-    <div className="talk-body">
+    {gift && card ? <CardDetail card={card} here/> : <div className="talk-body">
       <div aria-live="polite" aria-atomic="true">
         <div className="exchange" key={last ?? 'hello'}>
           {turn && <div className="speech mine">
@@ -221,7 +232,7 @@ function Talk({person}:{person:Contact}) {
           {follow?'Theo dấu ông':'Chào tạm biệt'}<ArrowRight size={16}/>
         </button>
       </div> : <Offer vendor={person}/>}
-    </div>
+    </div>}
   </div>
 }
 
