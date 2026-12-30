@@ -37,6 +37,15 @@ try {
     await page.getByRole('dialog',{name,exact:true}).waitFor()
     assert.match(await page.locator('.dialogue .ink').innerText(),/Lời kể hư cấu/)
     assert.ok((await saved()).met.includes(role))
+    const choices=page.locator('.responses button')
+    assert.equal(await choices.count(),2)
+    await keys.press('1')
+    assert.equal(await page.locator('.mine strong').textContent(),'Bạn')
+    const reply=await page.locator('.theirs p').textContent()
+    assert.equal(await choices.count(),1)
+    await choices.first().tap()
+    assert.notEqual(await page.locator('.theirs p').textContent(),reply)
+    await button('Hỏi lại').waitFor()
     await button('Chào tạm biệt').tap()
   }
   // Chỉ dùng phím di chuyển để ghé bốn quầy. Chờ theo tọa độ thay vì thời gian máy.
@@ -106,6 +115,7 @@ try {
     await button(tab).tap()
     assert.match(await page.locator('.entry-heading').innerText(),/4\/8/)
     assert.equal(await page.locator('.entries article:not(.locked)').count(),4)
+    assert.equal(await page.locator('.recollection').count(),tab==='Chuyện kể'?8:0)
   }
   await keys.press('Escape')
   await page.locator('.day-button').tap()

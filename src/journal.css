@@ -265,7 +265,7 @@ dialog.panel.encounter:has(.talk) { width:min(590px,94vw); background:#fff9e9 }
 }
 @media(max-height:380px) and (min-width:521px) {
   .talk-title { min-height:44px; padding-block:5px }
-  .talk-title>div { display:flex; align-items:baseline; gap:10px }
+  .talk-title .painting+div { display:flex; align-items:baseline; gap:10px }
   .panel .talk-title .close { top:4px }
   .talk .talk-body { grid-template-columns:1.35fr 1fr; gap:6px 10px; padding:7px 11px }
   .talk .speech strong { display:inline; margin-right:6px }

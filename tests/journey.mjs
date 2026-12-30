@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
-import { chapters } from '../src/story.ts'
+import { chapters, people } from '../src/story.ts'
 
 const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:5191,hmr:false}})
 let browser
@@ -80,6 +80,17 @@ try {
     if (npc) {
       if (i) await approach()
       await walk(npc)
+      const person=people.find(p=>p.role===npc)
+      const answer=page.locator('.theirs p')
+      assert.ok((await answer.textContent()).endsWith(person.greeting))
+      await button(person.lines[1].ask).tap()
+      assert.ok((await page.locator('.mine p').textContent()).endsWith(person.lines[1].ask))
+      assert.ok((await answer.textContent()).endsWith(person.lines[1].reply))
+      await keys.press('1')
+      assert.ok((await answer.textContent()).endsWith(person.lines[0].reply))
+      await button('Hỏi lại').tap()
+      assert.ok((await answer.textContent()).endsWith(person.greeting))
+      assert.equal(await page.locator('.responses button').count(),2)
       await button('Theo dấu ông').tap()
       assert.ok((await record()).met.includes(npc))
     }
@@ -130,6 +141,7 @@ try {
   for (const [tab,count] of [['Địa danh',end.visited.length],['Món ăn',4],['Chuyện kể',4],['Kỷ vật',14]]) {
     await button(tab).tap()
     assert.equal(await page.locator('article:not(.locked)').count(),count)
+    assert.equal(await page.locator('.recollection').count(),tab==='Chuyện kể'?8:0)
   }
   await keys.press('Escape')
   await keys.press('r')

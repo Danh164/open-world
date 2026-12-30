@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { floorAt, peaks, start } from '../src/terrain.ts'
 import { distance, placeById, places, routeTo, trailDistance } from '../src/trails.ts'
+import { vendors } from '../src/vendors.ts'
 import {
   actionRange, chapterById, chapters, closestSpot, correctAnswer, emptyProgress, ending,
   goalFor, isDone, knownIds, nextTask, notes, objectives, people, spotById, spots, taskName,
@@ -40,6 +41,15 @@ test('Bảy núi có đủ trang nhật ký, 14 kỷ vật, bốn nhân vật ch
       assert.equal(goalFor(id).id, id)
       assert.ok(taskName(id).trim())
     }
+  }
+})
+
+test('Mỗi nhân vật có lời chào và hai câu hỏi với hai lời đáp riêng', () => {
+  for (const person of [...people, ...vendors]) {
+    assert.equal(person.lines.length, 2, person.name)
+    const turns = [person.greeting, ...person.lines.flatMap(({ask, reply}) => [ask, reply])]
+    assert.ok(turns.every(text => text.trim()), person.name)
+    assert.equal(new Set(turns).size, turns.length, person.name)
   }
 })
 

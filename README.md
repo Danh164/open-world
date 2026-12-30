@@ -1,5 +1,15 @@
 # Thất Sơn Huyền Bí · Giai đoạn 10
 
+## Bản 0.10.1 · Trò chuyện
+
+Thầy An, dì Sáu, cô Ba, chú Tư và bốn người bán ở chợ đều có lời chào, chân dung và hai câu chuyện nhỏ để bạn hỏi. Chân dung được vẽ bằng SVG trong `src/Speaker.tsx`. Lời thoại hư cấu nằm trong `src/story.ts` và `src/vendors.ts`.
+
+1. Từ đầu đường lên núi Cấm, đi đến thầy An. Nhấn **F** hoặc chạm **Trò chuyện**. Chọn câu **2** để hỏi về những trang còn thiếu, sau đó chọn **1** để nghe thầy kể chuyện ông vẽ bánh bò. Bạn cũng có thể chọn theo thứ tự ngược lại.
+2. Sau hai lượt, chọn **Hỏi lại** để trở về lời chào. Bạn có thể chọn **Theo dấu ông** ngay khi mở cuộc trò chuyện. Thứ tự hỏi không ảnh hưởng đến nhiệm vụ.
+3. Ghé chợ ban ngày, nói chuyện với dì Bảy và thử mua bánh ngay trong lúc hỏi chuyện. Mở **J → Chuyện kể** để đọc lại. Sổ tay lưu đủ hai lượt hỏi đáp từ lần gặp đầu tiên, kể cả khi bạn chọn mua ngay. Các nhân vật đã gặp trong bản lưu cũ cũng có đủ lời kể.
+
+Chạy `npm run dev` sau khi cài gói theo hướng dẫn bên dưới. Dùng `npm run test:journey`, `npm run test:village` và `npm run test:shop` để kiểm tra hỏi đáp, mua hàng và lưu tiến trình trong Chrome.
+
 ## Thiết kế ngắn · Nhà mình
 
 Bản **0.10.0** mở một lối nhỏ từ đường làng đến sân nhà, phía nam chợ. Dưới hiên là chiếc võng và bàn trà. Ba luống bắp nằm bên trái khi đứng nhìn vào nhà, chuồng gà bên phải. Bạn có thể gieo bắp trước khi lên núi, đến lúc quay về thì thu hoạch, cho gà ăn rồi đem bắp và trứng ra chợ bán. Tiền bán hàng dùng chung với xu đã nhận trong hành trình.
@@ -461,7 +471,7 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 9 | Ao câu cá, thu hoạch, giỏ nguyên liệu và bốn món tự nấu | Chạy được |
 | 10 | Nhà riêng, trồng bắp, nuôi gà, mua bán nông sản và nâng cấp nhà | Chạy được |
 
-## Cây thư mục giai đoạn 10
+## Cây thư mục bản 0.10.1
 
 ```text
 open-world/
@@ -513,6 +523,7 @@ open-world/
 │   ├── Rides.tsx
 │   ├── Scenery.tsx
 │   ├── Sky.tsx
+│   ├── Speaker.tsx
 │   ├── Structures.tsx
 │   ├── Summits.tsx
 │   ├── Temples.tsx
@@ -609,6 +620,7 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Thu phóng | Lăn chuột | Góc rộng mặc định |
 | Bản đồ | M hoặc nhấn bản đồ tròn | Chạm bản đồ tròn |
 | Tương tác | F | Chạm nút hiện khi đến gần |
+| Chọn câu hỏi khi trò chuyện | 1, 2 hoặc nhấp vào câu hỏi | Chạm câu muốn hỏi |
 | Nhật ký nhiệm vụ và sổ tay | J hoặc tên nhiệm vụ | Chạm biểu tượng sách hoặc tên nhiệm vụ |
 | Hướng dẫn | H | Tạm dừng → Sổ hướng dẫn |
 | Tạm dừng, tiếp tục | Esc hoặc nút tạm dừng | Chạm nút tạm dừng rồi chọn Tiếp tục |
@@ -645,7 +657,7 @@ npm run preview
 - `npm run test:shop` thử nâng cấp bản lưu cũ trong Chrome, mua nhiều lần, ăn khi có và khi hết món, đo tốc độ chạy, kiểm tra thời gian, chặn mua khi thiếu xu, tải lại và đặt lại túi.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 68 bài. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Hai bài trong `tests/angling.test.mjs` thử thời gian cá cắn câu và giới hạn giỏ. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 69 bài. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Hai bài trong `tests/angling.test.mjs` thử thời gian cá cắn câu và giới hạn giỏ. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
