@@ -442,9 +442,12 @@ export function Player() {
       const aim=(ball?1.7:pup?1.18:-1.12)-job.facing
       heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*blend
       elevation=MathUtils.lerp(elevation,ball?.44:pup?.26:.32,blend)
-      range=MathUtils.lerp(range,ball?(portrait?8.7:5.6):portrait?4.25:3.32,blend)
-      pivot.x+=blend*(ball?1.06:-.49*Math.sin(job.facing))
-      pivot.z+=blend*(ball?.84:-.49*Math.cos(job.facing))
+      const focus=type==='feed'?.89:pup?.49:.61
+      const wide=ball?5.6:type==='feed'?3.92:3.32
+      const narrow=ball?8.7:type==='feed'?5.6:pup?4.25:4.7
+      range=MathUtils.lerp(range,portrait?narrow:wide,blend)
+      pivot.x+=blend*(ball?1.06:-focus*Math.sin(job.facing))
+      pivot.z+=blend*(ball?.84:-focus*Math.cos(job.facing))
       pivot.y=MathUtils.lerp(pivot.y,follow.y+(pup?.8:1.01),blend)
       ray.set(-Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),Math.cos(heading)*Math.cos(elevation))
     }

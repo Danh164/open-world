@@ -298,7 +298,9 @@ function Menu() {
         <p>Đi bộ ngoài trời, nhấn C hoặc chọn Ngồi để nghỉ. Đến gần ghế gỗ ở điểm ngắm cảnh núi Cấm hay ghế đẩu ngoài hiên và hai bên sạp chợ để ngồi ghế. Nhấn C lần nữa hoặc di chuyển để đứng dậy.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Trước hiên, nhấn F để vào nhà hoặc U để nâng cấp. Trong nhà, kéo chuột, vuốt hoặc giữ Q/E để nhìn quanh. Nhấn Z để đổi khoảng cách. Chạm ghế hoặc mép giường để ngồi. Nhấn C hoặc nhấn nhanh E để ngồi vào chỗ gần nhất hoặc đứng dậy.</p>
         <p>Nhấn T hoặc chọn Trang trí để nhìn cả phòng từ trên cao, kê đồ và đổi màu nhà. Chọn Xong để trở về góc nhìn sau nhân vật. Nhấn F để ra sân.</p>
-        <p>Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
+        <p>Chọn Nhà cún trong bảng Nhà mình, tới sân và nhấn F để nhận nuôi. Đặt tên rồi cho cún ăn, xoa đầu hoặc ném bóng. Mỗi bữa cách nhau một phút chơi.</p>
+        <p>Nhấn L, mở Tủ đồ trong túi hoặc chạm vào tủ áo trong nhà. Chọn áo, quần, khăn, nón và ba lô. Kéo nhân vật để xem các phía, rồi chọn Mặc bộ này để lưu.</p>
+        <p>Đến luống bắp, nhấn F để gieo và tưới. Khi nhân vật đang làm việc, chọn Bỏ qua để nhận kết quả ngay. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Tại ao, nhấn F để thả câu. Chờ phao chìm hẳn rồi nhấn Space hoặc chạm Giật cần. Giữ để thu dây, nhả khi dây căng, kéo tiếp khi lực giảm. Nhấn Esc hoặc chạm Cất cần để dừng. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>
@@ -312,6 +314,7 @@ function Menu() {
           <dt>Chọn câu hỏi</dt><dd>1 hoặc 2</dd>
           <dt>Bưu thiếp của ông</dt><dd>P</dd>
           <dt>Nhà mình · Nông sản</dt><dd>N</dd>
+          <dt>Tủ đồ</dt><dd>L</dd>
           <dt>Túi đồ · Vườn và bếp</dt><dd>I · G</dd>
           <dt>Di chuyển</dt><dd>W A S D hoặc phím mũi tên</dd>
           <dt>Bật/tắt chạy</dt><dd>Nhấn Shift một lần</dd>

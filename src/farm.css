@@ -221,7 +221,7 @@ dialog.panel:is(.farm,.work) {
   .dog-care .farm-picture { height:117px }
   .dog-care input { text-align:center }
   .dog-care .coop-actions { justify-content:center }
-  .dog-care .coop-actions .farm-do { margin-inline:0 }
+  .dog-care .coop-actions .farm-do,.dog-care .pet-actions .farm-do { margin-inline:0 }
   .chore-bar { gap:8px; padding:10px 10px 10px 14px }
   .chore-bar>div { font-size:13px }
 }

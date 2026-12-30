@@ -146,15 +146,16 @@ function field() {
   // Bình tưới sơn xanh trên đôn gỗ và vòi hoa sen.
   const o=p(-2.816,.35,.85)
   g.box(dark,o.x,.19,o.z,.55,.36,.5)
-  g.rod(jade,o,plus(o,0,.52,0),.269,.218,10)
-  for(const y of [.049,.424]) g.rod(sky,plus(o,0,y,0),plus(o,0,y+.039,0),.278-y*.107,.271-y*.107,10)
-  g.rod(0x204c41,plus(o,0,.501,0),plus(o,0,.502,0),.218,0,10)
-  g.rod(jade,plus(o,-.13,.1,0),plus(o,-.558,.59,0),.091,.047)
-  g.rod(straw,plus(o,-.527,.55,0),plus(o,-.62,.65,0),.057,.141)
-  g.rod(dark,plus(o,-.62,.65,0),plus(o,-.624,.658,0),.139,0)
+  const can=new Parts()
+  can.rod(jade,o,plus(o,0,.52,0),.269,.218,10)
+  for(const y of [.049,.424]) can.rod(sky,plus(o,0,y,0),plus(o,0,y+.039,0),.278-y*.107,.271-y*.107,10)
+  can.rod(0x204c41,plus(o,0,.501,0),plus(o,0,.502,0),.218,0,10)
+  can.rod(jade,plus(o,-.13,.1,0),plus(o,-.558,.59,0),.091,.047)
+  can.rod(straw,plus(o,-.527,.55,0),plus(o,-.62,.65,0),.057,.141)
+  can.rod(dark,plus(o,-.62,.65,0),plus(o,-.624,.658,0),.139,0)
   for(let i=0;i<8;i++) {
     const grip=(a:number)=>plus(o,.234*Math.cos(a),.45+.304*Math.sin(a),0)
-    g.rod(cane,grip(i*Math.PI/8),grip((i+1)*Math.PI/8),.029)
+    can.rod(cane,grip(i*Math.PI/8),grip((i+1)*Math.PI/8),.029)
   }
   // Hàng hướng dương ở đầu luống nhìn về phía sân.
   for(const x of [-3.15,-2.72,2.52,2.91,3.26]) {
@@ -169,7 +170,7 @@ function field() {
     far.oval(0x823d18,plus(top,0,0,.062),.189,.19,.109)
   }
   border(g,-1)
-  return layers(far,g)
+  return {...layers(far,g),can:can.geometry()}
 }
 
 function pen() {
@@ -256,7 +257,7 @@ function pen() {
   g.rod(timber,p(x+.19,2.04,-.549),p(x+.302,2.01,-.547),.054,0)
   g.rod(cream,p(x-.159,1.91,-.557),p(x-.243,2.084,-.557),.08,.032)
   // Ổ rơm trên thùng gỗ. Mỗi quả trứng dùng cùng số đỉnh để chỉ vẽ đúng số còn trong ổ.
-  const nest=p(2.11,.66,1.53)
+  const nest=p(2.11,.635,1.59)
   far.box(timber,nest.x,.363,nest.z,1.44,.65,1.208)
   for(let k=0;k<4;k++) g.box(k%2?cane:0xc98447,nest.x,.16+k*.141,nest.z+.609,1.441,.128,.05)
   for(const s of [-1,1]) g.box(dark,nest.x+.611*s,.363,nest.z+.652,.101,.627,.066)
@@ -267,7 +268,7 @@ function pen() {
     g.rod(k%2?0xf3bd49:straw,o,spoke(o,a+1.67,.331,.055*rnd()),.034,.011,3)
   }
   for(let k=0;k<9;k++) {
-    const o=k<3 ? plus(nest,[0,-.328,.328][k],.363,.074)
+    const o=k<3 ? plus(nest,[0,-.328,.328][k],.363,.262)
       : plus(nest,(k%3-1)*.318,.325,k<6?-.233:.37)
     eggs.oval(k%3===1?0xffdbac:0xfff6d8,o,.148,.203,.148,true)
   }
@@ -387,6 +388,7 @@ function Hens({count,fed}:{count:number;fed:boolean}) {
 
 type FarmYardProps={plots:readonly (0|1|2|3)[];hens:number;fed:boolean;eggs:number}
 export function FarmYard({plots,hens,fed,eggs}:FarmYardProps) {
+  const watering=useGame(s=>s.chore?.action.type==='water')
   const wet=useGame(s=>s.farm.plots.reduce((mask,p,i)=>p?.watered?mask | (1<<i):mask,0))
   const beds=useMemo(field,[]), coop=useMemo(pen,[])
   const crops=useMemo(()=>[corn(1),corn(2),corn(3)],[])
@@ -412,6 +414,7 @@ export function FarmYard({plots,hens,fed,eggs}:FarmYardProps) {
         <meshLambertMaterial vertexColors side={DoubleSide}/>
       </mesh>
       <group ref={sprouts}>
+        <mesh geometry={beds.can} visible={!watering}><meshLambertMaterial vertexColors side={DoubleSide}/></mesh>
         {rows.map((x,i)=>!!(wet & (1<<i)) && <mesh key={'wet'+i} rotation-x={-Math.PI/2} position={[x,.255,0]}>
           <planeGeometry args={[1.77,3.98]}/>
           <meshLambertMaterial color="#603627" transparent opacity={.66} depthWrite={false}/>

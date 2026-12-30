@@ -83,7 +83,7 @@ export function Activities() {
         <span>Vườn và bếp</span><small>Câu cá · Nấu ăn</small>
       </button>
       <button className="farm-trip" onClick={()=>open('farm')}><House/>
-        <span>Nhà mình</span><small>Trồng bắp · Nuôi gà · Mua bán</small>
+        <span>Nhà mình</span><small>Trồng bắp · Nuôi gà · Chăm cún</small>
       </button>
     </div>
     <section className="weather-panel">

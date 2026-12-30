@@ -9,7 +9,7 @@ import { spotById } from './story'
 import { distance, placeById, places, routeTo, type Place, type Point } from './trails'
 import './map.css'
 
-const farmPin={...farmSites.home,alias:'Trồng bắp · Nuôi gà'}
+const farmPin={...farmSites.home,alias:'Trồng bắp · Nuôi gà · Chăm cún'}
 const atlasPlaces=[...places,farmPin]
 const icons = { peak:Mountain, temple:Landmark, water:Waves, field:Wheat, forest:Trees, view:Eye, market:Store, garden:Trees, farm:House }
 

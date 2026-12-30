@@ -182,13 +182,13 @@ export function createChorePose(rig:Rig) {
       right.set(.188-.255*lift,lerp(height,left.y+.107,lift)+.122*Math.sin(lift*Math.PI),lerp(high?-.417:-.682,-.38,lift))
     } else if(type==='pick' || type==='collect') {
       const low=type==='collect'
-      crouch=(low?.284:.111)*(1-.84*lift)
-      lean=(low?.652:.434)*(1-.78*lift)
+      crouch=(low?.146:.111)*(1-.84*lift)
+      lean=(low?.394:.434)*(1-.78*lift)
       twist=.18-.165*lift
       roll=-.08+.117*lift
       nod=-.435-.127*lift
       left.set(-.205,low?.663+.176*lift:.807+.043*lift,-.372)
-      right.set(.266-.334*lift,(low?.59:1.067)+((low?.35:-.106)*lift)+.163*Math.sin(lift*Math.PI),-.719+.33*lift)
+      right.set(.266-.334*lift,(low?.98:1.067)+((low?-.04:-.106)*lift)+.163*Math.sin(lift*Math.PI),-.732+.343*lift)
     } else if(type==='pet' || type==='treat') {
       const pet=type==='pet'
       crouch=.238

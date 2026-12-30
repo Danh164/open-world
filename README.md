@@ -1,4 +1,40 @@
-# Thất Sơn Huyền Bí · Giai đoạn 12
+# Thất Sơn Huyền Bí · Giai đoạn 13
+
+## Bản 0.13.0 · Một ngày ở sân nhà
+
+### Làm vườn và chăm gà
+
+- Nhấn **N** hoặc chọn **Hoạt động → Nhà mình**. Chọn **Đến ngay** rồi chọn **Luống bắp** hoặc **Chuồng gà**. Nhấn **F** khi tới nơi.
+- Chọn luống và việc cần làm. Nhân vật bước đến luống, cúi gieo hạt, nghiêng bình tưới hoặc bẻ bắp bỏ giỏ. Đất sẫm lại sau khi tưới. Bắp chín sau 24 giây chơi, tưới một lần rút ngắn 8 giây.
+- Ở chuồng, chọn **Cho ăn** để rải bắp vào máng. Gà chạy tới mổ hạt. Sau 18 giây chơi, mỗi gà mái có một trứng. Chọn **Nhặt trứng** để cất trứng vào kho.
+- Nhấn **G** để tìm cây xoài, cây thốt nốt, luống điên điển hoặc sân phơi lúa. Nhấn **F** tại điểm thu hoạch để xem nhân vật hái trái, hái bông hoặc lấy gạo.
+- Trong lúc làm, camera chuyển đến cạnh nhân vật. Chọn **Bỏ qua** hoặc nhấn **Esc** để hoàn thành ngay. Kết quả chỉ được tính một lần. Sau khi làm việc ở sân nhà, bảng chọn mở lại để bạn làm tiếp. Chọn **Ra sân** để cây, gà và đồng hồ bữa ăn của cún tiếp tục chạy.
+
+### Đón cún về nhà
+
+Chọn **N → Nhà cún**. Tới căn nhà nhỏ bên phải hiên, nhấn **F**, đặt tên rồi chọn **Nhận nuôi**. Bạn có thể nuôi một cún ở sân. Căn nhà, bát và các bữa ăn có sẵn. Cún vẫy đuôi khi bạn đến gần và đi dạo quanh nhà khi bạn rời sân.
+
+| Hoạt động | Độ thân thiết | Cách chơi |
+| --- | --- | --- |
+| Cho ăn | +3 | Đổ thức ăn vào bát. Bữa tiếp theo cách 60 giây chơi. |
+| Xoa đầu | +1 | Cún tới gần để bạn vuốt ve. |
+| Ném bóng | +2 | Cún chạy đi nhặt và đem bóng về. |
+
+Độ thân thiết tối đa là 20. Chọn hình bút chì bên cạnh tên cún để đổi tên. Tên, độ thân thiết và thời gian tới bữa sau được lưu theo hành trình.
+
+### Tủ đồ
+
+Nhấn **L**, chọn **Túi đồ → Tủ đồ**, dùng nút **Tủ đồ** trong nhà hoặc chạm vào chiếc tủ áo khi đang đi lại. Mỗi nhóm áo, quần, khăn, nón và ba lô có 5 lựa chọn. Kéo hoặc vuốt để xoay nhân vật và xem bộ đồ từ nhiều phía. Bạn cũng có thể tháo khăn, nón hoặc ba lô.
+
+Chọn **Mặc bộ này** để áp dụng và lưu. **Mặc định** đưa bản thử về trang phục ban đầu. Đóng tủ để hủy các thay đổi chưa xác nhận. Khi đi xe máy, nhân vật đội mũ bảo hiểm. Khi trời mưa, nhân vật khoác áo mưa. Đua bò vẫn dùng trang phục của đội.
+
+### Chạy và kiểm tra bản 0.13.0
+
+Bản này đã được kiểm tra bằng Node.js 26.12.1 và Chrome. Chạy `npm ci` khi cài lần đầu, chạy `npm run dev` rồi mở địa chỉ Vite hiển thị. Để kiểm tra, dùng `npm test`, `npm run test:farm`, `npm run test:harvest`, `npm run test:wardrobe` và `npm run test:interior`. Dùng `npm run build` để tạo thư mục `dist` và `npm run preview` để xem bản tĩnh.
+
+Thử thay áo rồi tưới luống thứ hai, nhận nuôi cún, chơi ném bóng và tải lại. Kiểm tra áo đang mặc, tên cún, điểm thân thiết và lượng hạt còn lại. Bản lưu cũ được bổ sung bộ đồ ban đầu và một nhà cún trống.
+
+`src/chores.ts` tính lối tiếp cận và tiến độ động tác. `src/ChorePose.ts` điều khiển tay chân, dụng cụ, hạt bắp và nước tưới. `src/YardDog.tsx` dựng cún và chuyển động trong sân. `src/outfit.ts` lưu lựa chọn phối đồ và `src/Wardrobe.tsx` dựng bản xem thử.
 
 ## Bản 0.12.3 · Góc nhìn trong nhà
 
@@ -587,8 +623,9 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 10 | Nhà riêng, trồng bắp, nuôi gà, mua bán nông sản và nâng cấp nhà | Chạy được |
 | 11 | Tặng quà, tám bưu thiếp minh họa, lời nhắn của ông và đoạn kết riêng | Chạy được |
 | 12 | Vào nhà, đi lại, kê đồ, đổi màu và lưu nội thất | Chạy được |
+| 13 | Động tác làm nông, nuôi cún và phối trang phục | Chạy được |
 
-## Cây thư mục bản 0.12.3
+## Cây thư mục bản 0.13.0
 
 ```text
 open-world/
@@ -612,6 +649,8 @@ open-world/
 │   ├── Atmosphere.tsx
 │   ├── Bag.tsx
 │   ├── CardPicture.tsx
+│   ├── ChoreBar.tsx
+│   ├── ChorePose.ts
 │   ├── Commuters.tsx
 │   ├── DecorIcon.tsx
 │   ├── Discoveries.tsx
@@ -639,6 +678,7 @@ open-world/
 │   ├── OxTeam.tsx
 │   ├── Paddies.tsx
 │   ├── Panorama.tsx
+│   ├── PetCare.tsx
 │   ├── Player.tsx
 │   ├── Pond.tsx
 │   ├── Quarry.tsx
@@ -656,8 +696,10 @@ open-world/
 │   ├── Temples.tsx
 │   ├── Traveler.tsx
 │   ├── VillageCards.tsx
+│   ├── Wardrobe.tsx
 │   ├── Wetland.tsx
 │   ├── World.tsx
+│   ├── YardDog.tsx
 │   ├── activities.ts
 │   ├── activity.css
 │   ├── angling.ts
@@ -666,6 +708,7 @@ open-world/
 │   ├── calendar.ts
 │   ├── chart.ts
 │   ├── chart.worker.ts
+│   ├── chores.ts
 │   ├── contactMarker.ts
 │   ├── decor.ts
 │   ├── farm.css
@@ -681,6 +724,7 @@ open-world/
 │   ├── main.tsx
 │   ├── map.css
 │   ├── mapSource.ts
+│   ├── outfit.ts
 │   ├── pantry.ts
 │   ├── performance.ts
 │   ├── postcards.css
@@ -697,12 +741,14 @@ open-world/
 │   ├── trails.ts
 │   ├── vendors.ts
 │   ├── village.ts
+│   ├── wardrobe.css
 │   └── weather.ts
 └── tests/
     ├── activities.mjs
     ├── activities.test.mjs
     ├── angling.test.mjs
     ├── browser.mjs
+    ├── chores.test.mjs
     ├── decor.test.mjs
     ├── farm.mjs
     ├── farm.test.mjs
@@ -712,6 +758,7 @@ open-world/
     ├── harvest.test.mjs
     ├── interior.mjs
     ├── journey.mjs
+    ├── outfit.test.mjs
     ├── pantry.test.mjs
     ├── performance.mjs
     ├── performance.test.mjs
@@ -726,6 +773,7 @@ open-world/
     ├── terrain.test.mjs
     ├── village.mjs
     ├── village.test.mjs
+    ├── wardrobe.mjs
     ├── weather.mjs
     └── weather.test.mjs
 ```
@@ -749,7 +797,7 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | --- | --- | --- |
 | Đi bộ, leo dốc | W A S D hoặc phím mũi tên | Kéo cần bên trái |
 | Túi đồ | I | Chạm ba lô |
-| Nhà mình, luống bắp, chuồng gà và quầy nông sản | N | Hoạt động → Nhà mình |
+| Nhà mình, luống bắp, chuồng gà, nhà cún và quầy nông sản | N | Hoạt động → Nhà mình |
 | Vào nhà, ra sân | F | Vào nhà hoặc Ra sân |
 | Nâng cấp nhà | U trước hiên | Nâng cấp |
 | Ngồi ngoài trời, đứng dậy | C hoặc di chuyển để đứng lên | Ngồi, Ngồi ghế hoặc Đứng dậy |
@@ -759,7 +807,9 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Mở và đóng góc nhìn từ trên cao | T để mở, Esc khi không chọn đồ để đóng | Trang trí, Xong |
 | Kê đồ | Kéo chuột hoặc phím mũi tên, R để xoay, Enter để đặt | Chạm hoặc kéo đồ, Xoay, Đặt |
 | Cất, hủy, hoàn tác | Delete, Esc, Z | Cất, Hủy, nút mũi tên cong |
-| Chăm cây, chăm gà, mua bán | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
+| Thay trang phục | L | Túi đồ → Tủ đồ hoặc chạm tủ áo trong nhà |
+| Hoàn thành ngay động tác | Esc trong lúc làm | Bỏ qua |
+| Chăm cây, chăm gà, nuôi cún, mua bán | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
 | Vườn và bếp | G | Hoạt động hoặc Túi đồ → Vườn và bếp |
 | Hái, lấy gạo, thả câu hoặc nấu ăn | F tại điểm tương tác | Chạm nút hiện khi đến gần |
 | Giật cần, thu dây | Space hoặc F, giữ để kéo và nhả để giảm độ căng | Chạm Giật cần, giữ và nhả nút Thu dây |
@@ -799,6 +849,7 @@ npm run test:postcards
 npm run test:harvest
 npm run test:fishing
 npm run test:farm
+npm run test:wardrobe
 npm run test:interior
 npm run test:rest
 npm run build
@@ -815,14 +866,15 @@ npm run preview
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 14 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
 - `npm run test:rest` thử ngồi nghỉ trên đất, trên ghế và cầu ván, xoay máy quay, giữ vị trí lưu, đứng lên bằng cần cảm ứng, lên xe, câu cá và tạm dừng.
 - `npm run test:interior` kiểm tra cửa nhà, xoay và thu phóng, đi theo hướng nhìn, trả lại góc nhìn khi kê xong, chỗ đứng an toàn, ba chỗ ngồi, đứng dậy, cần cảm ứng, chọn mô hình 3D, đổi màu, giới hạn va chạm, đặt đồ, cất, hoàn tác, tải lại và quay về vườn.
-- `npm run test:farm` thử cả dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
+- `npm run test:wardrobe` thử phối đồ, xoay nhân vật, hủy, lưu, tải lại và đổi trang phục trong nhà.
+- `npm run test:farm` thử chăm cún, thao tác trong sân, bỏ qua động tác, dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
 - `npm run test:fishing` thử ngay trong cảnh ao, giật muộn, đứt dây, tuột cá, nhấn giữ bằng cảm ứng, hiệu ứng âm thanh, giới hạn chín con và tải lại.
 - `npm run test:harvest` đi hết cầu ván, thử giật sớm và đúng lúc, thu hoạch, kiểm tra thời gian chờ, nấu bốn món, ăn, xoay màn hình, tải lại và đặt lại hành trình trong hồ sơ Chrome tạm.
 - `npm run test:shop` thử nâng cấp bản lưu cũ trong Chrome, mua nhiều lần, ăn khi có và khi hết món, đo tốc độ chạy, kiểm tra thời gian, chặn mua khi thiếu xu, tải lại và đặt lại túi.
 - `npm run test:postcards` dùng hồ sơ Chrome tạm để tặng đủ tám người, lật từng tấm, thử tặng trùng, tải lại và chơi lại. Kịch bản cũng thử hành trình mới, tìm bánh ở chợ, hủy tặng rồi xác nhận và kiểm tra trạng thái nhiệm vụ.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 93 bài. Năm bài trong `tests/roomCamera.test.mjs` kiểm tra hướng đi, khoảng cách với vách, trần, sàn và tủ, lối vào và xoay màn hình. Bốn bài trong `tests/rest.test.mjs` kiểm tra độ dốc, nước, hướng duỗi chân và vị trí ghế ngoài trời. Tám bài trong `tests/decor.test.mjs` kiểm tra hình học sàn, xoay, va chạm, số lượng vật dụng, khôi phục nội thất, tìm đường và chỗ ngồi. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 99 bài. Sáu bài mới trong `tests/chores.test.mjs` và `tests/outfit.test.mjs` kiểm tra lối tiếp cận, độ thân thiết, giờ ăn và bản lưu trang phục. Năm bài trong `tests/roomCamera.test.mjs` kiểm tra hướng đi, khoảng cách với vách, trần, sàn và tủ, lối vào và xoay màn hình. Bốn bài trong `tests/rest.test.mjs` kiểm tra độ dốc, nước, hướng duỗi chân và vị trí ghế ngoài trời. Tám bài trong `tests/decor.test.mjs` kiểm tra hình học sàn, xoay, va chạm, số lượng vật dụng, khôi phục nội thất, tìm đường và chỗ ngồi. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
