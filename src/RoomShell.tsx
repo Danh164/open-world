@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { houseNight } from './Farmhouse'
 import { weather } from './weather'
 import { BoxGeometry, BufferAttribute, DoubleSide, MeshBasicMaterial } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Part } from './Traveler'
 import { randomSequence } from './terrain'
 
@@ -77,7 +78,7 @@ function landscape(art: Part, x: number, y: number, w: number, h: number, side: 
   }
 }
 
-function floor(body: Part, light: Part, p: Palette) {
+function floor(body: Part, light: Part, p: Palette, enclosed: boolean) {
   const random = randomSequence(133)
   body.box(dark, [0,-.24,0], [9.32,.4,6.2])
   for (let row = 0; row < 24; row++) {
@@ -106,6 +107,7 @@ function floor(body: Part, light: Part, p: Palette) {
       }
     }
   }
+  if (enclosed) return
   // Mặt cắt phía trước và hai bậc xuống sân.
   body.box(teak,[0,-.207,3.09],[9.39,.32,.19])
   body.box(edge,[0,-.025,3.071],[9.38,.091,.15])
@@ -143,86 +145,164 @@ function shadeFloor(light: Part) {
   return g.setAttribute('color',rgba)
 }
 
-function windows(body: Part, art: Part, p: Palette, print: Part) {
-  for (const s of sides) {
-    const x = 2.72*s
-    body.box(dark,[x,1.8,-3.055],[1.98,1.68,.09])
-    landscape(art,x,1.8,1.76,1.51,s)
-    body.box(teak,[x,1.8,-2.939],[.044,1.53,.05])
-    body.box(teak,[x,2.09,-2.937],[1.82,.056,.051])
-    for (const k of sides) {
-      const u = x + 1.136*k
-      body.box(teak,[x+.927*k,1.8,-2.977],[.103,1.69,.18])
-      body.box(p.trim,[u,1.8,-2.983],[.39,1.58,.084])
-      for (let j = 0; j < 10; j++) {
-        body.add(p.slat,new BoxGeometry(.306,.079,.048).rotateX(-.42),[u,1.207+.128*j,-2.928])
-      }
-      for (const v of [1.07,2.53]) body.box(gold,[u,v,-2.932],[.32,.033,.038])
+function shutter(body: Part, art: Part, p: Palette, x: number, s: number, cutaway=false) {
+  body.box(dark,[x,1.8,-3.055],[1.98,1.68,.09])
+  landscape(art,x,1.8,1.76,1.51,s)
+  body.box(teak,[x,1.8,-2.939],[.044,1.53,.05])
+  body.box(teak,[x,2.09,-2.937],[1.82,.056,.051])
+  for (const k of sides) {
+    const u = x + 1.136*k
+    body.box(teak,[x+.927*k,1.8,-2.977],[.103,1.69,.18])
+    body.box(p.trim,[u,1.8,-2.983],[.39,1.58,.084])
+    for (let j = 0; j < 10; j++) {
+      body.add(p.slat,new BoxGeometry(.306,.079,.048).rotateX(-.42),[u,1.207+.128*j,-2.928])
     }
-    body.box(teak,[x,2.609,-2.956],[2.055,.122,.177])
-    body.box(cream,[x,2.678,-2.946],[2.14,.041,.224])
-    body.box(teak,[x,1,-2.934],[2.092,.118,.29])
-    body.box(edge,[x,1.061,-2.917],[2.16,.052,.31])
+    for (const v of [1.07,2.53]) body.box(gold,[u,v,-2.932],[.32,.033,.038])
   }
+  body.box(teak,[x,2.609,-2.956],[2.055,.122,.177])
+  body.box(cream,[x,2.678,-2.946],[2.14,.041,.224])
+  body.box(teak,[x,1,-2.934],[2.092,.118,cutaway ? .29 : .194])
+  body.box(edge,[x,1.061,-2.917],[2.16,.052,cutaway ? .31 : .194])
+}
+
+function painting(body: Part, print: Part) {
   body.box(dark,[0,1.917,-3.031],[1.94,1.463,.094])
   body.box(gold,[0,1.917,-2.981],[1.833,1.36,.042])
   body.box(cream,[0,1.917,-2.958],[1.775,1.307,.041])
   landscape(print,0,1.917,1.62,1.16,0)
 }
 
-function frame(body: Part, p: Palette, level: number) {
-  body.box(teak,[0,1.48,-3.13],[9.28,3,.15])
-  for (let i = 0; i < 36; i++) {
-    const x = -4.375+i*.25
+// Dựng mọi vách theo hướng nhìn từ trong phòng, sau đó xoay vào vị trí.
+function frame(body: Part, p: Palette, level: number, wall: 'cutaway'|'back'|'front'|'side') {
+  const width = wall === 'side' ? 6 : 9
+  body.box(teak,[0,1.48,-3.13],[width+.28,3,.15])
+  for (let i = 0; i < width*4; i++) {
+    const x = -width/2+.125+i*.25
     body.box(p.wall[(i*7+Math.floor(i/5))%3],[x,1.847,-3.042],[.247,2.226,.043])
     body.box(p.panel,[x,.43,-3.031],[.243,.826,.083])
   }
-  body.box(dark,[0,.079,-2.989],[9.1,.158,.158])
-  body.box(teak,[0,.859,-2.994],[9.24,.096,.135])
-  body.box(edge,[0,.912,-2.997],[9.24,.033,.15])
+  body.box(dark,[0,.079,-2.989],[width+.1,.158,.158])
+  body.box(teak,[0,.859,-2.994],[width+.24,.096,.135])
+  body.box(edge,[0,.912,-2.997],[width+.24,.033,.15])
   for (const s of sides) {
-    for (const x of [1.211,4.536]) {
+    for (const x of (wall === 'side' ? [1.52] : [1.211,4.536])) {
       body.box(teak,[x*s,1.45,-2.996],[.151,3,.212])
       for (const y of [.16,.86,2.787]) {
         body.box(dark,[x*s,y,-2.986],[.207,.137,.251])
         body.box(gold,[x*s,y+.067,-2.986],[.214,.029,.26])
       }
     }
-    // Vát chéo vách bên để thấy được đồ vật đặt sát tường.
-    const u = s*4.559
-    body.box(p.panel,[u,.085,0],[.134,.17,6.101])
-    body.box(teak,[u,.187,0],[.182,.049,6.176])
-    for (let j = 0; j < 7; j++) {
-      const z = -2.99+j*.243, h = 3-j*.4
-      for (const face of sides) {
-        const x = u + face*.061
-        const a = face < 0 ? z : z+.243, b = face < 0 ? z+.243 : z
-        body.quad(p.wall[j%3], [x,0,a], [x,0,b], [x,face < 0 ? h-.4 : h,b], [x,face < 0 ? h : h-.4,a])
+    if (wall === 'cutaway') {
+      // Vát chéo vách bên để thấy được đồ vật đặt sát tường.
+      const u = s*4.559
+      body.box(p.panel,[u,.085,0],[.134,.17,6.101])
+      body.box(teak,[u,.187,0],[.182,.049,6.176])
+      for (let j = 0; j < 7; j++) {
+        const z = -2.99+j*.243, h = 3-j*.4
+        for (const face of sides) {
+          const x = u + face*.061
+          const a = face < 0 ? z : z+.243, b = face < 0 ? z+.243 : z
+          body.quad(p.wall[j%3], [x,0,a], [x,0,b], [x,face < 0 ? h-.4 : h,b], [x,face < 0 ? h : h-.4,a])
+        }
       }
+      const angle = Math.atan2(.4,.243)
+      body.add(teak,new BoxGeometry(.196,.145,3.29).rotateX(angle),[u,1.6,-2.14])
+      body.add(edge,new BoxGeometry(.181,.045,3.29).rotateX(angle),[u,1.65,-2.068])
     }
-    const angle = Math.atan2(.4,.243)
-    body.add(teak,new BoxGeometry(.196,.145,3.29).rotateX(angle),[u,1.6,-2.14])
-    body.add(edge,new BoxGeometry(.181,.045,3.29).rotateX(angle),[u,1.65,-2.068])
-    if (level >= 2) {
+    if (level >= 2 && (wall === 'back' || wall === 'cutaway')) {
       const x = s*1.202
-      body.rod(dark,[x,2.814,-2.715],[x,2.467,-2.715],.014)
-      body.box(teak,[x,2.834,-2.801],[.1,.101,.354])
-      body.oval('#d93e28',[x,2.419,-2.715],[.172,.213,.153],10)
-      for (const y of [2.218,2.618]) body.box(gold,[x,y,-2.715],[.183,.048,.145])
-      body.rod('#ed5427',[x,2.226,-2.715],[x,2.018,-2.715],.024)
+      const z = wall === 'cutaway' ? -2.715 : -2.948
+      body.rod(dark,[x,2.814,z],[x,2.467,z],.014)
+      if (wall === 'cutaway') body.box(teak,[x,2.834,-2.801],[.1,.101,.354])
+      body.oval('#d93e28',[x,2.419,z],[.172,.213,wall === 'cutaway' ? .153 : .118],10)
+      for (const y of [2.218,2.618]) body.box(gold,[x,y,z],[.183,.048,.145])
+      body.rod('#ed5427',[x,2.226,z],[x,2.018,z],.024)
     }
   }
-  body.box(dark,[0,2.956,-3.01],[9.43,.22,.295])
-  body.box(edge,[0,3.053,-3.013],[9.47,.067,.318])
-  body.box(level > 1 ? gold : edge,[0,2.837,-3],[9.42,.04,.304])
+  body.box(dark,[0,2.956,-3.01],[width+.43,.22,.295])
+  body.box(edge,[0,3.053,-3.013],[width+.47,.067,.318])
+  body.box(level > 1 ? gold : edge,[0,2.837,-3],[width+.42,.04,.304])
   if (level === 3) {
-    for (let i = -12; i <= 12; i++) {
+    const n = wall === 'side' ? 8 : 12
+    for (let i = -n; i <= n; i++) {
       body.add(i%2 ? p.slat : gold, new BoxGeometry(.095,.095,.034).rotateZ(Math.PI/4), [i*.366,2.935,-2.85])
     }
   }
 }
 
-export function RoomShell({ level, theme }: { level: number; theme: Theme }) {
+function door(body: Part, p: Palette) {
+  // Hai cánh cửa gỗ, nẹp nổi, ô lấy sáng và tay nắm bằng đồng.
+  body.box(dark,[0,1.33,-2.954],[2.05,2.66,.122])
+  body.box(teak,[0,2.606,-2.885],[2.24,.124,.102])
+  body.box(gold,[0,2.674,-2.887],[2.32,.029,.12])
+  body.box(cream,[0,2.377,-2.898],[1.84,.242,.049])
+  for (let j=-7;j<=7;j++) body.box(teak,[j*.12,2.377,-2.854],[.047,.252,.051])
+  for (const s of sides) {
+    body.box(teak,[s*.97,1.26,-2.879],[.114,2.53,.073])
+    body.box(edge,[s*.973,1.265,-2.838],[.036,2.538,.019])
+    body.box(p.trim,[s*.46,1.125,-2.913],[.889,2.222,.113])
+    for (let i=0;i<3;i++) {
+      const y=.412+i*.714
+      body.box(dark,[s*.465,y,-2.852],[.712,.598,.024])
+      body.box(p.slat,[s*.465,y,-2.839],[.667,.554,.019])
+      body.box(p.trim,[s*.465,y,-2.827],[.603,.498,.013])
+    }
+    body.box(dark,[s*.096,1.083,-2.83],[.086,.231,.024])
+    body.oval(gold,[s*.096,1.125,-2.82],[.045,.045,.026])
+  }
+}
+
+function ceiling(body: Part, bulb: Part, p: Palette) {
+  body.box(dark,[0,3.09,0],[9.28,.112,6.23])
+  for (let i=-12;i<12;i++) {
+    body.box(i%3===0?'#c67e49':'#ba7547',[0,3.033,i*.25+.125],[9.2,.047,.244])
+  }
+  for (const s of sides) {
+    for (const x of [1.211,3.9]) {
+      body.box(teak,[x*s,2.962,0],[.18,.16,6.02])
+      body.box(edge,[x*s,2.878,0],[.11,.018,6.02])
+    }
+    body.box(dark,[0,2.947,s*1.69],[9.16,.143,.114])
+  }
+  // Đèn áp trần bọc nan tre. Mặt đèn dùng chung vật liệu tự sáng với tranh.
+  body.rod(teak,[0,3.016,0],[0,2.952,0],.552,12)
+  body.rod(gold,[0,2.951,0],[0,2.919,0],.49,12)
+  bulb.rod('#ffedb0',[0,2.918,0],[0,2.832,0],.448,12)
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6
+    body.rod(teak,[.49*Math.cos(a),2.917,.49*Math.sin(a)],[0,2.828,0],.013,5)
+    body.add(p.trim,new BoxGeometry(.14,.02,.14).rotateY(Math.PI/4-a),[.66*Math.cos(a),3.008,.66*Math.sin(a)])
+  }
+  body.rod(teak,[0,2.864,0],[0,2.816,0],.096,12)
+}
+
+function buildRoom(p: Palette, level: number, enclosed: boolean) {
+  const body = new Part(), art = new Part(), light = new Part(), print = new Part()
+  floor(body,light,p,enclosed)
+  frame(body,p,level,enclosed?'back':'cutaway')
+  for (const s of sides) shutter(body,art,p,s*2.72,s,!enclosed)
+  painting(body,print)
+  if (!enclosed) return { shell:body.geometry(), view:art.geometry(), picture:print.geometry(), sun:shadeFloor(light) }
+
+  ceiling(body,print,p)
+  const front=new Part(), view=new Part()
+  frame(front,p,level,'front')
+  door(front,p)
+  for (const s of sides) shutter(front,view,p,s*2.72,-s)
+  const solid=[body.geometry(),front.geometry().rotateY(Math.PI)]
+  const views=[art.geometry(),view.geometry().rotateY(Math.PI)]
+  for (const s of sides) {
+    const side=new Part(), outside=new Part()
+    frame(side,p,level,'side')
+    shutter(side,outside,p,0,s)
+    const angle=-s*Math.PI/2
+    solid.push(side.geometry().rotateY(angle).translate(s*1.5,0,0))
+    views.push(outside.geometry().rotateY(angle).translate(s*1.5,0,0))
+  }
+  return { shell:mergeGeometries(solid), view:mergeGeometries(views), picture:print.geometry(), sun:shadeFloor(light) }
+}
+
+export function RoomShell({ level, theme, enclosed }: { level:number; theme:Theme; enclosed:boolean }) {
   const sky=useRef<MeshBasicMaterial>(null!)
   const rays=useRef<MeshBasicMaterial>(null!)
   useFrame(()=>{
@@ -230,13 +310,7 @@ export function RoomShell({ level, theme }: { level: number; theme: Theme }) {
     sky.current.color.setRGB(1-night*.96,1-night*.89,1-night*.68)
     rays.current.opacity=.1+.9*(1-night)*(1-weather.rain)
   })
-  const room = useMemo(() => {
-    const body = new Part(), art = new Part(), light = new Part(), print = new Part()
-    floor(body,light,palettes[theme])
-    frame(body,palettes[theme],level)
-    windows(body,art,palettes[theme],print)
-    return { shell: body.geometry(), view: art.geometry(), picture: print.geometry(), sun: shadeFloor(light) }
-  }, [level,theme])
+  const room=useMemo(()=>buildRoom(palettes[theme],level,enclosed),[level,theme,enclosed])
   useEffect(() => () => Object.values(room).forEach(geometry => geometry.dispose()), [room])
   return <group name="Nhà gỗ">
     <mesh geometry={room.shell} receiveShadow><meshLambertMaterial vertexColors/></mesh>

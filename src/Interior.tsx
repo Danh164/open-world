@@ -8,6 +8,7 @@ import { houseNight } from './Farmhouse'
 import { weather } from './weather'
 import { RoomFurniture } from './RoomFurniture'
 import { RoomShell } from './RoomShell'
+import { entryPoint } from './roomCamera'
 import type { SeatRoute } from './seating'
 import { roomView, standUp, useSeat } from './roomView'
 import { Part, Traveler } from './Traveler'
@@ -79,23 +80,49 @@ const Surroundings=memo(function Surroundings() {
   </>
 })
 
-function Walker() {
+function Walker({editing}:{editing:boolean}) {
   const pieces=useGame(s=>s.layout.pieces)
   const avatar=useRef<Group>(null!)
-  const motion=useMemo(()=>({speed:0,grounded:true,vertical:0,paused:false,sit:0,seatHeight:0}),[])
+  const motion=useMemo(()=>({speed:0,grounded:true,vertical:0,paused:false,sit:0,seatHeight:0,visibility:1}),[])
   const nextStep=useRef(0)
   const lastRoute=useRef<SeatRoute|null>(null)
   useLayoutEffect(()=>{
-    roomView.avatar=avatar.current.position
+    const p=entryPoint(pieces)
+    avatar.current.position.set(p.x,.018,p.z)
     return ()=>roomView.reset()
   },[])
+  useLayoutEffect(()=>{
+    const position=avatar.current.position
+    motion.paused=editing
+    roomView.avatar=editing?null:position
+    if (editing) {
+      const {phase,route}=useSeat.getState()
+      if (route && (phase==='sitting' || phase==='rising')) {
+        const {x,z}=route.seat.approach
+        position.set(x,.018,z)
+      }
+      roomView.destination=null
+      motion.speed=motion.sit=0
+      useSeat.setState({phase:'idle',route:null})
+    } else if (!walkable(position.x,position.z,pieces)) {
+      const p=entryPoint(pieces)
+      position.set(p.x,.018,p.z)
+    }
+  },[editing,pieces,motion])
   useFrame((_,delta)=>{
+    if (editing) return
+    const dt=Math.min(delta,.05)
+    const right=input.keys.has('KeyE') && performance.now()>roomView.tapUntil
+    roomView.walk.yaw+=(Number(right)-Number(input.keys.has('KeyQ')))*2.35*dt
+  },-3)
+  useFrame((_,delta)=>{
+    if (editing) return
     const body=avatar.current
     const dt=Math.min(delta,.05)
-    roomView.follow(body.position,dt)
     const held=(a:string,b:string)=>Number(input.keys.has(a) || input.keys.has(b))
-    let dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+input.stickX
-    let dz=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')+input.stickY
+    const side=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+input.stickX
+    const back=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')+input.stickY
+    let {x:dx,z:dz}=roomView.walk.movement(side,back)
     const {x,z}=body.position
     let stride=dt*2.45
     motion.speed=0
@@ -161,8 +188,11 @@ function Walker() {
     body.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*MathUtils.damp(0,1,17,dt)
     motion.speed=Math.hypot(x-body.position.x,z-body.position.z)/dt
     if (motion.speed<.01) roomView.destination=null
+  },-2)
+  useFrame((_,delta)=>{
+    if (!editing) motion.visibility=roomView.walk.follow(avatar.current.position,motion.sit,Math.min(delta,.06))
   },-1)
-  return <group ref={avatar} position={[0,.018,2.05]} name="traveler-at-home">
+  return <group ref={avatar} visible={!editing} name="traveler-at-home">
     <mesh rotation-x={-Math.PI/2} position-y={.009} scale={[1,.8,1]}>
       <circleGeometry args={[.345,18]}/>
       <meshBasicMaterial color="#39200d" transparent opacity={.33} depthWrite={false}/>
@@ -247,9 +277,10 @@ function InteriorScene() {
   const size=useThree(s=>s.size)
   useLayoutEffect(()=>{
     roomView.objects=furniture.current
+    if (!editing) roomView.walk.measure(furniture.current)
     const area=document.getElementById('room-view')
     if (!area) return
-    const fit=()=>roomView.fit(area.getBoundingClientRect(),size.width,size.height)
+    const fit=()=>roomView.fit(area.getBoundingClientRect(),size.width,size.height,editing)
     fit()
     const resize=new ResizeObserver(fit)
     resize.observe(area)
@@ -261,12 +292,13 @@ function InteriorScene() {
   const items=draft?[...layout.pieces.filter(p=>p.id!==draft.id),draft]:layout.pieces
   return <>
     <RoomLights/>
-    <Surroundings/>
-    <RoomShell level={level} theme={layout.theme}/>
+    {editing && <Surroundings/>}
+    <RoomShell level={level} theme={layout.theme} enclosed={!editing}/>
     <group ref={furniture}>
       {items.map(piece=><Item key={piece.id} piece={piece} lift={piece.id===draft?.id}/>)}
     </group>
-    {editing ? <Squares/> : <Walker/>}
+    {editing && <Squares/>}
+    <Walker editing={editing}/>
     {draft && <Footprint piece={draft} valid={!problem(draft,layout.pieces)}/>}
   </>
 }

@@ -9,7 +9,7 @@ import { weather } from './weather'
 
 type Motion = {
   speed: number; grounded: boolean; vertical: number; paused: boolean
-  sit?: number; seatHeight?: number; rest?: number
+  sit?: number; seatHeight?: number; rest?: number; visibility?:number
 }
 type Point = [number, number, number]
 type Section = [height: number, width: number, depth: number, z?: number, x?: number]
@@ -512,6 +512,15 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
 
   useFrame((_, delta) => {
     if (motion.paused) return
+    if (motion.visibility!==undefined) {
+      const fade=motion.visibility<1
+      rig.root.visible=motion.visibility>0
+      rig.material.opacity=motion.visibility
+      if (rig.material.transparent!==fade) {
+        rig.material.transparent=fade
+        rig.material.needsUpdate=true
+      }
+    }
     const dt = Math.min(delta, .1)
     const { hips, chest, head, ribbon, sides } = rig
     const anim = state.current

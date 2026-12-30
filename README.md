@@ -1,5 +1,17 @@
 # Thất Sơn Huyền Bí · Giai đoạn 12
 
+## Bản 0.12.3 · Góc nhìn trong nhà
+
+1. Nhấn **N**, chọn **Đến ngay** rồi chọn nhà theo cấp hiện tại. Trước hiên, nhấn **F** hoặc chạm **Vào nhà**. Máy quay theo sau nhân vật. Kéo chuột, vuốt màn hình hoặc giữ **Q/E** để nhìn quanh. Dùng **W A S D**, phím mũi tên hoặc cần cảm ứng để đi theo hướng nhìn. Chạm nhanh vào sàn để đi tới, chạm ghế hoặc mép giường để ngồi.
+2. Lăn bánh xe chuột để chỉnh khoảng cách, hoặc dùng **Z** để chuyển giữa **Nhìn gần** và **Lùi xa**. Máy quay tự thu lại trước vách và đồ đạc. Khi quá sát, nhân vật mờ dần để nón không che tầm nhìn.
+3. Chỉ khi chọn **Trang trí** hoặc nhấn **T**, bạn mới thấy cả phòng từ trên cao, lưới sàn và kho nội thất. Khi không chọn đồ, nhấn **Esc** hoặc chạm **Xong** để trở lại góc nhìn vừa dùng. Nếu đang ngồi khi mở kho, bạn sẽ đứng lên cạnh ghế. Nếu vừa kê đồ trùng chỗ đứng cũ, nhân vật trở về khoảng trống phía cửa.
+
+### Chạy và kiểm tra
+
+Chạy `npm ci` khi cài lần đầu, sau đó chạy `npm run dev`. Vào nhà, xoay sang cửa sổ rồi đi về phía đó. Mở **Trang trí**, xoay một món đồ, chọn **Đặt** rồi **Xong**. Kiểm tra góc nhìn, chỗ đứng và món vừa kê. Chạy `npm test`, `npm run test:interior` và `npm run build` để kiểm tra tự động và tạo bản tĩnh.
+
+`src/roomCamera.ts` tính hướng đi và khoảng cách an toàn cho máy quay. `src/RoomShell.tsx` dựng đủ bốn vách và trần khi đi lại, mở mái và vách trước khi kê đồ. Hai góc nhìn dùng chung bố cục đã lưu.
+
 ## Bản 0.12.2 · Ngồi nghỉ ngoài trời
 
 1. Khi đang đi bộ, nhấn **C** hoặc chạm **Ngồi**. Nhân vật co gối, đặt tay lên gối và nghỉ ngay tại chỗ. Thử ở đầu đường mòn, cầu ván ao làng hoặc trên cầu gỗ Trà Sư. Nếu trước mặt có vật cản, nhân vật tìm hướng khác để duỗi chân. Chọn chỗ khác nếu dốc quá cao hoặc nền bị ngập.
@@ -12,19 +24,19 @@ Dùng `npm ci` để cài gói rồi `npm run dev` để chơi. Chạy `npm test
 ## Bản 0.12.1 · Ngồi nghỉ trong nhà
 
 - Vào nhà, chạm hoặc nhấp vào **ghế dài**, **đôn gỗ** hay **giường**. Nhân vật tìm lối đi vòng qua đồ đạc, xoay người và ngồi xuống. Nhấn **Z** để nhìn gần.
-- Nhấn **E** hoặc chọn **Ngồi** để tự tìm chỗ gần nhất. Trong lúc đang đi, chọn **Dừng lại** nếu đổi ý. Nhấn **E**, chọn **Đứng dậy**, chạm sàn hoặc di chuyển để đứng dậy.
+- Nhấn **C**, nhấn nhanh **E** hoặc chọn **Ngồi** để tự tìm chỗ gần nhất. Trong lúc đang đi, chọn **Dừng lại** nếu đổi ý. Nhấn **C**, nhấn nhanh **E**, chọn **Đứng dậy**, chạm sàn hoặc di chuyển để đứng dậy.
 - Ghế dài cần có lối trống phía trước. Có thể ngồi ở hai bên hoặc cuối giường. Nếu bị chắn lối, mở **Trang trí** để dời hoặc xoay đồ. Game tính lại chỗ ngồi theo bố cục mới.
 - Khi mở phần trang trí, ra sân hoặc tải lại, nhân vật rời chỗ ngồi. Bố cục và màu nhà vẫn được lưu. Thử đi vòng qua bàn trà để ngồi ghế dài, chuyển sang mép giường, rồi kiểm tra lại sau khi dời ghế. Chạy `npm test` và `npm run test:interior` để kiểm tra tự động.
 
 ## Bản 0.12.0 · Vào nhà và trang trí nội thất
 
-Căn nhà của nhân vật có một phòng gỗ 3D nhìn từ trên cao. Hai cửa sổ nhìn ra đồng thốt nốt. Giữa phòng là lối đi từ bậc cửa đến kệ sách của ông. Khi trời tối, đèn trong phòng và đèn ngoài hiên cùng bật. Bên ngoài, bắp vẫn lớn và gà vẫn đẻ trứng theo đồng hồ của trò chơi.
+Căn nhà của nhân vật có một phòng gỗ 3D với các cửa sổ nhìn ra đồng thốt nốt. Giữa phòng là lối đi từ bậc cửa đến kệ sách của ông. Khi trời tối, đèn trong phòng và đèn ngoài hiên cùng bật. Bên ngoài, bắp vẫn lớn và gà vẫn đẻ trứng theo đồng hồ của trò chơi.
 
 ### Về nhà
 
 1. Nhấn **N → Nhà cấp 1** hoặc chọn **Hoạt động → Nhà mình** trên điện thoại. Nếu đã sửa nhà, chọn căn nhà theo cấp hiện tại. Chọn **Đến ngay** để tới sân hoặc **Dẫn đường** để tự đi tới.
-2. Đứng trước hiên, nhấn **F** hoặc chạm **Vào nhà**. Dùng **W A S D**, phím mũi tên, cần cảm ứng hoặc chạm vào sàn trống để đi. Khi bị tủ hoặc bàn chắn đường, hãy đi vòng qua. Nhấn **Z** hoặc chạm **Nhìn gần** để máy quay theo nhân vật. Nhấn lần nữa để thấy toàn cảnh.
-3. Chọn **Trang trí** hoặc nhấn **T**. Khi kê xong, chọn **Xong** để trở lại cửa trong phòng. Nhấn **F** hoặc chạm **Ra sân** để về đúng vị trí ngoài hiên. Từ hiên, dùng **U** hoặc nút **Nâng cấp** để sửa nhà.
+2. Đứng trước hiên, nhấn **F** hoặc chạm **Vào nhà**. Dùng **W A S D**, phím mũi tên, cần cảm ứng hoặc chạm vào sàn trống để đi. Khi bị tủ hoặc bàn chắn đường, hãy đi vòng qua. Nhấn **Z** hoặc chạm **Nhìn gần** để thu gần máy quay. Nhấn lần nữa để lùi xa.
+3. Chọn **Trang trí** hoặc nhấn **T**. Khi kê xong, chọn **Xong** để máy quay trở về sau nhân vật. Nhấn **F** hoặc chạm **Ra sân** để về đúng vị trí ngoài hiên. Từ hiên, dùng **U** hoặc nút **Nâng cấp** để sửa nhà.
 
 ### Kê đồ
 
@@ -39,7 +51,7 @@ Cài gói bằng `npm ci`, chạy `npm run dev` rồi mở địa chỉ Vite in 
 
 Chạy `npm test`, `npm run test:interior`, `npm run test:farm` và `npm run build`. Kịch bản trình duyệt dùng Chrome với hồ sơ tạm. Mục **Kiểm tra** liệt kê các lệnh khác. Phần **Triển khai Vercel** hướng dẫn phát hành bản tĩnh.
 
-Các mô hình, hình trong kho và tranh phong cảnh đều dựng bằng mã. `src/Interior.tsx` dùng chung vùng vẽ WebGL với thế giới ngoài sân. Khi ở trong nhà, game giữ vị trí ngoài sân, dừng vật lý bên ngoài và chỉ vẽ cảnh trong nhà. `src/decor.ts` quản lý ô sàn, kích thước, giới hạn kho và va chạm. `src/roomView.ts` dùng cùng camera để chiếu điểm chạm xuống sàn và chọn mô hình. `src/save.ts` kiểm tra các món đã lưu khi tải lại.
+Các mô hình, hình trong kho và tranh phong cảnh đều dựng bằng mã. `src/Interior.tsx` dùng chung vùng vẽ WebGL với thế giới ngoài sân. Khi ở trong nhà, game giữ vị trí ngoài sân, dừng vật lý bên ngoài và chỉ vẽ cảnh trong nhà. `src/decor.ts` quản lý ô sàn, kích thước, giới hạn kho và va chạm. `src/roomView.ts` dùng máy quay đang hoạt động để chiếu điểm chạm xuống sàn và chọn mô hình. `src/save.ts` kiểm tra các món đã lưu khi tải lại.
 
 ## Bản 0.11.1 · Câu cá ngay trên cầu ván
 
@@ -576,7 +588,7 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 11 | Tặng quà, tám bưu thiếp minh họa, lời nhắn của ông và đoạn kết riêng | Chạy được |
 | 12 | Vào nhà, đi lại, kê đồ, đổi màu và lưu nội thất | Chạy được |
 
-## Cây thư mục bản 0.12.2
+## Cây thư mục bản 0.12.3
 
 ```text
 open-world/
@@ -674,6 +686,7 @@ open-world/
 │   ├── postcards.css
 │   ├── postcards.ts
 │   ├── rest.ts
+│   ├── roomCamera.ts
 │   ├── roomView.ts
 │   ├── save.ts
 │   ├── seating.ts
@@ -706,6 +719,7 @@ open-world/
     ├── postcards.test.mjs
     ├── rest.mjs
     ├── rest.test.mjs
+    ├── roomCamera.test.mjs
     ├── save.test.mjs
     ├── shop.mjs
     ├── story.test.mjs
@@ -739,9 +753,10 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Vào nhà, ra sân | F | Vào nhà hoặc Ra sân |
 | Nâng cấp nhà | U trước hiên | Nâng cấp |
 | Ngồi ngoài trời, đứng dậy | C hoặc di chuyển để đứng lên | Ngồi, Ngồi ghế hoặc Đứng dậy |
-| Ngồi trong nhà, đứng dậy | E, C hoặc nhấp vào ghế, đôn, giường | Chạm chỗ ngồi, chọn Đứng dậy hoặc kéo cần |
-| Đổi góc nhìn trong phòng | Z | Nhìn gần hoặc Toàn cảnh |
-| Trang trí | T | Trang trí |
+| Ngồi trong nhà, đứng dậy | C, nhấn nhanh E hoặc nhấp vào ghế, đôn, giường | Chạm chỗ ngồi, chọn Đứng dậy hoặc kéo cần |
+| Xoay góc nhìn trong phòng | Kéo chuột hoặc giữ Q/E | Vuốt trên cảnh |
+| Chỉnh khoảng cách trong phòng | Z hoặc lăn bánh xe chuột | Nhìn gần hoặc Lùi xa |
+| Mở và đóng góc nhìn từ trên cao | T để mở, Esc khi không chọn đồ để đóng | Trang trí, Xong |
 | Kê đồ | Kéo chuột hoặc phím mũi tên, R để xoay, Enter để đặt | Chạm hoặc kéo đồ, Xoay, Đặt |
 | Cất, hủy, hoàn tác | Delete, Esc, Z | Cất, Hủy, nút mũi tên cong |
 | Chăm cây, chăm gà, mua bán | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
@@ -799,7 +814,7 @@ npm run preview
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 14 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
 - `npm run test:rest` thử ngồi nghỉ trên đất, trên ghế và cầu ván, xoay máy quay, giữ vị trí lưu, đứng lên bằng cần cảm ứng, lên xe, câu cá và tạm dừng.
-- `npm run test:interior` kiểm tra cửa nhà, hai góc nhìn, đi bộ, ba chỗ ngồi, đứng dậy, cần cảm ứng, chọn mô hình 3D, đổi màu, giới hạn va chạm, đặt đồ, cất, hoàn tác, tải lại và quay về vườn.
+- `npm run test:interior` kiểm tra cửa nhà, xoay và thu phóng, đi theo hướng nhìn, trả lại góc nhìn khi kê xong, chỗ đứng an toàn, ba chỗ ngồi, đứng dậy, cần cảm ứng, chọn mô hình 3D, đổi màu, giới hạn va chạm, đặt đồ, cất, hoàn tác, tải lại và quay về vườn.
 - `npm run test:farm` thử cả dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
 - `npm run test:fishing` thử ngay trong cảnh ao, giật muộn, đứt dây, tuột cá, nhấn giữ bằng cảm ứng, hiệu ứng âm thanh, giới hạn chín con và tải lại.
 - `npm run test:harvest` đi hết cầu ván, thử giật sớm và đúng lúc, thu hoạch, kiểm tra thời gian chờ, nấu bốn món, ăn, xoay màn hình, tải lại và đặt lại hành trình trong hồ sơ Chrome tạm.
@@ -807,7 +822,7 @@ npm run preview
 - `npm run test:postcards` dùng hồ sơ Chrome tạm để tặng đủ tám người, lật từng tấm, thử tặng trùng, tải lại và chơi lại. Kịch bản cũng thử hành trình mới, tìm bánh ở chợ, hủy tặng rồi xác nhận và kiểm tra trạng thái nhiệm vụ.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 88 bài. Bốn bài trong `tests/rest.test.mjs` kiểm tra độ dốc, nước, hướng duỗi chân và vị trí ghế ngoài trời. Tám bài trong `tests/decor.test.mjs` kiểm tra hình học sàn, xoay, va chạm, số lượng vật dụng, khôi phục nội thất, tìm đường và chỗ ngồi. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 93 bài. Năm bài trong `tests/roomCamera.test.mjs` kiểm tra hướng đi, khoảng cách với vách, trần, sàn và tủ, lối vào và xoay màn hình. Bốn bài trong `tests/rest.test.mjs` kiểm tra độ dốc, nước, hướng duỗi chân và vị trí ghế ngoài trời. Tám bài trong `tests/decor.test.mjs` kiểm tra hình học sàn, xoay, va chạm, số lượng vật dụng, khôi phục nội thất, tìm đường và chỗ ngồi. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.
