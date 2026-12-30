@@ -1,3 +1,4 @@
+import { findSeat, seatOptions } from '../src/seating.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { align, catalogue, center, newLayout, nudge, problem, readLayout, rotate, sizeOf, suggest, walkable } from '../src/decor.ts'
@@ -62,4 +63,47 @@ test('Bản cũ nhận nhà mặc định, bản lỗi bỏ đúng món sai, ph�
   s.layout={theme:'lotus',pieces:[rotate(bed)]}
   assert.deepEqual(decode(encode(s,s.tracked,s.destination,s.position)).layout,s.layout)
   assert.deepEqual(fresh().layout,newLayout())
+})
+
+test('Từ cửa có lối đi vòng bàn trà đến ghế dài, đôn và giường',()=>{
+  const {pieces}=newLayout()
+  const start={x:0,z:2.05}
+  for (const kind of ['bed','stool','bench']) {
+    const piece=pieces.find(p=>p.kind===kind)
+    const {seat,path}=findSeat(start,pieces,piece.id)
+    assert.equal(seat.piece, piece)
+    assert.deepEqual(path.at(-1),seat.approach)
+    if (kind==='bench') assert.ok(path.length>1)
+    let last=start
+    for (const end of path) {
+      for (let i=0;i<=100;i++) assert.ok(walkable(last.x+(end.x-last.x)*i/100,last.z+(end.z-last.z)*i/100,pieces))
+      last=end
+    }
+    assert.equal(findSeat(seat.approach,pieces).seat.piece,piece)
+  }
+})
+
+test('Xoay ghế đổi hướng ngồi, luôn đứng dậy trước mặt ghế kể cả khi kê trên thảm',()=>{
+  const rug=suggest('rug',[])
+  let bench=suggest('bench',[rug])
+  for (const [x,z] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+    const pieces=[rug,bench]
+    const [seat]=seatOptions(bench,pieces)
+    assert.ok(walkable(seat.approach.x,seat.approach.z,pieces))
+    assert.equal(Math.sign(seat.approach.x-seat.spot.x),x)
+    assert.equal(Math.sign(seat.approach.z-seat.spot.z),z)
+    bench=rotate(bench)
+  }
+})
+
+test('Ghế quay vào tường, bị chặn lối hoặc đã cất sẽ không được chọn',()=>{
+  const start={x:0,z:2}
+  const bench={kind:'bench',id:1,x:7,z:0,turn:2}
+  assert.equal(findSeat(start,[bench]),null)
+  const facing={...bench,turn:0}
+  const table={kind:'tea',id:2,x:7,z:2,turn:0}
+  assert.equal(findSeat(start,[facing,table]),null)
+  assert.equal(findSeat(start,[table],bench.id),null)
+  const wall=[0,4,8,12,14].map((x,i)=>({id:3+i,x,z:5,kind:'desk',turn:0}))
+  assert.equal(findSeat(start,[facing,...wall]),null)
 })

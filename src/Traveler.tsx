@@ -7,7 +7,10 @@ import {
 import { fishingPose } from './angling'
 import { weather } from './weather'
 
-type Motion = { speed: number; grounded: boolean; vertical: number; paused: boolean }
+type Motion = {
+  speed: number; grounded: boolean; vertical: number; paused: boolean
+  sit?: number; seatHeight?: number
+}
 type Point = [number, number, number]
 type Section = [height: number, width: number, depth: number, z?: number, x?: number]
 const TAU = Math.PI * 2
@@ -375,9 +378,8 @@ export function createRig(helmet = false) {
     const elbow = arm.mesh(material, shoulder, [0,-.27,0])
     return { s, hip, knee, foot, shoulder, elbow }
   })
-  function syncPose(updateLegs = true) {
+  function syncPose(updateLegs = true, raining = weather.rain > .18) {
     // Đổi màu tay áo ngay trên lưới dùng chung mỗi khi mặc hoặc cởi áo mưa.
-    const raining = weather.rain > .18
     if (cape.visible !== raining) {
       cape.visible=raining
       chest.geometry.setDrawRange(0,raining ? shirtCount : bodyCount)
@@ -420,6 +422,21 @@ export function armSolver({ hips, chest }: Rig, elbowZ = .4) {
     shoulder.quaternion.setFromUnitVectors(down, first.normalize())
     elbow.quaternion.setFromUnitVectors(down, second.normalize())
       .premultiply(inverse.copy(shoulder.quaternion).invert())
+  }
+}
+
+// Đưa hai tay từ tư thế đang đi về đầu gối, giữ bàn tay trên đùi khi hít thở.
+function lapPose(rig: Rig) {
+  const reach = armSolver(rig), hand = new Vector3()
+  const upper = new Quaternion(), lower = new Quaternion()
+  return (side: Rig['sides'][number], sit: number) => {
+    const { shoulder, elbow, hip, s } = side
+    upper.copy(shoulder.quaternion)
+    lower.copy(elbow.quaternion)
+    hand.set(.125*s,rig.hips.position.y + .165 - .245*Math.cos(hip.rotation.x),-.245)
+    reach(side,hand)
+    shoulder.quaternion.slerp(upper,1-sit)
+    elbow.quaternion.slerp(lower,1-sit)
   }
 }
 
@@ -478,6 +495,7 @@ function sampleRun(phase: number, channel: number) {
 export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => void }) {
   const rig = useMemo(createRig, [])
   const fish = useMemo(()=>anglerStance(rig),[rig])
+  const lap = useMemo(()=>lapPose(rig),[rig])
   const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
   useEffect(() => () => {
     rig.root.traverse(obj => {
@@ -520,7 +538,7 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     const idle = (1-walk)*(1-air)
     const shift = Math.sin(time*1.31)*idle
     const wind = Math.sin(weather.elapsed*3.1) + .36*Math.sin(weather.elapsed*7.4)
-    const rain = weather.rain
+    const rain = motion.sit === undefined ? weather.rain : 0
     hips.position.y = MathUtils.lerp(.821 - .044*swing*swing, .79 - .06*bounce, sprint) + air*.025
     hips.position.x = (.021 - .009*run) * stride * Math.cos(angle - .18*TAU) + .014*shift
     hips.rotation.y = .11*drive*run
@@ -534,27 +552,48 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     ribbon.rotation.set(-.65-.76*walk+.105*wind+.135*sprint*Math.sin(2*angle)-.12*air,
       .042*Math.cos(time*6)+.22*drive*run+.11*rain*wind, -1.07+.14*wind+.47*sprint-.09*rain)
 
+    const sit = MathUtils.smoothstep(motion.sit ?? 0,0,1)
+    const seat = motion.seatHeight ?? .45
+    const gap = Math.max(0,seat-.44)*sit
+    if (sit) {
+      // Chuyển trọng tâm ra trước khi đứng lên và hạ người xuống đệm.
+      const lean = sit*(1-sit)
+      hips.position.y = MathUtils.lerp(hips.position.y,seat+.124,sit)
+      hips.position.x *= 1-sit
+      chest.rotation.x = MathUtils.lerp(chest.rotation.x,-.108+.013*breath,sit)-.97*lean
+      chest.rotation.z *= 1-sit
+      head.rotation.x += .12*sit+.37*lean
+      ribbon.rotation.x += .33*sit
+    }
+
     // Động học nghịch giúp bàn chân trụ đặt đúng mặt đất trong từng bước đi.
-    for (const {s, hip, knee, foot, shoulder, elbow} of sides) {
+    for (const side of sides) {
+      const {s, hip, knee, foot, shoulder, elbow} = side
       const step = swing*s
       const lift = Math.max(0, -Math.sin(angle)*s) * stride
       const cycle = (phase + (s === 1 ? 0 : .5)) % 1
-      const toe = (.15*step - .56*lift)*(1-run) + sampleRun(cycle, 2)*sprint - air*(s === 1 ? 1 : .31)
-      const forward = (.255*step - .11*lift)*(1-run) + sampleRun(cycle, 0)*sprint + air*(s === 1 ? -.235 : .24)
+      let toe = (.15*step - .56*lift)*(1-run) + sampleRun(cycle, 2)*sprint - air*(s === 1 ? 1 : .31)
+      let forward = (.255*step - .11*lift)*(1-run) + sampleRun(cycle, 0)*sprint + air*(s === 1 ? -.235 : .24)
+      // Khi mặt ghế cao hơn cẳng chân, thả lỏng bàn chân dưới gối.
+      if (sit) {
+        toe = MathUtils.lerp(toe,-.65*gap,sit)
+        forward = MathUtils.lerp(forward,.361+.018*s+.12*gap*Math.sin(time*2+s),sit)
+      }
       // Khi nhón gót, cổ chân chuyển quanh mũi giày để đế không xuyên đất.
       const sole = .112*Math.cos(toe) + (toe < 0 ? -.19 : .092)*Math.sin(toe)
       const ankle = sole + .171*lift*(1-run) + Math.max(0, sampleRun(cycle, 1))*sprint + air*(s === 1 ? .145 : .246)
-      const height = hips.position.y - ankle
+      const height = hips.position.y - ankle - gap
       const bend = Math.acos(Math.min(1, Math.hypot(forward, height)/(2*legLength)))
       hip.rotation.x = Math.atan2(forward,height) + bend
-      hip.rotation.z = -.02*shift
+      hip.rotation.z = MathUtils.lerp(-.02*shift,.051*s,sit)
       knee.rotation.x = -2*bend
       foot.rotation.x = toe - hip.rotation.x + 2*bend
       shoulder.rotation.set(-(.49+.44*run)*drive*s - .12 - .12*sprint + air*s*.72, 0,
         s*(.18 + .03*breath + .07*sprint + .045*rain + air*(motion.vertical < 0 ? .86 : .44)))
       elbow.rotation.set(.225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46,0,0)
+      if (sit) lap(side,sit)
     }
-    rig.syncPose()
+    rig.syncPose(true,rain>.18)
   })
   return <primitive object={rig.root} />
 }

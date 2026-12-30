@@ -7,7 +7,8 @@ import { useGame } from './game'
 import { houses } from './farm'
 import { align, catalogue, center, finishes, nudge, problem, rotate, suggest, type Kind, type Layout, type Piece } from './decor'
 import { DecorIcon } from './DecorIcon'
-import { roomView } from './roomView'
+import { canSit } from './seating'
+import { roomView, sitDown, standUp, useSeat } from './roomView'
 import './interior.css'
 
 const kinds=Object.keys(catalogue) as Kind[]
@@ -20,9 +21,16 @@ function RoomView({editing}:{editing:boolean}) {
   function start(e:PointerEvent<HTMLDivElement>) {
     if (e.button!==0 || drag.current) return
     const {layout,draft}=useGame.getState()
-    const hit=roomView.pick(e.clientX,e.clientY,editing)
+    const hit=roomView.pick(e.clientX,e.clientY,true)
     if (!editing) {
-      if (Math.abs(hit.x)<4.5 && Math.abs(hit.z)<3) roomView.destination=hit
+      const item=layout.pieces.find(p=>p.id===hit.id)
+      if (item && canSit(item)) {
+        if (useSeat.getState().phase==='sitting') standUp()
+        else sitDown(layout.pieces,item.id)
+      } else if (Math.abs(hit.x)<4.5 && Math.abs(hit.z)<3) {
+        standUp()
+        roomView.destination=hit
+      }
       return
     }
     const selected=draft ?? layout.pieces.find(p=>p.id===hit.id)
@@ -41,7 +49,7 @@ function RoomView({editing}:{editing:boolean}) {
     const p=align(draft,{x:hit.x+d.dx,z:hit.z+d.dz})
     if (draft.x!==p.x || draft.z!==p.z) choose(p)
   }
-  return <div id="room-view" aria-label={editing?'Chọn hoặc kéo đồ trên sàn':'Chạm sàn để đi lại'}
+  return <div id="room-view" aria-label={editing?'Chọn hoặc kéo đồ trên sàn':'Chạm sàn để đi, chạm ghế hoặc giường để ngồi'}
     onPointerDown={start} onPointerMove={move}
     onLostPointerCapture={e=>{if (drag.current?.id===e.pointerId) drag.current=null}}/>
 }
@@ -149,8 +157,32 @@ function Editor() {
   </>
 }
 
+function toggleSeat() {
+  if (useSeat.getState().route) standUp()
+  else sitDown(useGame.getState().layout.pieces)
+}
+
+function SeatAction() {
+  const {phase,route}=useSeat()
+  const hasSeat=useGame(s=>s.layout.pieces.some(canSit))
+  useEffect(()=>{
+    if (phase!=='blocked') return
+    const timer=window.setTimeout(standUp,2400)
+    return ()=>clearTimeout(timer)
+  },[phase])
+  if (!hasSeat) return null
+  const label=phase==='approach'?'Dừng lại':route?'Đứng dậy':'Ngồi'
+  return <div className="room-seat" data-phase={phase}>
+    {phase==='blocked' && <span role="status">Chỗ ngồi bị chắn lối</span>}
+    <button onClick={toggleSeat} disabled={phase==='rising'}>
+      {route?<Footprints/>:<Sofa/>}{label}<kbd>E</kbd>
+    </button>
+  </div>
+}
+
 function Home() {
-  const {farm,changeRoom}=useGame()
+  const {farm,changeRoom,layout}=useGame()
+  const {phase,route}=useSeat()
   const [close,setClose]=useState(false)
   function zoom() {
     roomView.closeUp=!roomView.closeUp
@@ -159,6 +191,9 @@ function Home() {
   useEffect(()=>{
     function key(e:KeyboardEvent) {
       if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
+      if (e.code==='KeyE') toggleSeat()
+      if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) standUp()
+      if (e.code==='Escape' && useSeat.getState().route) return standUp()
       if (e.code==='KeyT') changeRoom('decorate')
       if (e.code==='KeyZ') zoom()
       if (e.code==='Escape' || e.code==='KeyF') changeRoom(null)
@@ -175,10 +210,15 @@ function Home() {
         <button onClick={()=>changeRoom(null)}><DoorOpen/>Ra sân<kbd>F</kbd></button>
       </div>
     </div>
+    <SeatAction/>
     <button className="room-zoom" title="Đổi góc nhìn (Z)" onClick={zoom}>
       {close?<ZoomOut/>:<ZoomIn/>}{close?'Toàn cảnh':'Nhìn gần'}<kbd>Z</kbd>
     </button>
-    <div className="room-walk-tip room-hint"><Footprints/><kbd>W A S D</kbd><span>Di chuyển</span><i/>Chạm sàn để đi tới</div>
+    <div className="room-walk-tip room-hint">
+      {route?<><Sofa/>{phase==='approach'?'Đang đi đến '+catalogue[route.seat.piece.kind].name.toLowerCase():
+        phase==='rising'?'Đang đứng dậy':'Chạm sàn hoặc di chuyển để đứng dậy'}</>:
+        <><Footprints/><kbd>W A S D</kbd><span>Di chuyển</span><i/>{layout.pieces.some(canSit)?'Chạm sàn để đi, chạm ghế để ngồi':'Chạm sàn để đi tới'}</>}
+    </div>
   </>
 }
 

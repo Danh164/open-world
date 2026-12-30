@@ -33,7 +33,9 @@ try {
     await page.evaluate(async()=>{
       const file=name=>performance.getEntriesByType('resource').find(e=>e.name.includes('/src/'+name+'.ts')).name
       window.game=await import(file('game'))
-      window.room=(await import(file('roomView'))).roomView
+      const view=await import(file('roomView'))
+      window.room=view.roomView
+      window.sitting=view.useSeat
     })
   }
   await boot()
@@ -47,6 +49,35 @@ try {
   await press('f')
   await inside()
   const porch=await saved()
+  const phase=name=>page.locator('.room-seat[data-phase="'+name+'"]').waitFor()
+  const seated=kind=>page.waitForFunction(kind=>{
+    const {phase,route}=sitting.getState()
+    if (phase!=='sitting' || route?.seat.piece.kind!==kind) return false
+    const {spot}=route.seat
+    return Math.hypot(room.avatar.x-spot.x,room.avatar.z-spot.z)<.0001
+  },kind)
+  await press('e')
+  await seated('stool')
+  await press('e')
+  await phase('idle')
+  await page.mouse.click(...await project(3.8,.5,.58))
+  await seated('bench')
+  await press('Escape')
+  await phase('idle')
+  assert.deepEqual((await saved()).layout,porch.layout)
+  await page.touchscreen.tap(...await project(-3.5,-1.25,.72))
+  await phase('approach')
+  await tap('.room-seat button')
+  await phase('idle')
+  await page.touchscreen.tap(...await project(-3.5,-1.25,.72))
+  await seated('bed')
+  await press('ArrowDown')
+  await phase('idle')
+  await press('f')
+  await page.locator('.farm-action').waitFor()
+  await press('f')
+  await inside()
+  console.log('Đã ngồi đôn, ghế dài, mép giường, hủy khi đang đi và đứng dậy bằng phím.')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>room.objects.parent.getObjectByName('traveler-at-home').position.z<1.5)
   await page.keyboard.up('w')
@@ -111,10 +142,13 @@ try {
   await page.setViewportSize({width:568,height:320})
   await action('Xong').tap()
   await inside()
+  await page.touchscreen.tap(...await project(3.8,.5,.58))
+  await seated('bench')
   const stick=await page.locator('.stick').boundingBox()
   const touch=await page.context().newCDPSession(page)
   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:stick.x+stick.width/2,y:stick.y+12}]})
-  await page.waitForFunction(()=>room.objects.parent.getObjectByName('traveler-at-home').position.z<1.7)
+  await phase('idle')
+  await page.waitForFunction(()=>room.objects.parent.getObjectByName('traveler-at-home').position.z<.35)
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await action('Ra sân').tap()
   await page.locator('.farm-action').waitFor()

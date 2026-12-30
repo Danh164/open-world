@@ -40,7 +40,11 @@
 .room-hud button:enabled:active { transform:translateY(1px) }
 .room-hint { justify-content:center; font-size:13px; line-height:1.5; color:#f8edd3; text-align:center }
 .room-hint svg { flex-shrink:0; color:var(--gold) }
-.room-walk-tip { position:absolute; bottom:var(--lower); left:0; right:0; pointer-events:none }
+.room-walk-tip {
+  position:absolute; bottom:var(--lower); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:92%; padding:7px 12px; border-radius:18px;
+  background:#102c26b5; pointer-events:none;
+}
 .room-walk-tip i { height:4px; width:4px; background:#f7cd7e; border-radius:50%; margin:0 5px }
 .decor-selection { border-radius:15px; min-width:130px }
 .decor-selection>svg { color:#88f7c7 }
@@ -168,4 +172,24 @@
 .room-zoom svg { width:18px }
 @media (max-height:500px) {
   .room-zoom { font-size:11px; min-height:38px; padding:0 8px }
+}
+
+.room-seat {
+  position:absolute; bottom:var(--lower); left:var(--left);
+  display:grid; gap:7px; justify-items:start;
+}
+.room-seat button {
+  min-height:43px; padding:0 15px; background:var(--gold); color:#1b392d;
+  border:1px solid #ffe8ad; font-size:14px; box-shadow:0 3px 10px #102b2544;
+}
+.room-seat svg { width:19px }
+.room-seat span { background:#663022ee; color:#fff4d7; border-radius:12px; padding:7px 11px; font-size:12px }
+@media(pointer:coarse),(max-width:860px) {
+  .room-seat { left:auto; right:var(--right); bottom:calc(var(--lower) + 51px); justify-items:end }
+  .room-seat button { min-width:101px; font-size:13px }
+}
+@media(max-height:500px) {
+  .room-seat { bottom:calc(var(--lower) + 44px) }
+  .room-seat button { min-height:38px; min-width:86px; padding:0 9px; font-size:11px }
+  .room-walk-tip { font-size:10px; padding:3px 6px }
 }

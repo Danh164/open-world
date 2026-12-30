@@ -1,5 +1,28 @@
 import { Group, MathUtils, OrthographicCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
-import type { Point } from './decor'
+import { create } from 'zustand'
+import type { Piece, Point } from './decor'
+import { findSeat, type SeatRoute } from './seating'
+
+type Sitting={
+  phase:'idle'|'approach'|'sitting'|'rising'|'blocked'
+  route:SeatRoute|null
+}
+const idle:Sitting={phase:'idle',route:null}
+export const useSeat=create<Sitting>(()=>idle)
+
+export function sitDown(pieces:Piece[],id?:number) {
+  const {phase}=useSeat.getState()
+  if (!roomView.avatar || phase==='sitting' || phase==='rising') return
+  const route=findSeat(roomView.avatar,pieces,id)
+  roomView.destination=null
+  useSeat.setState({phase:route?'approach':'blocked',route})
+}
+
+export function standUp() {
+  const {phase}=useSeat.getState()
+  if (phase==='sitting') useSeat.setState({phase:'rising'})
+  else if (phase!=='rising') useSeat.setState(idle)
+}
 
 // Dùng chung camera cho dựng hình và chọn đồ. Vùng nhìn chừa chỗ cho bảng nội thất,
 // còn tọa độ con trỏ tính trên toàn bộ cửa sổ.
@@ -28,7 +51,10 @@ export const roomView={
     lens.position.set(origin.x+x*factor*.82,origin.y,origin.z+z*factor*.78)
     lens.updateMatrixWorld()
   },
+  avatar:null as Point|null,
   reset() {
+    this.avatar=null
+    useSeat.setState(idle)
     this.closeUp=false
     this.destination=null
     lens.zoom=1

@@ -8,7 +8,8 @@ import { houseNight } from './Farmhouse'
 import { weather } from './weather'
 import { RoomFurniture } from './RoomFurniture'
 import { RoomShell } from './RoomShell'
-import { roomView } from './roomView'
+import type { SeatRoute } from './seating'
+import { roomView, standUp, useSeat } from './roomView'
 import { Part, Traveler } from './Traveler'
 
 // Bệ đất quanh nhà và các cụm lá thấp ở mép hiên, gộp thành một lần vẽ.
@@ -81,8 +82,13 @@ const Surroundings=memo(function Surroundings() {
 function Walker() {
   const pieces=useGame(s=>s.layout.pieces)
   const avatar=useRef<Group>(null!)
-  const motion=useMemo(()=>({speed:0,grounded:true,vertical:0,paused:false}),[])
-  useLayoutEffect(()=>()=>roomView.reset(),[])
+  const motion=useMemo(()=>({speed:0,grounded:true,vertical:0,paused:false,sit:0,seatHeight:0}),[])
+  const nextStep=useRef(0)
+  const lastRoute=useRef<SeatRoute|null>(null)
+  useLayoutEffect(()=>{
+    roomView.avatar=avatar.current.position
+    return ()=>roomView.reset()
+  },[])
   useFrame((_,delta)=>{
     const body=avatar.current
     const dt=Math.min(delta,.05)
@@ -92,15 +98,58 @@ function Walker() {
     let dz=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')+input.stickY
     const {x,z}=body.position
     let stride=dt*2.45
-    if (dx || dz) roomView.destination=null
-    else if (roomView.destination) {
+    motion.speed=0
+    if (!dt) return
+    if (dx || dz) {
+      roomView.destination=null
+      if (useSeat.getState().route) standUp()
+    }
+    const {phase,route}=useSeat.getState()
+    if (route) {
+      const {seat,path}=route
+      if (lastRoute.current!==route) {
+        lastRoute.current=route
+        nextStep.current=0
+      }
+      if (phase==='approach' && nextStep.current<path.length) {
+        const goal=path[nextStep.current]
+        const vx=goal.x-x, vz=goal.z-z
+        const remaining=Math.hypot(vx,vz)
+        if (remaining<=stride) nextStep.current++
+        if (remaining>.001) {
+          const step=Math.min(stride,remaining)
+          body.position.x+=vx*step/remaining
+          body.position.z+=vz*step/remaining
+          motion.speed=step/dt
+          const angle=Math.atan2(-vx,-vz)-body.rotation.y
+          body.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*MathUtils.damp(0,1,17,dt)
+        }
+        return
+      }
+      // Xoay lưng về ghế trước khi hạ hông, đứng lên theo đúng lối vừa tới.
+      const angle=seat.yaw-body.rotation.y
+      const turn=Math.atan2(Math.sin(angle),Math.cos(angle))
+      if (phase==='approach') {
+        body.rotation.y+=turn*MathUtils.damp(0,1,15,dt)
+        if (Math.abs(turn)>.06) return
+        useSeat.setState({phase:'sitting'})
+      }
+      body.rotation.y=seat.yaw
+      motion.seatHeight=seat.height-body.position.y
+      motion.sit=MathUtils.clamp(motion.sit+(phase==='rising'?-dt:dt)/.48,0,1)
+      const blend=MathUtils.smoothstep(motion.sit,0,1)
+      body.position.x=MathUtils.lerp(seat.approach.x,seat.spot.x,blend)
+      body.position.z=MathUtils.lerp(seat.approach.z,seat.spot.z,blend)
+      if (phase==='rising' && motion.sit===0) useSeat.setState({phase:'idle',route:null})
+      return
+    }
+    if (roomView.destination) {
       dx=roomView.destination.x-x
       dz=roomView.destination.z-z
       stride=Math.min(stride,Math.hypot(dx,dz))
     }
     const length=Math.hypot(dx,dz)
-    motion.speed=0
-    if (length<.016 || !dt) {
+    if (length<.016) {
       roomView.destination=null
       return
     }
