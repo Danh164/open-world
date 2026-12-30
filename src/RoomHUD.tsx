@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import {
+  Archive, Check, DoorOpen, Footprints, House, MousePointer2, PaintRoller,
+  Plus, RotateCw, Sofa, Undo2, X, ZoomIn, ZoomOut,
+} from 'lucide-react'
+import { useGame } from './game'
+import { houses } from './farm'
+import { align, catalogue, center, finishes, nudge, problem, rotate, suggest, type Kind, type Layout, type Piece } from './decor'
+import { DecorIcon } from './DecorIcon'
+import { roomView } from './roomView'
+import './interior.css'
+
+const kinds=Object.keys(catalogue) as Kind[]
+const palettes=Object.keys(finishes) as (keyof typeof finishes)[]
+const arrows:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
+const choose=(draft:Piece|null)=>useGame.setState({draft})
+
+function RoomView({editing}:{editing:boolean}) {
+  const drag=useRef<{id:number;dx:number;dz:number}|null>(null)
+  function start(e:PointerEvent<HTMLDivElement>) {
+    if (e.button!==0 || drag.current) return
+    const {layout,draft}=useGame.getState()
+    const hit=roomView.pick(e.clientX,e.clientY,editing)
+    if (!editing) {
+      if (Math.abs(hit.x)<4.5 && Math.abs(hit.z)<3) roomView.destination=hit
+      return
+    }
+    const selected=draft ?? layout.pieces.find(p=>p.id===hit.id)
+    if (!selected) return
+    const hold=hit.id===selected.id
+    const point=center(selected)
+    drag.current={id:e.pointerId,dx:hold?point.x-hit.x:0,dz:hold?point.z-hit.z:0}
+    e.currentTarget.setPointerCapture(e.pointerId)
+    choose(hold?selected:align(selected,hit))
+  }
+  function move(e:PointerEvent<HTMLDivElement>) {
+    const d=drag.current
+    const {draft}=useGame.getState()
+    if (!d || d.id!==e.pointerId || !draft) return
+    const hit=roomView.pick(e.clientX,e.clientY)
+    const p=align(draft,{x:hit.x+d.dx,z:hit.z+d.dz})
+    if (draft.x!==p.x || draft.z!==p.z) choose(p)
+  }
+  return <div id="room-view" aria-label={editing?'Chọn hoặc kéo đồ trên sàn':'Chạm sàn để đi lại'}
+    onPointerDown={start} onPointerMove={move}
+    onLostPointerCapture={e=>{if (drag.current?.id===e.pointerId) drag.current=null}}/>
+}
+
+function Catalogue({layout,draft,commit}:{layout:Layout;draft:Piece|null;commit:(layout:Layout)=>void}) {
+  return <aside className="decor-catalogue" aria-label="Kho nội thất">
+    <div className="decor-heading">
+      <Sofa/><h2>Nội thất</h2><small>{layout.pieces.length} món đã đặt</small>
+    </div>
+    <div className="decor-items">
+      {kinds.map(kind=>{
+        const placed=layout.pieces.filter(p=>p.kind===kind)
+        const {name,max}=catalogue[kind]
+        const full=placed.length===max
+        return <button key={kind} data-kind={kind} aria-pressed={draft?.kind===kind}
+          aria-label={(full?'Di chuyển ':'Thêm ')+name.toLowerCase()}
+          onClick={()=>{
+            if (!full && (draft?.kind!==kind || !placed.length)) return choose(suggest(kind,layout.pieces))
+            const index=placed.findIndex(p=>p.id===draft?.id)
+            if (!full && index===placed.length-1) choose(suggest(kind,layout.pieces))
+            else choose(placed[(index+1)%placed.length])
+          }}>
+          <DecorIcon kind={kind}/><span>{name}</span>
+          <i>{full?<Check/>:placed.length?placed.length+'/'+max:<Plus/>}</i>
+        </button>
+      })}
+    </div>
+    <div className="decor-themes">
+      <span><PaintRoller size={16}/>Màu nhà</span>
+      {palettes.map(theme=><button key={theme} data-theme={theme} aria-label={finishes[theme]}
+        title={finishes[theme]} aria-pressed={layout.theme===theme} disabled={!!draft}
+        onClick={()=>{if (theme!==layout.theme) commit({...layout,theme})}}>
+        {layout.theme===theme && <Check size={17}/>}
+      </button>)}
+    </div>
+  </aside>
+}
+
+function Editor() {
+  const {layout,draft,changeRoom,saving}=useGame()
+  const [history,setHistory]=useState<Layout[]>([])
+  const existing=draft && layout.pieces.some(p=>p.id===draft.id)
+  const error=draft ? problem(draft,layout.pieces) : ''
+  function commit(next:Layout) {
+    setHistory(prev=>[...prev.slice(-29),layout])
+    useGame.setState({layout:next,draft:null})
+  }
+  function undo() {
+    if (draft || !history.length) return
+    useGame.setState({layout:history[history.length-1]})
+    setHistory(prev=>prev.slice(0,-1))
+  }
+  function place() {
+    if (!draft || error) return
+    const pieces=existing ? layout.pieces.map(p=>p.id===draft.id?draft:p) : [...layout.pieces,draft]
+    commit({...layout,pieces})
+  }
+  function store() {
+    if (existing) commit({...layout,pieces:layout.pieces.filter(p=>p.id!==draft.id)})
+  }
+  useEffect(()=>{
+    function key(e:KeyboardEvent) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return
+      if (draft && Object.hasOwn(arrows,e.code)) {
+        e.preventDefault()
+        const [x,z]=arrows[e.code]
+        choose(nudge(draft,x,z))
+        return
+      }
+      if (e.repeat) return
+      if (e.code==='Escape') draft?choose(null):changeRoom('walk')
+      if (!draft && e.code==='KeyZ') undo()
+      if (draft && e.code==='KeyR') choose(rotate(draft))
+      if (draft && (e.code==='Delete' || e.code==='Backspace')) store()
+      if (draft && e.code==='Enter' && !(e.target instanceof HTMLButtonElement && e.target.closest('.decor-tools') && e.target.matches(':focus-visible'))) {
+        e.preventDefault()
+        place()
+      }
+    }
+    window.addEventListener('keydown',key)
+    return ()=>window.removeEventListener('keydown',key)
+  })
+  return <>
+    <div className="room-bar">
+      <div className="room-title"><PaintRoller/><div><h1>Trang trí</h1>
+        <small>{saving?'Tự lưu khi đặt đồ':'Chỉ lưu trong phiên này'}</small>
+      </div></div>
+      {!draft && <div className="room-actions">
+        <button aria-label="Hoàn tác" title="Hoàn tác (Z)" disabled={!history.length} onClick={undo}><Undo2/></button>
+        <button className="room-primary" onClick={()=>changeRoom('walk')}><Check/>Xong</button>
+      </div>}
+      {draft && <div className={'decor-selection'+(error?' blocked':'')} role="status">
+        {error?<X/>:<Check/>}<span>{catalogue[draft.kind].name}<small>{error || 'Có thể đặt'}</small></span>
+      </div>}
+    </div>
+    <div className="decor-bottom">
+      {draft?<div className="decor-tools">
+        <button onClick={()=>choose(null)}><X/>Hủy</button>
+        {existing && <button onClick={store}><Archive/>Cất</button>}
+        <button onClick={()=>choose(rotate(draft))}><RotateCw/>Xoay<kbd>R</kbd></button>
+        <button className="room-primary" onClick={place} disabled={!!error}><Check/>Đặt</button>
+      </div>:<div className="room-hint"><MousePointer2/>Chọn đồ trong kho hoặc kéo đồ trong phòng</div>}
+    </div>
+    <Catalogue layout={layout} draft={draft} commit={commit}/>
+  </>
+}
+
+function Home() {
+  const {farm,changeRoom}=useGame()
+  const [close,setClose]=useState(false)
+  function zoom() {
+    roomView.closeUp=!roomView.closeUp
+    setClose(roomView.closeUp)
+  }
+  useEffect(()=>{
+    function key(e:KeyboardEvent) {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
+      if (e.code==='KeyT') changeRoom('decorate')
+      if (e.code==='KeyZ') zoom()
+      if (e.code==='Escape' || e.code==='KeyF') changeRoom(null)
+    }
+    window.addEventListener('keydown',key)
+    return ()=>window.removeEventListener('keydown',key)
+  },[changeRoom])
+  return <>
+    <div className="room-bar">
+      <div className="room-title"><House/><div><h1>Nhà mình</h1>
+        <small>{houses[farm.level-1].name} · Cấp {farm.level}</small></div></div>
+      <div className="room-actions">
+        <button className="room-primary" onClick={()=>changeRoom('decorate')}><PaintRoller/>Trang trí<kbd>T</kbd></button>
+        <button onClick={()=>changeRoom(null)}><DoorOpen/>Ra sân<kbd>F</kbd></button>
+      </div>
+    </div>
+    <button className="room-zoom" title="Đổi góc nhìn (Z)" onClick={zoom}>
+      {close?<ZoomOut/>:<ZoomIn/>}{close?'Toàn cảnh':'Nhìn gần'}<kbd>Z</kbd>
+    </button>
+    <div className="room-walk-tip room-hint"><Footprints/><kbd>W A S D</kbd><span>Di chuyển</span><i/>Chạm sàn để đi tới</div>
+  </>
+}
+
+export function RoomHUD({children}:{children:ReactNode}) {
+  const editing=useGame(s=>s.room==='decorate')
+  return <main className={'room-hud'+(editing?' decorating':'')}>
+    <RoomView editing={editing}/>
+    {editing?<Editor/>:<Home/>}
+    {children}
+  </main>
+}

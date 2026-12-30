@@ -123,7 +123,7 @@ export function Player() {
     const player = body.current, collider = shape.current
     const state=useGame.getState()
     const {mode,waterway}=state
-    if (!player || !collider || state.panel || mode==='race') return
+    if (!player || !collider || state.room || state.panel || mode==='race') return
     const boosted=state.pantry.boost>0
     if (!boosted) runningTicks.current=0
     const water=calendar.season==='flood' ? floodLevel : 0
@@ -284,7 +284,7 @@ export function Player() {
   })
 
   useFrame(({ camera, size }, frameTime) => {
-    riding.paused = motion.paused = useGame.getState().panel !== null
+    riding.paused = motion.paused = !!(useGame.getState().panel || useGame.getState().room)
     if (!model.current || motion.paused || mode==='race') return
     location.speed=riding.speed=motion.speed
     if (mode === 'bike') motorSound(riding.speed, riding.throttle)

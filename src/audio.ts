@@ -214,14 +214,14 @@ function makeEngine(ctx: AudioContext) {
   }).catch(() => {})
 
   function play(kind: 'step' | 'jump' | 'land', speed: number) {
-    const { panel, running } = useGame.getState()
+    const { panel, running, room } = useGame.getState()
     if (ctx.state !== 'running' || panel || document.hidden) return
-    const bank = onDeck(location.x, location.z) ? planks : dirt
+    const bank = room || onDeck(location.x, location.z) ? planks : dirt
     const source = ctx.createBufferSource()
     source.buffer = bank[index++ % bank.length]
     const gain = ctx.createGain()
     const level = kind === 'land' ? .98 : kind === 'jump' ? .42 : .39 + Math.min(7, speed) * .05
-    const walking = kind === 'step' && !running
+    const walking = kind === 'step' && (!!room || !running)
     if (walking) {
       const now = ctx.currentTime
       gain.gain.setValueAtTime(0, now)

@@ -8,7 +8,7 @@ function stop(key:FarmStop,name:string,alias:string,x:number,z:number,front:numb
   return {id:'farm-'+key,key,name,alias,x,z,kind:'farm',approach:{x,z:front},pitch,reach:front-z+1.1,span}
 }
 export const farmSites={
-  home:stop('home','Nhà mình','Nâng cấp nhà',89,87,90.8,-.09,4.3),
+  home:stop('home','Nhà mình','Vào nhà',89,87,90.8,-.09,4.3),
   field:stop('field','Luống bắp','Chăm bắp',79,93.9,96,.42,3.45),
   coop:stop('coop','Chuồng gà','Chăm gà',99,93.9,96,.4,3.45),
   trade:stop('trade','Quầy nông sản','Mua bán nông sản',88,36.8,39.45,-.04,1.48),

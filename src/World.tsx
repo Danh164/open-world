@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useShallow } from 'zustand/react/shallow'
 import { Vector3 } from 'three'
+import { Interior } from './Interior'
 import { Farmhouse } from './Farmhouse'
 import { FarmYard } from './FarmYard'
 import { growthStage, tickFarm } from './farm'
@@ -34,8 +35,8 @@ function FrameBudget() {
   const budget=useMemo(()=>({...newBudget(),level:useGame.getState().level}),[preset])
   const sample=useMemo(()=>({last:0,frames:0,elapsed:0}),[preset])
   useFrame(()=>{
-    const {ready,panel,meter}=useGame.getState()
-    if (!ready || panel || document.hidden || (!meter && preset!=='auto')) {
+    const {ready,panel,meter,room}=useGame.getState()
+    if (!ready || panel || room || document.hidden || (!meter && preset!=='auto')) {
       sample.last=sample.frames=sample.elapsed=0
       return
     }
@@ -121,6 +122,7 @@ function Waypoint() {
 export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
   const quality = useGame(s => s.quality)
   const racing = useGame(s => s.mode==='race')
+  const inside=useGame(s=>!!s.room)
   const paused = useGame(s => !!s.panel)
   const preset=useGame(s=>s.preset)
   const level=useGame(s=>s.level)
@@ -138,7 +140,7 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
     <color attach="background" args={['#9ed7dc']} />
     <fog attach="fog" args={['#9bdae4', 11, 203]} />
     <Suspense fallback={null}>
-      <Physics timeStep={1 / 60} updatePriority={-1} paused={paused} colliders={false}>
+      <Physics timeStep={1 / 60} updatePriority={-1} paused={paused || inside} colliders={false}>
         <Ground />
         <Obstacles />
         <Player />
@@ -161,5 +163,6 @@ export function World({ onCanvasReady }: { onCanvasReady: () => void }) {
       <Flora quality={quality} />
       <Waypoint />
     </Suspense>
+    {inside && <Interior/>}
   </Canvas>
 }

@@ -1,4 +1,29 @@
-# Thất Sơn Huyền Bí · Giai đoạn 11
+# Thất Sơn Huyền Bí · Giai đoạn 12
+
+## Bản 0.12.0 · Vào nhà và trang trí nội thất
+
+Căn nhà của nhân vật có một phòng gỗ 3D nhìn từ trên cao. Hai cửa sổ nhìn ra đồng thốt nốt. Giữa phòng là lối đi từ bậc cửa đến kệ sách của ông. Khi trời tối, đèn trong phòng và đèn ngoài hiên cùng bật. Bên ngoài, bắp vẫn lớn và gà vẫn đẻ trứng theo đồng hồ của trò chơi.
+
+### Về nhà
+
+1. Nhấn **N → Nhà cấp 1** hoặc chọn **Hoạt động → Nhà mình** trên điện thoại. Nếu đã sửa nhà, chọn căn nhà theo cấp hiện tại. Chọn **Đến ngay** để tới sân hoặc **Dẫn đường** để tự đi tới.
+2. Đứng trước hiên, nhấn **F** hoặc chạm **Vào nhà**. Dùng **W A S D**, phím mũi tên, cần cảm ứng hoặc chạm vào sàn trống để đi. Khi bị tủ hoặc bàn chắn đường, hãy đi vòng qua. Nhấn **Z** hoặc chạm **Nhìn gần** để máy quay theo nhân vật. Nhấn lần nữa để thấy toàn cảnh.
+3. Chọn **Trang trí** hoặc nhấn **T**. Khi kê xong, chọn **Xong** để trở lại cửa trong phòng. Nhấn **F** hoặc chạm **Ra sân** để về đúng vị trí ngoài hiên. Từ hiên, dùng **U** hoặc nút **Nâng cấp** để sửa nhà.
+
+### Kê đồ
+
+- Kho có sẵn 12 loại miễn phí gồm giường, tủ áo, bàn viết, kệ sách, ghế dài, bàn trà, đôn, thảm, ra-đi-ô, đèn lồng, cây và lọ hoa. Mỗi loại có số lượng riêng. Dấu tích cho biết đã dùng hết. Chọn lại thẻ để lần lượt chọn các món cùng loại đã đặt.
+- Chọn món trong kho rồi chạm vị trí muốn kê. Bạn cũng có thể kéo món đã đặt trên sàn. Mỗi ô rộng nửa mét. Nhấn phím mũi tên để dịch từng ô, **R** để xoay 90 độ, **Enter** hoặc **Đặt** để xác nhận. Nếu hiện viền đỏ, xem lý do ở góc trên. Bàn ghế có thể đặt trên thảm. Phải chừa khoảng trống trước cửa.
+- **Hủy** hoặc **Esc** bỏ bản xem trước. **Cất** hoặc **Delete** đưa món đang chọn về kho. Khi đã bỏ chọn, nút **Hoàn tác** hoặc phím **Z** lùi tối đa 30 lần trong lượt trang trí hiện tại. Nhấn **Esc** khi không chọn món nào để rời chế độ trang trí.
+- Khi không chọn đồ, chạm ô màu để đổi tường, sàn và cửa chớp giữa ba tông **Mật ong**, **Ngọc bích**, **Sen hồng**. Màu nhà và từng lần đặt, cất hoặc hoàn tác được ghi ngay vào bản lưu hành trình. Nếu tải lại khi đang kê dở, nhân vật đứng ở hiên và đồ đã xác nhận vẫn ở nguyên chỗ. Bản lưu cũ nhận bố cục ban đầu. Chơi lại từ đầu đặt lại cả phòng.
+
+### Chạy và kiểm tra nhanh
+
+Cài gói bằng `npm ci`, chạy `npm run dev` rồi mở địa chỉ Vite in ra. Thử đặt ra-đi-ô ở cửa và trên giường để thấy cảnh báo. Dời nó sang ô trống, xoay và đặt. Đổi màu nhà, ra sân rồi vào lại. Tải lại trang, kiểm tra vị trí đồ và số xu. Chọn **V → Đêm trăng** ở ngoài sân để xem ánh đèn khi vào nhà.
+
+Chạy `npm test`, `npm run test:interior`, `npm run test:farm` và `npm run build`. Kịch bản trình duyệt dùng Chrome với hồ sơ tạm. Mục **Kiểm tra** liệt kê các lệnh khác. Phần **Triển khai Vercel** hướng dẫn phát hành bản tĩnh.
+
+Các mô hình, hình trong kho và tranh phong cảnh đều dựng bằng mã. `src/Interior.tsx` dùng chung vùng vẽ WebGL với thế giới ngoài sân. Khi ở trong nhà, game giữ vị trí ngoài sân, dừng vật lý bên ngoài và chỉ vẽ cảnh trong nhà. `src/decor.ts` quản lý ô sàn, kích thước, giới hạn kho và va chạm. `src/roomView.ts` dùng cùng camera để chiếu điểm chạm xuống sàn và chọn mô hình. `src/save.ts` kiểm tra các món đã lưu khi tải lại.
 
 ## Bản 0.11.1 · Câu cá ngay trên cầu ván
 
@@ -66,7 +91,7 @@ Nhà và hoạt động sản xuất là một phần hư cấu của trò chơi
 4. Quay lại luống. Bắp vàng là bắp chín. Chọn **Thu hoạch** ở cả ba luống để lấy sáu bắp. Ở bảng **Nhà mình**, kiểm tra kho có sáu bắp và một trứng.
 5. Chọn **Quầy nông sản**. Quầy nằm ngay dưới biển **Chợ quê**, giữa hai dãy sạp. Khi chợ mở, nhấn **F → Bán hàng**. Bán sáu bắp và một trứng thu 16 xu. Cộng với 20 xu ban đầu, bạn có 36 xu. Nếu chợ đã nghỉ, bấm **Đổi giờ → Ban ngày → Áp dụng thay đổi**, sau đó nhấn **F**.
 6. Chọn **Mua hàng**. Mua hai hạt giống và một gạo, còn 32 xu. Gạo vào giỏ **Vườn và bếp**, hạt giống về kho nhà.
-7. Nhấn **N → Nhà cấp 1**, nhấn **F → Nâng cấp · 24 xu**. Chọn **Ra sân** để xem mái ngói và giàn hoa. Số dư tám xu đủ mua một gà mái nữa tại chuồng. Thử tải lại để kiểm tra nhà cấp 2, hai gà mái và hai hạt giống.
+7. Nhấn **N → Nhà cấp 1**, nhấn **U → Nâng cấp · 24 xu**. Chọn **Ra sân** để xem mái ngói và giàn hoa. Số dư tám xu đủ mua một gà mái nữa tại chuồng. Thử tải lại để kiểm tra nhà cấp 2, hai gà mái và hai hạt giống.
 
 ### Cây, đàn gà và nâng cấp
 
@@ -533,8 +558,9 @@ Bản đồ rộng 640 × 640 đơn vị. Một đơn vị tương ứng một m
 | 9 | Ao câu cá, thu hoạch, giỏ nguyên liệu và bốn món tự nấu | Chạy được |
 | 10 | Nhà riêng, trồng bắp, nuôi gà, mua bán nông sản và nâng cấp nhà | Chạy được |
 | 11 | Tặng quà, tám bưu thiếp minh họa, lời nhắn của ông và đoạn kết riêng | Chạy được |
+| 12 | Vào nhà, đi lại, kê đồ, đổi màu và lưu nội thất | Chạy được |
 
-## Cây thư mục bản 0.11.1
+## Cây thư mục bản 0.12.0
 
 ```text
 open-world/
@@ -559,6 +585,7 @@ open-world/
 │   ├── Bag.tsx
 │   ├── CardPicture.tsx
 │   ├── Commuters.tsx
+│   ├── DecorIcon.tsx
 │   ├── Discoveries.tsx
 │   ├── FarmArt.tsx
 │   ├── FarmUI.tsx
@@ -574,6 +601,7 @@ open-world/
 │   ├── HillCards.tsx
 │   ├── Hud.tsx
 │   ├── IngredientArt.tsx
+│   ├── Interior.tsx
 │   ├── Journal.tsx
 │   ├── Keepsake.tsx
 │   ├── Kitchen.tsx
@@ -589,6 +617,9 @@ open-world/
 │   ├── Race.tsx
 │   ├── Residents.tsx
 │   ├── Rides.tsx
+│   ├── RoomFurniture.tsx
+│   ├── RoomHUD.tsx
+│   ├── RoomShell.tsx
 │   ├── Scenery.tsx
 │   ├── Sky.tsx
 │   ├── Speaker.tsx
@@ -608,12 +639,14 @@ open-world/
 │   ├── chart.ts
 │   ├── chart.worker.ts
 │   ├── contactMarker.ts
+│   ├── decor.ts
 │   ├── farm.css
 │   ├── farm.ts
 │   ├── fishing.css
 │   ├── game.ts
 │   ├── harvest.ts
 │   ├── homestead.ts
+│   ├── interior.css
 │   ├── journal.css
 │   ├── kitchen.css
 │   ├── loading.css
@@ -624,6 +657,7 @@ open-world/
 │   ├── performance.ts
 │   ├── postcards.css
 │   ├── postcards.ts
+│   ├── roomView.ts
 │   ├── save.ts
 │   ├── story.ts
 │   ├── style.css
@@ -638,12 +672,14 @@ open-world/
     ├── activities.test.mjs
     ├── angling.test.mjs
     ├── browser.mjs
+    ├── decor.test.mjs
     ├── farm.mjs
     ├── farm.test.mjs
     ├── fishing.mjs
     ├── graphics.mjs
     ├── harvest.mjs
     ├── harvest.test.mjs
+    ├── interior.mjs
     ├── journey.mjs
     ├── pantry.test.mjs
     ├── performance.mjs
@@ -680,7 +716,13 @@ Mở địa chỉ Vite in ra trong terminal. Chỉ cần kết nối kho npm khi
 | Đi bộ, leo dốc | W A S D hoặc phím mũi tên | Kéo cần bên trái |
 | Túi đồ | I | Chạm ba lô |
 | Nhà mình, luống bắp, chuồng gà và quầy nông sản | N | Hoạt động → Nhà mình |
-| Chăm cây, chăm gà, mua bán, nâng cấp | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
+| Vào nhà, ra sân | F | Vào nhà hoặc Ra sân |
+| Nâng cấp nhà | U trước hiên | Nâng cấp |
+| Đổi góc nhìn trong phòng | Z | Nhìn gần hoặc Toàn cảnh |
+| Trang trí | T | Trang trí |
+| Kê đồ | Kéo chuột hoặc phím mũi tên, R để xoay, Enter để đặt | Chạm hoặc kéo đồ, Xoay, Đặt |
+| Cất, hủy, hoàn tác | Delete, Esc, Z | Cất, Hủy, nút mũi tên cong |
+| Chăm cây, chăm gà, mua bán | F tại điểm tương tác | Chạm nút hiện trước mỗi điểm |
 | Vườn và bếp | G | Hoạt động hoặc Túi đồ → Vườn và bếp |
 | Hái, lấy gạo, thả câu hoặc nấu ăn | F tại điểm tương tác | Chạm nút hiện khi đến gần |
 | Giật cần, thu dây | Space hoặc F, giữ để kéo và nhả để giảm độ căng | Chạm Giật cần, giữ và nhả nút Thu dây |
@@ -720,6 +762,7 @@ npm run test:postcards
 npm run test:harvest
 npm run test:fishing
 npm run test:farm
+npm run test:interior
 npm run build
 npm run test:graphics
 npm run test:performance
@@ -732,6 +775,7 @@ npm run preview
 - `npm run test:activities` dùng Chrome để kiểm tra tiếng xe khi lên ga bằng phím và cần, phanh, tạm dừng, bật tắt âm thanh và xuống xe. Kịch bản cũng thử chèo ở hai nơi, thay đổi giờ và mùa, tải lại trên cầu, chặn xe trên cầu, qua nửa đêm, tạm dừng đua, thắng đủ 5 cổng, đua lại và khôi phục kỷ lục. Các kịch bản trình duyệt chạy trong hồ sơ tạm riêng.
 - `npm run test:journey` dùng Chrome thử mở trang khi thiếu điều kiện, chuyển núi, chơi đủ 7 chương, kiểm tra đáp án sai và gợi ý, tải lại sau khi nhặt đồ, mở đoạn kết, kiểm tra từng mục sổ tay và thử chức năng chơi lại trong hồ sơ Chrome tạm. Kịch bản dùng **Đến gần** cho các chặng xa và điều khiển nhân vật đi đoạn cuối bằng phím.
 - `npm run test:browser` cần Google Chrome đã cài trên máy. Playwright Core mở Vite cục bộ, thử màn hình tải, nút chạy cảm ứng, Shift, phát và tắt âm thanh, đi bộ, nhảy, tiếp đất, tạm dừng, trở về đầu đường và chạy đến điểm ngắm cảnh. Sau đó kịch bản thử cả hai cách dẫn đường trên bản đồ và cho nhân vật chạy đoạn cuối tới 14 mốc còn lại. Bài kiểm tra tự đóng trình duyệt và máy chủ thử.
+- `npm run test:interior` kiểm tra cửa nhà, hai góc nhìn, đi bộ, cần cảm ứng, chọn mô hình 3D, đổi màu, giới hạn va chạm, đặt đồ, cất, hoàn tác, tải lại và quay về vườn.
 - `npm run test:farm` thử cả dẫn đường và đến nhanh, kiểm tra thao tác sai vị trí, luống bắp, đàn gà, chợ, sửa nhà, mua gà, giờ mở cửa và khôi phục trong hồ sơ Chrome tạm.
 - `npm run test:fishing` thử ngay trong cảnh ao, giật muộn, đứt dây, tuột cá, nhấn giữ bằng cảm ứng, hiệu ứng âm thanh, giới hạn chín con và tải lại.
 - `npm run test:harvest` đi hết cầu ván, thử giật sớm và đúng lúc, thu hoạch, kiểm tra thời gian chờ, nấu bốn món, ăn, xoay màn hình, tải lại và đặt lại hành trình trong hồ sơ Chrome tạm.
@@ -739,7 +783,7 @@ npm run preview
 - `npm run test:postcards` dùng hồ sơ Chrome tạm để tặng đủ tám người, lật từng tấm, thử tặng trùng, tải lại và chơi lại. Kịch bản cũng thử hành trình mới, tìm bánh ở chợ, hủy tặng rồi xác nhận và kiểm tra trạng thái nhiệm vụ.
 - `npm run test:village` lái xe đến sân chợ, tự xuống xe, đi tới bốn sạp bằng phím, thử hội thoại và tạm dừng, tải lại bản đồ và sổ tay, đổi ngày đêm trên màn hình cảm ứng mô phỏng.
 - `npm run test:weather` dùng Chrome kiểm tra bản lưu cũ, hủy và áp dụng thời tiết, giá trị thật truyền vào WebGL, tiếng mưa, tạm dừng, tải lại, xoay màn hình và chơi lại.
-- `npm test` gồm 76 bài. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
+- `npm test` gồm 81 bài. Năm bài trong `tests/decor.test.mjs` kiểm tra hình học sàn, xoay, va chạm, số lượng vật dụng và khôi phục nội thất. Năm bài trong `tests/postcards.test.mjs` kiểm tra tám lời kể, điểm hẹn, tồn kho, điều kiện tặng và khôi phục dữ liệu. Một bài trong `tests/story.test.mjs` kiểm tra lời chào, câu hỏi và lời đáp của tám nhân vật. Mười hai bài trong `tests/farm.test.mjs` kiểm tra đường đi, va chạm, thời gian, hàng hóa, giá, giới hạn kho, cấp nhà và bản lưu. Bốn bài trong `tests/angling.test.mjs` thử nhịp rỉa mồi, giới hạn giỏ, độ căng và khả năng kéo cá lên ở 20, 30, 60 và 120 FPS. Tám bài trong `tests/harvest.test.mjs` kiểm tra đường đi bộ, bờ ao, thu hoạch, công thức, giới hạn, dữ liệu hỏng và bản lưu từ các giai đoạn trước. Sáu bài trong `tests/pantry.test.mjs` thử từng giao dịch, phần thưởng và giới hạn của túi. Một bài bổ sung trong `tests/save.test.mjs` kiểm tra cách nâng cấp và lưu lại túi. Sáu bài trong `tests/village.test.mjs` thử nền đường, vị trí lưu, giờ họp chợ, xe tránh nhau, nhường đường và người đi bộ. Ba bài trong `tests/weather.test.mjs` kiểm tra lịch mưa, sương, dữ liệu lưu và độ ướt sau mưa. Các bài trong `tests/performance.test.mjs` thử tự điều chỉnh chất lượng, tỉ lệ điểm ảnh và kiểm tra từng cạnh của lưới xa.
 - `npm run test:graphics` cần có bản build. Chrome tạo các khoảng khung hình chậm để thử hạ chất lượng tự động, kiểm tra giới hạn độ phân giải, đổi mức bằng tay, xoay màn hình và tải lại các lựa chọn đã lưu.
 - `npm run test:performance` cần có bản build. Kịch bản đo độc lập 11 cảnh trong Chrome, in số khung hình trung bình mỗi giây, P95, số lượt vẽ, tam giác và độ phân giải thật của khung vẽ 3D.
 - `npm run build` kiểm tra TypeScript trước khi đóng gói. `npm run preview` phục vụ thư mục tĩnh `dist/`. Mở đường dẫn do Vite cung cấp để xem bản build.

@@ -31,13 +31,18 @@ export function farmTip(f:Farm,key:FarmStop) {
 }
 
 export function FarmPrompt() {
-  const {nearby,interact,farm}=useGame()
+  const {nearby,interact,farm,open}=useGame()
   const site=farmPlaces.find(s=>s.id===nearby)
   if (!site) return null
   const Icon=icons[site.key]
-  const label=site.key==='home' && farm.level===houses.length?'Xem nhà':site.alias
+  if (site.key==='home') return <div className="interaction house-actions">
+    <button className="farm-action" onClick={interact}><kbd>F</kbd><House size={18}/>Vào nhà</button>
+    <button className="upgrade-house" onClick={()=>open('work')}><kbd>U</kbd><Hammer size={17}/>
+      {farm.level===houses.length?'Cấp nhà':'Nâng cấp'}
+    </button>
+  </div>
   return <button className="interaction farm-action" onClick={interact}>
-    <kbd>F</kbd><Icon size={19}/>{label}
+    <kbd>F</kbd><Icon size={19}/>{site.alias}
   </button>
 }
 

@@ -39,7 +39,8 @@ try {
   async function trip(key,keyboard=false) {
     await tap('[data-farm="'+key+'"]')
     await near(key)
-    if (keyboard) await press('f')
+    if (key==='home') await tap('.upgrade-house')
+    else if (keyboard) await press('f')
     else await tap('.farm-action')
     await page.locator('.work .farm-top').waitFor()
   }

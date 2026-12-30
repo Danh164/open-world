@@ -311,6 +311,11 @@ function makeHouse(level:number) {
   return {body:g.geometry(),windows:glass.geometry(),lanterns:lamp.geometry(),count}
 }
 
+// Đèn cửa sổ và đèn trong phòng cùng bật khi chiều xuống.
+export function houseNight() {
+  return 1-smooth(5.1,6.24,calendar.hour)+smooth(17.2,18.4,calendar.hour)
+}
+
 const day=new Color(0x497279), dusk=new Color(0xffbd64)
 export function Farmhouse({level}:{level:number}) {
   const {body,windows,lanterns,count}=useMemo(()=>makeHouse(level),[level])
@@ -324,7 +329,7 @@ export function Farmhouse({level}:{level:number}) {
     const d=Math.hypot(camera.position.x-house.x,camera.position.z-house.z)
     root.current.visible=d<Math.min(110,scene.fog instanceof Fog ? scene.fog.far+7 : 110)
     if (!root.current.visible) return
-    const night=1-smooth(5.1,6.24,calendar.hour)+smooth(17.2,18.4,calendar.hour)
+    const night=houseNight()
     panes.current.color.copy(day).lerp(dusk,night)
     near.current.visible=d<(quality==='low'?21:quality==='medium'?30:49)
     wall.current.castShadow=quality!=='low' && d<28

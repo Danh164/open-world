@@ -1,3 +1,4 @@
+import { RoomHUD } from './RoomHUD'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
@@ -91,7 +92,7 @@ function Look() {
     onContextMenu={e => e.preventDefault()} />
 }
 
-function TouchControls() {
+function TouchControls({indoor=false}:{indoor?:boolean}) {
   const { running, toggleRun, mode, toggleRide } = useGame()
   const thumb = useRef<HTMLSpanElement>(null!)
   const active = useRef<number | null>(null)
@@ -122,7 +123,7 @@ function TouchControls() {
       }}>
       <span ref={thumb} />
     </div>
-    {mode==='foot' ? <>
+    {indoor?null:mode==='foot' ? <>
     <button className="run" aria-pressed={running}
       onPointerDown={e => { if (e.button === 0) toggleRun() }}
       onClick={e => { if (e.detail === 0) toggleRun() }}>
@@ -177,11 +178,12 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
+  if (room) return <RoomHUD>{room==='walk' && <TouchControls indoor/>}</RoomHUD>
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
   const field=target.kind==='farm' ? farmPlaces.find(site=>site.id===target.id) : undefined
@@ -270,7 +272,7 @@ function Menu() {
         </>}
       </div>}
       {panel === 'reset' && <>
-        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, bưu thiếp, xu, đồ ăn, nguyên liệu, các món đã nấu, nhà, cây trồng, gà, kho nông sản, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
+        <p>Chơi lại sẽ xóa các trang nhật ký, kỷ vật, ghi chép, bưu thiếp, xu, đồ ăn, nguyên liệu, các món đã nấu, nhà, nội thất, cây trồng, gà, kho nông sản, kỷ lục đua bò, thời gian và vị trí đã lưu trên trình duyệt này. Cài đặt đồ họa và âm thanh vẫn được giữ.</p>
         <button className="primary" onClick={()=>open('pause')}>Giữ hành trình hiện tại</button>
         <button className="text-action erase" onClick={newGame}>Xóa tiến trình và chơi lại</button>
       </>}
@@ -279,7 +281,8 @@ function Menu() {
         <p>Đến gần một người rồi nhấn F hoặc chạm Trò chuyện. Nhấn 1, 2 hoặc chạm vào câu muốn hỏi. Bạn có thể đọc lại lời kể trong Sổ tay → Chuyện kể.</p>
         <p>Nhấn P hoặc mở Sổ tay → Bưu thiếp. Chọn một người để tìm món quà rồi ghé thăm họ. Khi trò chuyện, chọn Tặng quà và xác nhận. Chạm vào bưu thiếp để lật xem lời ông. Mỗi người giữ một tấm, bạn có thể sưu tập theo thứ tự tùy thích.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
-        <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
+        <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Trước hiên, nhấn F để vào nhà hoặc U để nâng cấp. Bên trong, chọn Trang trí để kê đồ và đổi màu nhà, nhấn F để ra sân.</p>
+        <p>Đến luống bắp, nhấn F để gieo và tưới. Cho gà ăn bắp, nhặt trứng rồi đem bán ở quầy nông sản dưới biển Chợ quê. Dùng xu nâng cấp nhà để hái thêm bắp và nuôi thêm gà. Đóng bảng để cây và gà tiếp tục lớn.</p>
         <p>Nhấn G hoặc mở Vườn và bếp trong ba lô. Chọn nguyên liệu để đến vườn hoặc ao. Nhấn F để thu hoạch hoặc câu cá. Tại ao, nhấn F để thả câu. Chờ phao chìm hẳn rồi nhấn Space hoặc chạm Giật cần. Giữ để thu dây, nhả khi dây căng, kéo tiếp khi lực giảm. Nhấn Esc hoặc chạm Cất cần để dừng. Chọn Đến bếp và nhấn F để nấu.</p>
         <p>Nhặt kỷ vật, mở trang nhật ký hoặc về nhất cuộc đua để nhận xu mua đồ ăn. Nhấn I hoặc chạm ba lô để mở túi đồ. Ăn một phần giúp chạy nhanh hơn 20%. Thời gian chỉ giảm khi bạn chạy.</p>
         <p>Mở bản đồ tròn, chọn Bảy núi hoặc Cảnh quan rồi chọn một địa danh. Dùng Đặt đích để đi theo vạch vàng hoặc Đến gần để chuyển nhanh đến đầu lối tham quan.</p>

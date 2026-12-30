@@ -3,6 +3,7 @@ import { buyFood, eatFood, keepsakeBonus, newPantry, pageBonus, raceBonus, rewar
 import { resetVillage } from './village'
 import { marketAction } from './vendors'
 import { cardFor, closed, giftStop, present, type Trip } from './postcards'
+import { newLayout, type Layout, type Piece } from './decor'
 import { farmAt } from './homestead'
 import { newFarm, work, type Farm, type FarmAction } from './farm'
 import { cookMeal, gather, ingredientNames, limit, newHarvest, siteAt, type Harvest } from './harvest'
@@ -73,6 +74,11 @@ type Game = Progress & {
   cards:string[]
   give:()=>boolean
   giftTrip:(role:string,trip:Trip)=>void
+  room:'walk'|'decorate'|null
+  layout:Layout
+  draft:Piece|null
+  enterHouse:()=>void
+  changeRoom:(room:'walk'|'decorate'|null)=>void
   farm:Farm
   manage:(action:FarmAction)=>boolean
   harvest:Harvest
@@ -131,6 +137,21 @@ export const useGame = create<Game>((set, get) => ({
   pantry:saved.pantry,
   harvest:saved.harvest,
   farm:saved.farm,
+  layout:saved.layout,
+  draft:null,
+  room:null,
+  enterHouse() {
+    const s=get()
+    if (!s.ready || s.room || s.panel || s.fishing || s.mode!=='foot' || input.transfer || input.reset ||
+        farmAt(location)?.key!=='home' || s.nearby!=='farm-home') return
+    clearInput()
+    set({room:'walk',notice:''})
+  },
+  changeRoom(room) {
+    if (!get().room) return
+    clearInput()
+    set({room,draft:null})
+  },
   cards:saved.cards,
   give() {
     const state=get()
@@ -273,9 +294,9 @@ export const useGame = create<Game>((set, get) => ({
   },
   interact() {
     const state=get()
-    if (state.mode!=='foot' || state.panel || state.fishing || !state.ready || input.reset || input.transfer) return
+    if (state.mode!=='foot' || state.room || state.panel || state.fishing || !state.ready || input.reset || input.transfer) return
     const farm=farmAt(location)
-    if (farm && farm.id===state.nearby) return state.open('work')
+    if (farm && farm.id===state.nearby) return farm.key==='home' ? state.enterHouse() : state.open('work')
     const site=siteAt(location)
     if (site && state.nearby===site.id) {
       const key=site.key
@@ -333,7 +354,7 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], room:null, draft:null, layout:newLayout(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -343,6 +364,7 @@ export const useGame = create<Game>((set, get) => ({
     set({ mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null, notice:'' })
   },
   open(panel) {
+    if (get().room) return
     if (get().panel==='result') return get().leaveRace()
     clearInput()
     releaseRod()
@@ -402,7 +424,7 @@ export function autoSave() {
     }
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
-    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry || a.cards!==b.cards ||
+    if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry || a.cards!==b.cards || a.layout!==b.layout || a.room!==b.room ||
         a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && !!a.panel) ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
@@ -477,8 +499,16 @@ export function handleKeys() {
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey) return
-    const { ready, mode, panel, open, restart, showKeys, toggleRide, fishing, stopFishing } = useGame.getState()
+    const { ready, mode, panel, open, restart, showKeys, toggleRide, fishing, stopFishing, room } = useGame.getState()
     if (!ready) return
+    if (room) {
+      // RoomHUD nhận các phím riêng của phần trang trí.
+      if (room==='walk' && move.includes(e.code)) {
+        e.preventDefault()
+        input.keys.add(e.code)
+      }
+      return
+    }
     if (fishing) {
       if (e.code==='Escape') {
         e.preventDefault()
@@ -505,6 +535,7 @@ export function handleKeys() {
       return
     }
     if (panel) return
+    if (e.code==='KeyU' && !e.repeat && mode==='foot' && useGame.getState().nearby==='farm-home') open('work')
     if (e.code==='KeyB' && !e.repeat) toggleRide()
     if (e.code==='KeyF' && !e.repeat) useGame.getState().interact()
     if (mode==='foot' && (e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
