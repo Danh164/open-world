@@ -14,6 +14,7 @@ import { weather } from './weather'
 type Motion = {
   speed: number; grounded: boolean; vertical: number; paused: boolean
   sit?: number; seatHeight?: number; rest?: number; visibility?:number
+  swim?: number; stroke?: number
 }
 type Point = [number, number, number]
 type Section = [height: number, width: number, depth: number, z?: number, x?: number]
@@ -509,6 +510,62 @@ function lapPose(rig: Rig) {
   }
 }
 
+// Một nhịp bơi ếch gồm quạt tay, ngẩng đầu lấy hơi, co gối, đạp rồi lướt.
+// Khi dừng, hai bàn tay vẫn khuấy nhẹ, chân thay nhau đạp để giữ đầu nổi.
+function swimmer(rig: Rig) {
+  const { hips, chest, head, sides, ribbon } = rig
+  const { lerp, smoothstep } = MathUtils
+  const reach = armSolver(rig,.68), hand = new Vector3()
+  const upper = new Quaternion(), lower = new Quaternion()
+  return (amount:number, stroke:number, glide:number) => {
+    const t = stroke/TAU % 1
+    const wave = Math.sin(stroke), sway = Math.cos(stroke)
+    const open = smoothstep(t,.03,.31)*(1-smoothstep(t,.36,.61))
+    const pull = smoothstep(t,.15,.465)*(1-smoothstep(t,.65,.89))
+    const fold = smoothstep(t,.42,.595)*(1-smoothstep(t,.63,.86))
+    const lift = smoothstep(t,.2,.46)*(1-smoothstep(t,.49,.78))
+    const tuck = smoothstep(t,.33,.65)*(1-smoothstep(t,.66,.84))
+    const kick = smoothstep(t,.55,.74)*(1-smoothstep(t,.75,.94))
+
+    // Tính cao độ hông từ vai để đầu nhô trên mặt nước cả khi vươn người.
+    const lean = lerp(.16+.04*wave,1.12-.29*lift,glide)
+    const shoulderY = 1.18 + lerp(.023+.032*wave,.004+.076*lift-.012*sway,glide)
+    hips.position.y = lerp(hips.position.y,shoulderY-.441*Math.cos(lean),amount)
+    hips.position.x *= 1-amount
+    hips.rotation.y *= 1-amount
+    chest.position.y *= 1-amount
+    chest.rotation.x = lerp(chest.rotation.x,-lean,amount)
+    chest.rotation.y = lerp(chest.rotation.y,.042*sway*(1-glide),amount)
+    chest.rotation.z = lerp(chest.rotation.z,.029*wave,amount)
+    head.rotation.x = lerp(head.rotation.x,lean-.125+.17*lift,amount)
+    head.rotation.y *= 1-amount
+    head.rotation.z = lerp(head.rotation.z,-.021*wave,amount)
+    ribbon.rotation.x = lerp(ribbon.rotation.x,-1.39+.88*glide+.115*wave,amount)
+    ribbon.rotation.z = lerp(ribbon.rotation.z,-.94+.11*sway,amount)
+
+    for (const side of sides) {
+      const { s, hip, knee, foot, shoulder, elbow } = side
+      const pedal = s*wave
+      hip.rotation.x = lerp(hip.rotation.x,lerp(.49+.32*pedal,-1.21+.79*tuck,glide),amount)
+      hip.rotation.z = lerp(hip.rotation.z,s*lerp(.24+.12*s*sway,.05+.24*tuck+.36*kick,glide),amount)
+      knee.rotation.x = lerp(knee.rotation.x,lerp(-.96-.46*pedal,-.14-1.5*tuck,glide),amount)
+      foot.rotation.x = lerp(foot.rotation.x,lerp(-.1+.17*pedal,-.32+.65*tuck,glide),amount)
+
+      // Quỹ đạo tay tính từ vai đang nhấp nhô. Khuỷu gập ra ngoài khi thu tay.
+      hand.copy(shoulder.position).applyQuaternion(chest.quaternion)
+        .add(chest.position).applyQuaternion(hips.quaternion).add(hips.position)
+      hand.x = s*lerp(.52+.122*wave,.116+.519*open,glide)
+      hand.y = lerp(1.156+.043*sway,1.196+.017*open-.046*pull-.153*fold,glide)
+      hand.z -= lerp(.235-.106*sway,.48-.476*pull+.11*fold,glide)
+      upper.copy(shoulder.quaternion)
+      lower.copy(elbow.quaternion)
+      reach(side,hand,1.12)
+      shoulder.quaternion.slerp(upper,1-amount)
+      elbow.quaternion.slerp(lower,1-amount)
+    }
+  }
+}
+
 function anglerStance(rig: Rig) {
   const { hips, chest, head, ribbon, sides } = rig
   // Hướng khuỷu tay ra trước để cẳng tay đỡ cần không xuyên ngang ngực.
@@ -568,7 +625,8 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
   useEffect(()=>()=>chorePose.dispose(),[chorePose])
   const fish = useMemo(()=>anglerStance(rig),[rig])
   const lap = useMemo(()=>lapPose(rig),[rig])
-  const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
+  const swimPose = useMemo(()=>swimmer(rig),[rig])
+  const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0, glide: 0 })
   useEffect(() => () => disposeRig(rig), [rig])
 
   useFrame((_, delta) => {
@@ -586,6 +644,7 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     const { hips, chest, head, ribbon, sides } = rig
     const anim = state.current
     const speed = Math.min(motion.speed, 7)
+    const swim = MathUtils.smoothstep(motion.swim ?? 0,0,1)
     anim.time += dt
     if (fishingPose.active) {
       anim.walk = anim.run = anim.air = 0
@@ -599,7 +658,7 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     // Hai chân chạm đất lệch nửa vòng. Bắt đúng lần vượt mốc kể cả ở FPS thấp.
     if (motion.grounded && speed > .05) {
       const next = anim.phase + dt * (.85 + speed*.18) * Math.min(speed/1.8, 1)
-      if (speed > .3 && anim.air < .35 && Math.floor(next*2) !== Math.floor(anim.phase*2)) onStep?.()
+      if (!swim && speed > .3 && anim.air < .35 && Math.floor(next*2) !== Math.floor(anim.phase*2)) onStep?.()
       anim.phase = next % 1
     } else if (anim.walk < .01) anim.phase = .88
 
@@ -676,6 +735,10 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
     }
     const job=useGame.getState().chore
     chorePose.update(job && choreMotion.approach>0?job.action.type:null,choreMotion.progress)
+    if (swim) {
+      anim.glide = MathUtils.damp(anim.glide,MathUtils.smoothstep(speed,.08,1.7),9,dt)
+      swimPose(swim,motion.stroke ?? anim.time*4,anim.glide)
+    } else anim.glide = 0
     rig.syncPose(true,rain>.18)
   })
   return <primitive object={rig.root} />

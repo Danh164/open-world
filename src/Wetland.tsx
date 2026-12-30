@@ -8,6 +8,8 @@ import { bridgeX, channelX, heightAt, randomSequence, tram, tramDistance } from 
 import { floodLevel } from './calendar'
 import { useGame } from './game'
 import { weather } from './weather'
+import { WetlandBirds } from './WetlandBirds'
+import { wetlandTrees } from './swimming'
 
 type P = [number, number, number]
 type Random = () => number
@@ -144,6 +146,7 @@ function waterTexture() {
 
 function paperbark(g: Patch, x: number, z: number, rand: Random, close: boolean) {
   const h = 8.5+rand()*5.8, r = 0.15+rand()*0.14
+  wetlandTrees.push({x,z,r:close?r*1.53:r})
   const lean = rand()*2.2-1.1
   const foot: P = [x,-0.35,z]
   const fork: P = [x+lean,h*0.52,z+rand()-0.5]
@@ -178,6 +181,7 @@ function paperbark(g: Patch, x: number, z: number, rand: Random, close: boolean)
 
 // Những tán thấp hai bên luồng nước. Cành vươn qua cầu luôn nằm trên đầu người chơi.
 function archingTree(g: Patch, x: number, z: number, dir: number, rand: Random) {
+  wetlandTrees.push({x,z,r:.42})
   const h = 6.05+1.1*rand()
   const bend = rand()*0.8
   const elbow: P = [x+dir*bend*0.42,2.67+1.48*rand(),z+0.23]
@@ -252,22 +256,6 @@ function lotus(g: Patch, x: number, z: number, rand: Random) {
     g.face(k%2 ? 0xff97b5 : 0xffcee2,b,p,c,undefined,k<7 ? 0 : 2)
   }
   g.clump(0xffce39,shift(tip,0,0.13,0),0.065,0.044,0.065)
-}
-
-function egret(g: Patch, x: number, z: number, side: number) {
-  const p = (dx: number,y: number,dz = 0): P => [x+dx*side,y,z+dz]
-  for (const sign of [-1,1]) {
-    g.pole(0x563c28,p(0,0.49,sign*0.055),p(-0.043,0.24,sign*0.057),0.018)
-    g.pole(0x654229,p(-0.043,0.24,sign*0.057),p(sign*0.1,0,0.06*sign),0.014)
-  }
-  g.clump(0xffffff,p(0,0.51),0.31,0.135,0.15)
-  g.clump(0xf6f8ee,p(-0.1,0.51),0.27,0.109,0.18)
-  g.pole(0xfdfbf4,p(0.14,0.52),p(0.24,0.67),0.11,0.047,6)
-  g.pole(0xfdfbf4,p(0.24,0.67),p(0.12,0.87),0.055,0.046,6)
-  g.pole(0xffffff,p(0.12,0.87),p(0.22,0.98),0.046,0.06,6)
-  g.clump(0xffffff,p(0.26,0.98),0.115,0.073,0.072)
-  g.pole(0xffaa23,p(0.34,0.98),p(0.61,0.952),0.036,0.002)
-  for (const sign of [-1,1]) g.clump(0x152c25,p(0.29,0.99,sign*0.067),0.016,0.016,0.009)
 }
 
 // Nội suy theo đúng các đoạn va chạm dài 2 m trên cầu.
@@ -385,12 +373,13 @@ function forestSign() {
 }
 
 function marsh() {
+  wetlandTrees.length=0
   const rand = randomSequence(9407)
   // Chia hai bờ theo chiều dọc để bộ lọc vùng nhìn bỏ được rừng sau lưng.
   const shores = Array.from({length: 4},() => new Patch())
   const details = Array.from({length: 8},() => new Patch())
   const tile = (z: number) => details[Math.min(7,Math.max(0, Math.floor((z+76)/18)))]
-  // Tách hoa, lá sen và cò ven luồng khỏi thân tràm, chân cầu và lau sậy bám đất.
+  // Tách hoa và lá sen ven luồng khỏi thân tràm, chân cầu và lau sậy bám đất.
   const floating = Array.from({length: 4},() => new Patch())
   const raft = (z: number) => floating[Math.floor((z+76)/36)]
   for (let i = 0; i < 435; i++) {
@@ -419,10 +408,6 @@ function marsh() {
     const x = channelX(z)+(i%2 ? 1 : -1)*(2.83+rand()*(i%2 ? 0.6 : 2.6))
     if (Math.abs(z-cz+6) > 3.2 || x<channelX(z)) lotus(raft(z),x,z,rand)
     if (i%4===0) lotus(raft(z),channelX(z)+7.07,z,rand)
-  }
-  for (const z of [-42,-11,-6,16,31,34]) {
-    const side = z%2 || z===-6 ? 1 : -1
-    egret(raft(z),channelX(z)-side*3.13,z,side)
   }
   const boat = new Patch()
   sampan(boat)
@@ -493,6 +478,7 @@ function WaterAndTrees() {
     }
   })
   return <group ref={group}>
+    <WetlandBirds level={level}/>
     <mesh position={[cx,level,cz]} rotation-x={-Math.PI/2} receiveShadow>
       <planeGeometry args={[width,length]} />
       <meshLambertMaterial map={map} color={flood ? '#d1f3ff' : '#fff'} />

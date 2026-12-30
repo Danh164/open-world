@@ -45,13 +45,13 @@ function sole(ctx: AudioContext, wood: boolean) {
   return buffer
 }
 
-type FishingCue = 'cast' | 'plop' | 'nibble' | 'bite' | 'hook' | 'reel' | 'land' | 'snap'
+type FishingCue = 'cast' | 'plop' | 'nibble' | 'bite' | 'hook' | 'reel' | 'land' | 'snap' | 'stroke'
 
 // Tiếng nước gồm một bọt khí lớn lúc chạm mặt ao và những giọt nhỏ rơi muộn hơn.
 // Dùng bộ đệm đơn kênh ngắn, chỉ tạo khi hiệu ứng được nghe lần đầu.
 function fishingBuffer(ctx: AudioContext, kind: FishingCue) {
   const rate = 24000
-  const seconds = {cast:.32, plop:.33, nibble:.16, bite:.46, hook:.23, reel:.125, land:.62, snap:.19}
+  const seconds = {cast:.32, plop:.33, nibble:.16, bite:.46, hook:.23, reel:.125, land:.62, snap:.19, stroke:.52}
   const buffer = ctx.createBuffer(1, Math.ceil(seconds[kind]*rate), rate)
   const samples = buffer.getChannelData(0)
 
@@ -80,6 +80,12 @@ function fishingBuffer(ctx: AudioContext, kind: FishingCue) {
   }
 
   switch (kind) {
+    case 'stroke':
+      burst(0,.42,.11,true)
+      burst(.17,.34,.062,true)
+      pulse(.17,215,.025,.033)
+      pulse(.255,302,.019,.022)
+      break
     case 'cast':
       burst(0,.3,.22,true)
       burst(.126,.15,.08)

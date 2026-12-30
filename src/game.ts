@@ -8,6 +8,7 @@ import { farmAt } from './homestead'
 import { newFarm, work, type Farm, type FarmAction } from './farm'
 import { beginChore, farmChore, gardenChore, type Chore } from './chores'
 import { newOutfit, readOutfit, type Outfit } from './outfit'
+import { startDive, swimExit, type Dock, type Dive, type Pool } from './swimming'
 import { cookMeal, gather, ingredientNames, limit, newHarvest, siteAt, type Harvest } from './harvest'
 import { advanceLine, fishingPose, pullLine, readyLine, type Phase } from './angling'
 import { calendar, parseWorld, type Season } from './calendar'
@@ -59,6 +60,7 @@ const saved=restore()
 export const origin=saved.position
 export const view = { ...defaults, yaw:origin.yaw, pitch:origin.pitch }
 export const input = {
+  dive:null as Dive|null,
   transfer: null as Place | null, keys: new Set<string>(), stickX: 0, stickY: 0, jump: false, action:false, reset: false,
 }
 export function clearInput() {
@@ -77,6 +79,10 @@ type Game = Progress & {
   give:()=>boolean
   giftTrip:(role:string,trip:Trip)=>void
   resting:boolean
+  swimming:boolean
+  pool:Pool|null
+  dock:Dock|null
+  waterAction:()=>void
   nearSeat:boolean
   toggleRest:()=>void
   room:'walk'|'decorate'|null
@@ -155,10 +161,24 @@ export const useGame = create<Game>((set, get) => ({
   draft:null,
   room:null,
   resting:false,
+  swimming:false,pool:null,dock:null,
+  waterAction() {
+    const s=get()
+    if (!s.ready || s.panel || s.room || s.chore || s.fishing || s.resting || input.dive || input.transfer || input.reset) return
+    if (s.mode==='foot' && s.pool) {
+      const approach=swimExit(s.pool,location)
+      const look={x:location.x,z:location.z}
+      input.transfer={...placeById.view,approach,look}
+    } else if (s.mode==='boat' || (s.mode==='foot' && s.dock)) {
+      input.dive=startDive(location,s.mode==='boat'?s.waterway:s.dock!)
+    } else return
+    clearInput()
+    set({mode:'foot',pool:null,dock:null,swimming:false,nearby:null,notice:''})
+  },
   nearSeat:false,
   toggleRest() {
     const s=get()
-    if (!s.ready || s.room || s.panel || s.fishing || s.mode!=='foot' || input.transfer || input.reset) return
+    if (!s.ready || s.room || s.panel || s.fishing || s.pool || input.dive || s.mode!=='foot' || input.transfer || input.reset) return
     if (!s.resting) clearInput()
     set({resting:!s.resting,notice:''})
   },
@@ -262,14 +282,15 @@ export const useGame = create<Game>((set, get) => ({
   },
   board(waterway) {
     clearInput()
+    input.dive=null
     const {x,z,yaw}=boatStarts[waterway]
     input.reset=false
     input.transfer={ ...placeById[waterway], approach:{x,z}, look:{x:x+Math.sin(yaw), z:z-Math.cos(yaw)} }
-    set({resting:false,mode:'boat',waterway,panel:null,nearby:null,notice:'',reached:false})
+    set({resting:false,mode:'boat',waterway,swimming:false,pool:null,dock:null,panel:null,nearby:null,notice:'',reached:false})
   },
   toggleRide() {
     const {mode,waterway}=get()
-    if (mode==='race' || input.transfer || input.reset) return
+    if (mode==='race' || input.transfer || input.reset || input.dive || get().pool) return
     clearInput()
     if (mode==='boat') {
       input.transfer={ ...placeById[waterway], approach:landing(waterway,location.z) }
@@ -279,10 +300,11 @@ export const useGame = create<Game>((set, get) => ({
   },
   startRace() {
     clearInput()
+    input.dive=null
     input.reset=false
     input.transfer=null
     Object.assign(heat,newHeat())
-    set({resting:false,mode:'race',panel:null,record:false,nearby:null,notice:'',reached:false})
+    set({resting:false,mode:'race',swimming:false,pool:null,dock:null,panel:null,record:false,nearby:null,notice:'',reached:false})
   },
   finishRace() {
     const {mode,panel,best,pantry}=get()
@@ -329,7 +351,7 @@ export const useGame = create<Game>((set, get) => ({
   },
   interact() {
     const state=get()
-    if (state.mode!=='foot' || state.room || state.panel || state.fishing || state.chore || !state.ready || input.reset || input.transfer) return
+    if (state.mode!=='foot' || state.room || state.panel || state.fishing || state.chore || state.pool || input.dive || !state.ready || input.reset || input.transfer) return
     if (state.resting) return state.toggleRest()
     const farm=farmAt(location)
     if (farm && farm.id===state.nearby) return farm.key==='home' ? state.enterHouse() : state.open('work')
@@ -441,7 +463,9 @@ export function autoSave() {
     if (!state.ready) return
     const dest=input.transfer
     const pos=dest?.approach ?? location
+    const pool=input.dive?.pool ?? state.pool
     const point=input.reset ? start : state.mode==='boat' ? landing(state.waterway,pos.z) :
+      pool && !dest ? swimExit(pool,pos) :
       state.mode==='race' ? raceExit : pos
     const look=dest?.look ?? dest
     const yaw=input.reset?0:state.mode==='race'?Math.PI/2:state.mode==='boat'?boatStarts[state.waterway].yaw:look?Math.atan2(look.x-point.x,point.z-look.z):view.yaw
@@ -464,7 +488,7 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry || a.cards!==b.cards || a.layout!==b.layout || a.room!==b.room ||
-        a.outfit!==b.outfit || a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && (!!a.panel || !!a.chore)) ||
+        a.outfit!==b.outfit || a.pool!==b.pool || a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && (!!a.panel || !!a.chore)) ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
@@ -587,6 +611,7 @@ export function handleKeys() {
       return
     }
     if (panel) return
+    if (e.code==='KeyX' && !e.repeat) return useGame.getState().waterAction()
     if (e.code==='KeyC' && !e.repeat) useGame.getState().toggleRest()
     if (e.code==='KeyU' && !e.repeat && mode==='foot' && useGame.getState().nearby==='farm-home') open('work')
     if (e.code==='KeyB' && !e.repeat) toggleRide()

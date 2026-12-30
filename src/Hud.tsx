@@ -4,7 +4,7 @@ import { ChoreBar } from './ChoreBar'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
-  Compass as Explore, CircleStop, Sofa, Zap, Settings2, Volume2, VolumeX, X,
+  Compass as Explore, CircleStop, Sofa, Zap, Settings2, Volume2, VolumeX, Waves, X,
 } from 'lucide-react'
 import { Activities, DayButton, RaceHUD, RaceIntro, RaceOptions, RidingStatus } from './ActivityUI'
 import { labels, readings } from './performance'
@@ -19,6 +19,7 @@ import { farmPlaces } from './homestead'
 import { Kitchen } from './Kitchen'
 import { Fishing } from './Fishing'
 import { allSites, limit } from './harvest'
+import { poolNames } from './swimming'
 import { Bag, BagButton } from './Bag'
 import { Atlas, MiniMap } from './Map'
 import { placeById } from './trails'
@@ -95,7 +96,7 @@ function Look() {
 }
 
 function TouchControls({stickOnly=false}:{stickOnly?:boolean}) {
-  const { running, toggleRun, mode, toggleRide } = useGame()
+  const { running, toggleRun, mode, toggleRide, pool, waterAction } = useGame()
   const thumb = useRef<HTMLSpanElement>(null!)
   const active = useRef<number | null>(null)
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -129,9 +130,10 @@ function TouchControls({stickOnly=false}:{stickOnly?:boolean}) {
     <button className="run" aria-pressed={running}
       onPointerDown={e => { if (e.button === 0) toggleRun() }}
       onClick={e => { if (e.detail === 0) toggleRun() }}>
-      <Footprints />Chạy
+      {pool?<><Waves/>Bơi nhanh</>:<><Footprints/>Chạy</>}
     </button>
-    <button className="jump" onPointerDown={() => { input.jump = true }}><ArrowUp />Nhảy</button>
+    {pool?<button className="jump to-bank" onClick={waterAction}><Footprints/>Về bờ</button>:
+      <button className="jump" onPointerDown={() => { input.jump = true }}><ArrowUp />Nhảy</button>}
     </> : <>
       {mode!=='race' && <button className="run" onClick={toggleRide}>
         <Footprints/>{mode==='bike'?'Xuống xe':'Lên bờ'}
@@ -160,7 +162,7 @@ function RestButton() {
 }
 
 function Hints() {
-  const {running,mode}=useGame()
+  const {running,mode,pool}=useGame()
   if (mode!=='foot') return <div className="hints">
     <Keys name="Tiến · Lùi"><kbd>W</kbd><kbd>S</kbd></Keys>
     <Keys name="Rẽ"><kbd>A</kbd><kbd>D</kbd></Keys>
@@ -168,9 +170,9 @@ function Hints() {
     <Keys name={mode==='bike'?'Xuống xe':'Lên bờ'}><kbd>B</kbd></Keys>
   </div>
   return <div className="hints">
-    <Keys name="Di chuyển">{['W','A','S','D'].map(letter => <kbd key={letter}>{letter}</kbd>)}</Keys>
-    <Keys name={running ? 'Tắt chạy' : 'Bật chạy'}><kbd className={running ? 'enabled' : ''}>Shift</kbd></Keys>
-    <Keys name="Nhảy"><kbd>Space</kbd></Keys>
+    <Keys name={pool?'Bơi':'Di chuyển'}>{['W','A','S','D'].map(letter => <kbd key={letter}>{letter}</kbd>)}</Keys>
+    <Keys name={pool?(running?'Bơi chậm':'Bơi nhanh'):running?'Tắt chạy':'Bật chạy'}><kbd className={running ? 'enabled' : ''}>Shift</kbd></Keys>
+    {!pool && <Keys name="Nhảy"><kbd>Space</kbd></Keys>}
     <Keys name="Xoay góc nhìn"><Mouse size={20} strokeWidth={1.85} /></Keys>
   </div>
 }
@@ -189,7 +191,7 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room, resting, chore } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room, resting, chore, pool, dock, waterAction, swimming, running } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
@@ -227,7 +229,12 @@ export function Hud() {
     </nav>
     <DayButton/>
     {meter && <Meter/>}
-    {fishing ? <Fishing phase={fishing} count={harvest.stock.fish} limit={limit} onClose={stopFishing}/> : mode!=='foot'?<RidingStatus/>:<button className="objective" onClick={()=>open(field?'farm':garden?'kitchen':'journal')} title={field?'Nhà mình (N)':garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
+    {fishing ? <Fishing phase={fishing} count={harvest.stock.fish} limit={limit} onClose={stopFishing}/> : mode!=='foot'?<RidingStatus/>:pool?
+      <div className="objective aboard swim-status" data-swimming={swimming} role="status">
+        <Waves size={26} color="var(--gold)"/><div><h2>{poolNames[pool]}</h2>
+          <p>{!swimming?'Lội nước':running?'Bơi nhanh':'Đang bơi'}</p>
+        </div>
+      </div>:<button className="objective" onClick={()=>open(field?'farm':garden?'kitchen':'journal')} title={field?'Nhà mình (N)':garden?'Vườn và bếp (G)':'Nhật ký nhiệm vụ (J)'}>
       <Diamond reached={reached} />
       <div>
         <h2>{tracked ? chapterById[tracked].title : target.name}</h2>
@@ -236,7 +243,11 @@ export function Hud() {
       </div>
     </button>}
     {!fishing && !resting && <Prompt/>}
-    {!fishing && mode==='foot' && <RestButton/>}
+    {!fishing && mode==='foot' && !pool && <RestButton/>}
+    {!resting && !fishing && (dock || mode==='boat') && <button className={'rest-button enter-water'+(dock?' from-deck':'')} onClick={waterAction}>
+      <Waves/>Xuống nước<kbd>X</kbd>
+    </button>}
+    {pool && <button className="rest-button leave-water" onClick={waterAction}><Footprints/>Về bờ<kbd>X</kbd></button>}
     {!fishing && !resting && mode!=='boat' && !reached && <div id="destination"><Diamond /><span /></div>}
     <MiniMap />
     {!fishing && !resting && showKeys && <Hints />}
@@ -296,6 +307,7 @@ function Menu() {
         <p>Nhấn P hoặc mở Sổ tay → Bưu thiếp. Chọn một người để tìm món quà rồi ghé thăm họ. Khi trò chuyện, chọn Tặng quà và xác nhận. Chạm vào bưu thiếp để lật xem lời ông. Mỗi người giữ một tấm, bạn có thể sưu tập theo thứ tự tùy thích.</p>
         <p>Nhấn V rồi chọn Ghé chợ quê. Từ 05:00 đến 18:00, đi bộ đến sát từng sạp để hỏi chuyện hoặc mua món ăn.</p>
         <p>Đi bộ ngoài trời, nhấn C hoặc chọn Ngồi để nghỉ. Đến gần ghế gỗ ở điểm ngắm cảnh núi Cấm hay ghế đẩu ngoài hiên và hai bên sạp chợ để ngồi ghế. Nhấn C lần nữa hoặc di chuyển để đứng dậy.</p>
+        <p>Đi từ bờ xuống nước để lội và tự chuyển sang bơi khi đủ sâu. Trên cầu gỗ Trà Sư, cầu câu cá hoặc xuồng, nhấn X hoặc chọn Xuống nước. Dùng cần cảm ứng hoặc W A S D để bơi, nhấn Shift để đổi tốc độ. Bơi vào chỗ cạn để lên bờ hoặc nhấn X để về bờ ngay.</p>
         <p>Nhấn N hoặc chọn Nhà mình trong Hoạt động. Trước hiên, nhấn F để vào nhà hoặc U để nâng cấp. Trong nhà, kéo chuột, vuốt hoặc giữ Q/E để nhìn quanh. Nhấn Z để đổi khoảng cách. Chạm ghế hoặc mép giường để ngồi. Nhấn C hoặc nhấn nhanh E để ngồi vào chỗ gần nhất hoặc đứng dậy.</p>
         <p>Nhấn T hoặc chọn Trang trí để nhìn cả phòng từ trên cao, kê đồ và đổi màu nhà. Chọn Xong để trở về góc nhìn sau nhân vật. Nhấn F để ra sân.</p>
         <p>Chọn Nhà cún trong bảng Nhà mình, tới sân và nhấn F để nhận nuôi. Đặt tên rồi cho cún ăn, xoa đầu hoặc ném bóng. Mỗi bữa cách nhau một phút chơi.</p>

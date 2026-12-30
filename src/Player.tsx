@@ -18,7 +18,9 @@ import { Ride } from './Rides'
 import { groundRest, lookoutBench, outdoorSeat, restWarning, type RestPose } from './rest'
 import { Traveler } from './Traveler'
 import { FishingRig } from './FishingRig'
-import { footfall, motorSound } from './audio'
+import { SwimWake } from './SwimWake'
+import { deepEnough, divePoint, dockAt, slideInMarsh, waterAt } from './swimming'
+import { fishingSound, footfall, motorSound } from './audio'
 import { bounds, bridgeX, floorAt, heightAt, khmer, onDeck, post, start, statue, tower } from './terrain'
 import { areaAt, deck, distance as separation, places } from './trails'
 import { paddyObstacles } from './Paddies'
@@ -121,7 +123,8 @@ export function Player() {
       controller, down:new rapier.Ray(new Vector3(),new Vector3(0,-1,0)), sight: new rapier.Ray(new Vector3(), new Vector3()), pivot: new Vector3(), ray: new Vector3(), velocity: new Vector3(),
       drive: { speed:0, heading:origin.yaw, mode:'foot' as Mode },
       riding: { speed:0, steer:0, throttle:0, pitch:0, paused:false },
-      motion: { speed: 0, rest:0, sit:0, seatHeight:0, grounded: false, vertical: 0, paused: false, jumped: false },
+      motion: { speed: 0, rest:0, sit:0, seatHeight:0, grounded: false, vertical: 0, paused: false, jumped: false,
+        level:0, depth:0, swim:0, stroke:0, impact:0 },
       follow: { fishing:0, range: 5.6, y: spawnY, facing: -origin.yaw, coyote: 0, buffer: 0, ready: false },
     }
   }, [world, rapier])
@@ -149,6 +152,9 @@ export function Player() {
       if (mode==='bike') view.pitch=Math.max(view.pitch,.105)
     }
     if (input.reset || input.transfer) {
+      input.dive=null
+      motion.swim=motion.depth=motion.impact=0
+      if (state.pool || state.swimming || state.dock) useGame.setState({pool:null,swimming:false,dock:null})
       const place = input.transfer
       const dest = place?.approach ?? start
       const look = place?.look ?? place
@@ -173,6 +179,25 @@ export function Player() {
       return
     }
     const dt = 1 / 60
+    if (input.dive) {
+      const dive=input.dive
+      dive.time+=dt
+      const landing=divePoint(dive,water)
+      const facing=Math.atan2(dive.start.x-dive.end.x,dive.start.z-dive.end.z)
+      follow.facing+=Math.atan2(Math.sin(facing-follow.facing),Math.cos(facing-follow.facing))*.2
+      motion.grounded=false
+      motion.vertical=(landing.y+offset-player.translation().y)/dt
+      motion.speed=follow.coyote=follow.buffer=0
+      velocity.set(0,0,0)
+      input.jump=false
+      player.setNextKinematicTranslation({...landing,y:landing.y+offset})
+      if (dive.time>=.78) {
+        input.dive=null
+        motion.impact=1
+        fishingSound('land')
+      }
+      return
+    }
     if (state.chore) {
       const job=state.chore
       const p=player.translation()
@@ -203,6 +228,26 @@ export function Player() {
     const right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + input.stickX
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - input.stickY
     const p = player.translation()
+    const basin=mode==='foot'?waterAt(p,water):null
+    const wet=basin && p.y-offset<=basin.level+.08 && velocity.y<=0 ? basin : null
+    const swimming=!!wet && deepEnough(wet.depth,state.swimming)
+    const dock=mode==='foot' && !wet?dockAt(p):null
+    if (state.swimming!==swimming || state.pool!==(wet?.pool??null) || state.dock!==dock) {
+      useGame.setState({swimming,pool:wet?.pool??null,dock,notice:''})
+    }
+    motion.impact=Math.max(0,motion.impact-dt/.65)
+    if (wet && !motion.depth && !motion.impact) {
+      motion.impact=velocity.y < -3?1:.36
+      fishingSound(motion.impact===1?'land':'plop')
+    }
+    motion.level=wet?.level ?? water
+    motion.depth=wet?.depth ?? 0
+    motion.swim=clamp(motion.swim+(swimming?dt:-dt)*3.6,0,1)
+    if (motion.swim) {
+      const last=motion.stroke
+      motion.stroke+=dt*(2.8+Math.min(3.8,motion.speed)*1.13)
+      if (swimming && motion.speed>.5 && Math.floor(last/6.283-.22)!==Math.floor(motion.stroke/6.283-.22)) fishingSound('stroke')
+    }
     if (state.resting || rest.pose) {
       let requested=state.resting && !right && !forward && !input.jump
       if (requested && !rest.pose) {
@@ -240,11 +285,13 @@ export function Player() {
       }
     }
     if (mode==='foot') {
-      const speed = (state.running ? (boosted ? 8.4 : 7) : 3.55) / Math.max(1, Math.hypot(right, forward))
+      const pace=swimming ? (state.running?3.75:2.35) : wet ? (state.running?3.9:2.75) :
+        state.running ? (boosted ? 8.4 : 7) : 3.55
+      const speed = pace / Math.max(1, Math.hypot(right, forward))
       const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw)
       const ax = (right * cos + forward * sin) * speed, az = (right * sin - forward * cos) * speed
-      velocity.x = MathUtils.damp(velocity.x, ax, 19, dt)
-      velocity.z = MathUtils.damp(velocity.z, az, 19, dt)
+      velocity.x = MathUtils.damp(velocity.x, ax, swimming?6:19, dt)
+      velocity.z = MathUtils.damp(velocity.z, az, swimming?6:19, dt)
       if (ax || az) {
         const target = Math.atan2(-ax, -az) - follow.facing
         follow.facing += Math.atan2(Math.sin(target), Math.cos(target)) * 0.23
@@ -274,25 +321,25 @@ export function Player() {
       const rise=heightAt(p.x+dx*.6,p.z+dz*.6)-heightAt(p.x-dx*.6,p.z-dz*.6)
       riding.pitch=MathUtils.damp(riding.pitch,clamp(Math.atan2(rise,1.2),-.76,.76),12,dt)
     }
-    follow.coyote = motion.grounded ? 0.1 : follow.coyote - dt
-    follow.buffer = input.jump ? 0.14 : follow.buffer - dt
+    follow.coyote = wet ? 0 : motion.grounded ? 0.1 : follow.coyote - dt
+    follow.buffer = wet ? 0 : input.jump ? 0.14 : follow.buffer - dt
     input.jump = false
     if (follow.coyote > 0 && follow.buffer > 0) {
       velocity.y = 7.25
       motion.jumped = true
       footfall('jump')
       follow.buffer = follow.coyote = 0
-    } else velocity.y = motion.grounded ? -1.6 : Math.max(-28, velocity.y - 20 * dt)
+    } else velocity.y = wet || motion.grounded ? -1.6 : Math.max(-28, velocity.y - 20 * dt)
     const delta = { x: velocity.x * dt, y: velocity.y * dt, z: velocity.z * dt }
     // Bù thành phần trượt ngang khi áp chuyển động lên mặt dốc đi bộ được.
-    if (motion.grounded && velocity.y < 0 && Math.hypot(velocity.x, velocity.z) < 0.015) {
+    if (motion.grounded && !wet && velocity.y < 0 && Math.hypot(velocity.x, velocity.z) < 0.015) {
       player.setNextKinematicTranslation(p)
       motion.speed = 0
       return
     }
     // Đưa véc-tơ bước chân vào mặt phẳng đỡ trước khi Rapier kiểm tra vật cản.
     // Giữ tốc độ dọc sườn núi và ép nhẹ xuống mặt đất để tránh trượt ngang.
-    if (velocity.y < 0 && velocity.y > -5) {
+    if (!swimming && velocity.y < 0 && velocity.y > -5) {
       down.origin=p
       const hit=world.castRayAndGetNormal(down,1.04,true,rapier.QueryFilterFlags.ONLY_FIXED)
       if (hit && hit.normal.y >= Math.cos(controller.maxSlopeClimbAngle())) {
@@ -312,14 +359,15 @@ export function Player() {
     if (onDeck(p.x,p.z) && nextZ > -72 && nextZ < 64) {
       const mid = bridgeX(nextZ)
       delta.x = MathUtils.clamp(p.x + delta.x,mid-1.16,mid+1.16) - p.x
-    } else if (floorAt(p.x + delta.x, nextZ) < water+.24) {
+    } else if (mode==='bike' && floorAt(p.x + delta.x, nextZ) < water+.24) {
       // Nếu nước dâng khi nhân vật đang ở sát mép, vẫn cho phép đi ngược lên bờ.
       const limit=Math.min(water+.24,floorAt(p.x,p.z))
       if (floorAt(p.x + delta.x, p.z) < limit) delta.x = 0
       if (floorAt(p.x + delta.x, nextZ) < limit) delta.z = 0
     }
     avoidTraffic(p,delta)
-    shoreStep(p,delta)
+    if (mode==='bike' || onPier(p)) shoreStep(p,delta)
+    if (wet?.pool==='trasu') slideInMarsh(p,delta)
     controller.computeColliderMovement(collider, delta)
     const step = controller.computedMovement()
     const x = MathUtils.clamp(p.x + step.x, bounds.west + 2, bounds.east - 2)
@@ -332,15 +380,17 @@ export function Player() {
         return
       }
     }
-    player.setNextKinematicTranslation({ x, y: p.y + step.y, z })
-    motion.grounded = controller.computedGrounded() && velocity.y <= 0
+    // Giữ khối va chạm nổi trên đáy. Độ ngập của mô hình phụ thuộc tư thế bơi.
+    const y=wet?Math.max(p.y+step.y,wet.level+offset-.45):p.y+step.y
+    player.setNextKinematicTranslation({ x, y, z })
+    motion.grounded = !!wet || (controller.computedGrounded() && velocity.y <= 0)
     if (motion.grounded && motion.jumped) {
       motion.jumped = false
-      footfall('land')
+      if (!wet) footfall('land')
     }
     motion.speed = Math.hypot(step.x, step.z) / dt
     // Chỉ trừ giây khi thực sự chạy. Rapier dùng bước thời gian cố định 1/60 giây.
-    if (mode==='foot' && boosted && state.running && (right || forward) && motion.speed>.5) {
+    if (mode==='foot' && !wet && boosted && state.running && (right || forward) && motion.speed>.5) {
       if (++runningTicks.current>=60) {
         runningTicks.current=0
         useGame.setState({pantry:{...state.pantry,boost:Math.max(0,state.pantry.boost-1)}})
@@ -357,8 +407,10 @@ export function Player() {
     if (mode === 'bike') motorSound(riding.speed, riding.throttle)
     const dt = Math.min(frameTime, 0.08)
     model.current.rotation.y = follow.facing
-    const stepUp=onPier(location) ? .103 : 0
-    model.current.position.y=MathUtils.damp(model.current.position.y,stepUp-offset,28,dt)
+    const stepUp=onPier(location) && !input.dive ? .103 : 0
+    const sink=MathUtils.lerp(Math.min(.72,motion.depth),1.18,motion.swim)
+    const targetY=motion.depth ? motion.level-sink-body.current!.translation().y : stepUp-offset
+    model.current.position.y=MathUtils.damp(model.current.position.y,targetY,28,dt)
     model.current.getWorldPosition(pivot)
     const { x, y, z } = pivot
     const pose=rest.pose
@@ -383,9 +435,10 @@ export function Player() {
     }
     const jumpHeight = motion.grounded ? 0 : Math.max(0, y - floorAt(x,z))
     shadow.current.position.y = 0.033 - jumpHeight
-    shadow.current.material.opacity = 0.53 * (1-(pose && pose.kind!=='ground'?blend:0)) / (1 + jumpHeight * 2)
+    shadow.current.material.opacity = motion.depth?0:0.53 * (1-(pose && pose.kind!=='ground'?blend:0)) / (1 + jumpHeight * 2)
     follow.y = MathUtils.damp(follow.y, y, motion.grounded ? 23 : 10, dt)
-    const {pitch,distance}=view
+    const {distance}=view
+    const pitch=motion.depth?Math.max(view.pitch,.14*motion.swim):view.pitch
     let yaw=view.yaw
     const underRoof=pose?.kind==='porch' || pose?.kind==='market'
     if (underRoof) {
@@ -397,6 +450,7 @@ export function Player() {
     }
     const altitude = (mode==='boat'?1.02:1.4) + distance * 0.144
     pivot.y = follow.y + altitude - Math.max(0, 4.6 - follow.range) * 0.23
+    if (motion.depth) pivot.y=Math.max(pivot.y,motion.level+.52)
     ray.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
     if (pose) {
       const focus=pose.kind==='ground' ? .87 : pose.y-y+1.14
@@ -474,7 +528,7 @@ export function Player() {
     const current=useGame.getState()
     if (current.target!==state.target || current.panel) return
     const site=siteAt(location) ?? farmAt(location)
-    const nearest=current.mode==='foot' ? site?.id ?? marketAction(location,calendar.hour)
+    const nearest=current.mode==='foot' && !current.pool && !input.dive ? site?.id ?? marketAction(location,calendar.hour)
       ?? closestSpot(current,location,current.target.id)?.id ?? null : null
     if (current.nearby!==nearest) useGame.setState({nearby:nearest})
     const reached=current.target.kind==='garden' || current.target.kind==='farm' ? current.target.id===site?.id
@@ -485,10 +539,11 @@ export function Player() {
     <CapsuleCollider ref={shape} args={[half, radius]} />
     <group ref={model} position-y={-offset} visible={mode!=='race'}>
       {mode==='foot' ? <group ref={traveler} name="traveler-outdoors">
-        <Traveler motion={motion} onStep={() => footfall('step', motion.speed)}/>
+        <Traveler motion={motion} onStep={() => motion.depth?fishingSound('stroke'):footfall('step', motion.speed)}/>
       </group> :
         mode!=='race' && <Ride mode={mode} motion={riding}/>}
       {fishing && <FishingRig/>}
+      {mode==='foot' && <SwimWake water={motion}/>}
       <Shadow ref={shadow} visible={mode!=='boat'} position-y={0.033} scale={[1.1, 0.8, 1]} color="#39200d" opacity={0.53} />
     </group>
   </RigidBody>

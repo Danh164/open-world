@@ -53,9 +53,9 @@ const labels=['Bình minh','Ban ngày','Hoàng hôn','Đêm trăng']
 const weatherIcons={auto:RefreshCw,clear:Sun,fog:CloudFog,rain:CloudRain}
 
 export function Activities() {
-  const {mode,toggleRide,board,open,changeWorld,best,weatherMode,navigate}=useGame()
+  const {mode,toggleRide,board,open,changeWorld,best,weatherMode,navigate,pool}=useGame()
   const walking=mode==='foot'
-  const blocked=walking && bikeRestricted(location)
+  const blocked=pool?'Về bờ để đi xe':walking && bikeRestricted(location)
   const [hour,setHour]=useState(calendar.hour)
   const [season,setSeason]=useState(calendar.season)
   const [option,setOption]=useState(weatherMode)

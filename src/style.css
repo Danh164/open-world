@@ -291,3 +291,15 @@ dd { text-align: right }
 @media(max-height:500px) {
   .rest-button { bottom:calc(var(--bottom) + 81px); min-height:44px; min-width:49px; padding:4px 7px; font-size:10px }
 }
+
+.enter-water,.leave-water { background:#12474bed; color:#fff0bf; border-color:#c4fff59e }
+.enter-water.from-deck { bottom:calc(var(--bottom) + 95px) }
+.swim-status { pointer-events:none }
+@media(pointer:coarse),(max-width:760px) {
+  .leave-water { display:none }
+  .enter-water.from-deck { bottom:calc(var(--bottom) + 157px) }
+  .touch .run:has(+ .to-bank) { width:66px; height:66px; font-size:10px }
+}
+@media(max-height:500px) {
+  .enter-water.from-deck { bottom:calc(var(--bottom) + 133px) }
+}
