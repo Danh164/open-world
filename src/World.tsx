@@ -6,6 +6,7 @@ import { Vector3 } from 'three'
 import { Interior } from './Interior'
 import { Farmhouse } from './Farmhouse'
 import { FarmYard } from './FarmYard'
+import { YardDog } from './YardDog'
 import { growthStage, tickFarm } from './farm'
 import { Garden } from './Garden'
 import { Pond } from './Pond'
@@ -71,6 +72,7 @@ function Farmstead() {
   const plots=useGame(useShallow(s=>s.farm.plots.map(growthStage)))
   return <>
     <Farmhouse level={level}/>
+    <YardDog/>
     <FarmYard plots={plots} hens={hens} fed={fed} eggs={eggs}/>
   </>
 }
@@ -82,7 +84,8 @@ function Clock() {
     if (!state.ready || state.panel) return
     const step=Math.min(dt,.15)
     tick(calendar,step)
-    elapsed.current+=step
+    // Đồng hồ thu hoạch vẫn tạm dừng trong lượt thao tác đã chọn từ bảng.
+    if (!state.chore) elapsed.current+=step
     if (elapsed.current>=1) {
       elapsed.current-=1
       const harvest=grow(state.harvest)

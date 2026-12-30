@@ -10,6 +10,7 @@ import { actionRange, closestSpot, people, spotById } from './story'
 import { bikeRestricted, boatPosition, clamp, steer, type Mode } from './activities'
 import { buildings, villageY, avoidTraffic, inMarket } from './village'
 import { farmAt, farmBuildings, farmPlaces } from './homestead'
+import { choreMotion, choreStep } from './chores'
 import { allSites, gardenProps, onPier, pondPalms, shoreStep, siteAt, stove } from './harvest'
 import { marketAction } from './vendors'
 import { calendar, floodLevel } from './calendar'
@@ -134,7 +135,7 @@ export function Player() {
     const boosted=state.pantry.boost>0
     if (!boosted) runningTicks.current=0
     const water=calendar.season==='flood' ? floodLevel : 0
-    if (input.transfer || input.reset || mode!=='foot' || state.fishing) {
+    if (input.transfer || input.reset || mode!=='foot' || state.fishing || state.chore) {
       rest.pose=null
       motion.rest=motion.sit=rest.amount=0
     }
@@ -172,6 +173,25 @@ export function Player() {
       return
     }
     const dt = 1 / 60
+    if (state.chore) {
+      const job=state.chore
+      const p=player.translation()
+      const next=choreStep(job,p,dt)
+      const diff=next.facing-follow.facing
+      follow.facing+=Math.atan2(Math.sin(diff),Math.cos(diff))*.29
+      velocity.set(0,0,0)
+      motion.speed=next.speed
+      motion.vertical=follow.buffer=0
+      motion.grounded=true
+      motion.jumped=false
+      const y=MathUtils.damp(p.y,floorAt(next.x,next.z)+offset+.017,24,dt)
+      player.setNextKinematicTranslation({x:next.x,y,z:next.z})
+      // Lộ mầm, đổi màu đất, dọn trứng đúng lúc bàn tay thực hiện động tác.
+      if ('farm' in job && choreMotion.progress>=.6 && state.farm!==job.farm)
+        useGame.setState({farm:job.farm})
+      if (choreMotion.progress>=1) state.finishChore()
+      return
+    }
     const held = (a: string, b = '') => Number(input.keys.has(a) || input.keys.has(b))
     const swivel=(held('KeyE') - held('KeyQ')) * 2.35 * dt
     if (state.fishing) {
@@ -410,6 +430,22 @@ export function Player() {
       range=MathUtils.lerp(range,5.28,blend)
       pivot.x-=2.06*blend
       pivot.y=MathUtils.lerp(pivot.y,follow.y+1.06,blend)
+      ray.set(-Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),Math.cos(heading)*Math.cos(elevation))
+    }
+    const job=useGame.getState().chore
+    if (job) {
+      const type=job.action.type
+      const ball=type==='play'
+      const pup=ball || type==='pet' || type==='adopt' || type==='treat'
+      const portrait=size.width<size.height
+      const blend=MathUtils.smoothstep(choreMotion.elapsed,0,.46)*(1-MathUtils.smoothstep(choreMotion.progress,.86,1))
+      const aim=(ball?1.7:pup?1.18:-1.12)-job.facing
+      heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*blend
+      elevation=MathUtils.lerp(elevation,ball?.44:pup?.26:.32,blend)
+      range=MathUtils.lerp(range,ball?(portrait?8.7:5.6):portrait?4.25:3.32,blend)
+      pivot.x+=blend*(ball?1.06:-.49*Math.sin(job.facing))
+      pivot.z+=blend*(ball?.84:-.49*Math.cos(job.facing))
+      pivot.y=MathUtils.lerp(pivot.y,follow.y+(pup?.8:1.01),blend)
       ray.set(-Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),Math.cos(heading)*Math.cos(elevation))
     }
     camera.position.copy(pivot).addScaledVector(ray, range)

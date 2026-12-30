@@ -6,6 +6,8 @@ import { cardFor, closed, giftStop, present, type Trip } from './postcards'
 import { newLayout, type Layout, type Piece } from './decor'
 import { farmAt } from './homestead'
 import { newFarm, work, type Farm, type FarmAction } from './farm'
+import { beginChore, farmChore, gardenChore, type Chore } from './chores'
+import { newOutfit, readOutfit, type Outfit } from './outfit'
 import { cookMeal, gather, ingredientNames, limit, newHarvest, siteAt, type Harvest } from './harvest'
 import { advanceLine, fishingPose, pullLine, readyLine, type Phase } from './angling'
 import { calendar, parseWorld, type Season } from './calendar'
@@ -17,7 +19,7 @@ import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask,
 import { decode, encode, fresh, slot } from './save'
 import { distance, placeById, type Place } from './trails'
 
-export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'farm' | 'work' | null
+export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'farm' | 'work' | 'wardrobe' | null
 export type { Quality } from './performance'
 export const touchDevice = () => matchMedia('(pointer: coarse)').matches
 const key = 'that-son:settings:1'
@@ -83,7 +85,11 @@ type Game = Progress & {
   enterHouse:()=>void
   changeRoom:(room:'walk'|'decorate'|null)=>void
   farm:Farm
-  manage:(action:FarmAction)=>boolean
+  manage:(action:FarmAction,message?:string)=>boolean
+  chore:Chore|null
+  finishChore:()=>void
+  outfit:Outfit
+  wear:(outfit:Outfit)=>void
   harvest:Harvest
   fishing:Phase|null
   stopFishing:()=>void
@@ -140,6 +146,11 @@ export const useGame = create<Game>((set, get) => ({
   pantry:saved.pantry,
   harvest:saved.harvest,
   farm:saved.farm,
+  outfit:saved.outfit,
+  wear(outfit) {
+    if (get().panel==='wardrobe') set({outfit:readOutfit(outfit)})
+  },
+  chore:null,
   layout:saved.layout,
   draft:null,
   room:null,
@@ -189,14 +200,27 @@ export const useGame = create<Game>((set, get) => ({
     input.transfer=stop
     set({mode:'foot',panel:null,nearby:null,notice:'',reached:false})
   },
-  manage(action) {
+  manage(action,message='') {
     const s=get()
     const site=farmAt(location)
-    if (!site || s.panel!=='work' || s.mode!=='foot' || input.transfer || input.reset) return false
+    if (!site || s.panel!=='work' || s.chore || s.mode!=='foot' || input.transfer || input.reset) return false
     const changes=work(s,site.key,calendar.hour,action)
     if (!changes) return false
-    set(changes)
+    const chore=changes.farm && farmChore(action,changes.farm,message)
+    if (chore) {
+      clearInput()
+      beginChore()
+      set({chore,panel:null,notice:'',farm:action.type==='adopt'?changes.farm:s.farm})
+    } else set(changes)
     return true
+  },
+  finishChore() {
+    const {chore}=get()
+    if (!chore) return
+    clearInput()
+    const done={chore:null,notice:chore.message}
+    if ('farm' in chore) set({...done,farm:chore.farm,panel:'work'})
+    else set({...done,harvest:chore.harvest})
   },
   fishing:null,
   stopFishing() {
@@ -305,7 +329,7 @@ export const useGame = create<Game>((set, get) => ({
   },
   interact() {
     const state=get()
-    if (state.mode!=='foot' || state.room || state.panel || state.fishing || !state.ready || input.reset || input.transfer) return
+    if (state.mode!=='foot' || state.room || state.panel || state.fishing || state.chore || !state.ready || input.reset || input.transfer) return
     if (state.resting) return state.toggleRest()
     const farm=farmAt(location)
     if (farm && farm.id===state.nearby) return farm.key==='home' ? state.enterHouse() : state.open('work')
@@ -325,7 +349,9 @@ export const useGame = create<Game>((set, get) => ({
       const harvest=gather(state.harvest,key)
       if (!harvest) return state.open('kitchen')
       const amount=harvest.stock[key]-state.harvest.stock[key]
-      set({harvest,notice:'+'+amount+' '+ingredientNames[key].toLocaleLowerCase('vi')})
+      clearInput()
+      beginChore()
+      set({chore:gardenChore(key,location,harvest,'+'+amount+' '+ingredientNames[key].toLocaleLowerCase('vi')),notice:''})
       return
     }
     const vendor=marketAction(location,calendar.hour)
@@ -366,7 +392,7 @@ export const useGame = create<Game>((set, get) => ({
     Object.assign(calendar,{hour:8,season:'dry'})
     resetVillage()
     Object.assign(weather,initialWeather('clear'))
-    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], resting:false, room:null, draft:null, layout:newLayout(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
+    set({ mode:'foot', best:0, season:'dry', weatherMode:'auto', ...emptyProgress(), cards:[], resting:false, room:null, draft:null, chore:null, outfit:newOutfit(), layout:newLayout(), pantry:newPantry(), harvest:newHarvest(), farm:newFarm(), target:goalFor('monk'), tracked:'cam', panel:null, reached:false,
       notice:'', encounter:null, nearby:null, running:false })
   },
   navigate(target, travel=false) {
@@ -376,7 +402,8 @@ export const useGame = create<Game>((set, get) => ({
     set({ resting:false, mode:travel?'foot':get().mode, target, tracked:null, panel:null, reached:false, nearby:null, notice:'' })
   },
   open(panel) {
-    if (get().room) return
+    const s=get()
+    if (s.chore || (s.room && !(s.room==='walk' && (panel==='wardrobe' || (!panel && s.panel==='wardrobe'))))) return
     if (get().panel==='result') return get().leaveRace()
     clearInput()
     releaseRod()
@@ -437,7 +464,7 @@ export function autoSave() {
   }
   const unsubscribe=useGame.subscribe((a,b)=>{
     if (a.visited!==b.visited || a.found!==b.found || a.met!==b.met || a.pages!==b.pages || a.pantry!==b.pantry || a.cards!==b.cards || a.layout!==b.layout || a.room!==b.room ||
-        a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && !!a.panel) ||
+        a.outfit!==b.outfit || a.harvest.stock!==b.harvest.stock || (a.farm!==b.farm && (!!a.panel || !!a.chore)) ||
         a.weatherMode!==b.weatherMode || a.season!==b.season || a.mode!==b.mode || a.target!==b.target ||
         a.tracked!==b.tracked || a.panel!==b.panel || a.ready!==b.ready) save()
   })
@@ -511,8 +538,21 @@ export function handleKeys() {
     'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
   function keydown(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey) return
-    const { ready, mode, panel, open, restart, showKeys, toggleRide, fishing, stopFishing, room } = useGame.getState()
+    const { ready, mode, panel, open, restart, showKeys, toggleRide, fishing, stopFishing, room, chore, finishChore } = useGame.getState()
     if (!ready) return
+    if (chore) {
+      if (!e.repeat && e.code==='Escape') finishChore()
+      return
+    }
+    if (e.isComposing || (e.target instanceof HTMLInputElement && e.target.type==='text' && e.code!=='Escape')) return
+    if (panel==='wardrobe') {
+      if (!e.repeat && (e.code==='Escape' || e.code==='KeyL')) open(null)
+      return
+    }
+    if (e.code==='KeyL' && !e.repeat && mode!=='race' && (!panel || panel==='bag') && room!=='decorate') {
+      open('wardrobe')
+      return
+    }
     if (room) {
       // RoomHUD nhận các phím riêng của phần trang trí.
       if (room==='walk' && move.includes(e.code)) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowRight, Bird, Check, ChevronLeft, Coins, Droplets, Footprints, Hammer, House, MapPin,
-  ShoppingBasket, Sprout, Store, Wheat, X,
+  ShoppingBasket, Sprout, Store, Wheat, X, PawPrint,
 } from 'lucide-react'
 import { calendar } from './calendar'
 import { location, useGame } from './game'
@@ -12,16 +12,18 @@ import {
   waterBonus, type Farm, type FarmAction, type Good,
 } from './farm'
 import { FarmArt } from './FarmArt'
+import { DogArt, PetCare } from './PetCare'
 import { IngredientArt } from './IngredientArt'
 import './farm.css'
 
 const houseArt=['house1','house2','house3'] as const
 const cropArt=['seed','sprout','green','corn'] as const
-const icons={home:House,field:Sprout,coop:Bird,trade:Store}
+const icons={home:House,field:Sprout,coop:Bird,trade:Store,dog:PawPrint}
 type Act=(action:FarmAction,message:string)=>void
 
 export function farmTip(f:Farm,key:FarmStop) {
   if (key==='home') return houses[f.level-1].name
+  if (key==='dog') return f.dog ? f.dog.name+' · '+(f.dog.fed?'Đã ăn no':'Đang chờ bạn') : 'Đón cún về nhà'
   if (key==='trade') return marketOpen(calendar.hour)?'Mở đến 18:00':'Mở lại lúc 05:00'
   if (key==='coop') return f.nest ? f.nest+' trứng chờ nhặt' : f.feed ? 'Gà đẻ sau '+f.feed+' giây' : f.hens+' gà mái · Chờ ăn'
   const ready=f.plots.filter(p=>p?.left===0).length
@@ -66,7 +68,7 @@ function Destinations() {
     </div>
     <div className="farm-locations">
       {farmPlaces.map(site=><button key={site.key} data-farm={site.key} onClick={()=>navigate(site,travel)}>
-        <span className="farm-art"><FarmArt kind={art[site.key]}/></span>
+        <span className="farm-art">{site.key==='dog'?<DogArt/>:<FarmArt kind={art[site.key]}/>}</span>
         <span><strong>{site.key==='home'?'Nhà cấp '+farm.level:site.name}</strong>
           <small>{farmTip(farm,site.key)}</small>
         </span>
@@ -197,12 +199,12 @@ function Trade({act}:{act:Act}) {
 }
 
 export function FarmPanel() {
-  const {panel,pantry,open,manage}=useGame()
+  const {panel,pantry,open,manage,notice}=useGame()
   const site=panel==='work'?farmAt(location):undefined
-  const [message,say]=useState('')
-  const act:Act=(action,text)=>say(manage(action)?text:'Chưa thể thực hiện thao tác này.')
+  const [message,say]=useState(notice)
+  const act:Act=(action,text)=>say(manage(action,text)?text:'Chưa thể thực hiện thao tác này.')
   const section=site?.key
-  const hint=section==='trade'?'Chợ mở từ 05:00 đến trước 18:00.':section==='home'?'Bán nông sản để dành xu sửa nhà.':'Ra sân để thời gian trôi tiếp.'
+  const hint=section==='dog'?'Chăm sóc và chơi cùng cún để thân thiết hơn.':section==='trade'?'Chợ mở từ 05:00 đến trước 18:00.':section==='home'?'Bán nông sản để dành xu sửa nhà.':'Ra sân để thời gian trôi tiếp.'
   return <>
     <div className="farm-top">
       {site?<button aria-label="Về bảng Nhà mình" className="farm-back" onClick={()=>open('farm')}><ChevronLeft/></button>:<House/>}
@@ -212,7 +214,7 @@ export function FarmPanel() {
     </div>
     <div className="farm-body">
       {!site?<Destinations/>:section==='home'?<Renovate act={act}/>:section==='field'?<Plots act={act}/>
-        :section==='coop'?<Coop act={act}/>:<Trade act={act}/>}
+        :section==='dog'?<PetCare act={act}/>:section==='coop'?<Coop act={act}/>:<Trade act={act}/>}
       {site && <div className="farm-return">
         <span role="status">{message || hint}</span>
         <button onClick={()=>open(null)}>{section==='trade'?'Rời quầy':'Ra sân'}<ArrowRight size={16}/></button>

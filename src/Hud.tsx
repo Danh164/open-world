@@ -1,4 +1,6 @@
 import { RoomHUD } from './RoomHUD'
+import { Wardrobe } from './Wardrobe'
+import { ChoreBar } from './ChoreBar'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   ArrowUp, BookMarked, BookOpen, Check, ChevronLeft, Footprints, Map as MapIcon, MapPin, Mouse, Pause, Play, RotateCcw,
@@ -187,11 +189,13 @@ function Meter() {
 }
 
 export function Hud() {
-  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room, resting } = useGame()
+  const { ready, reached, panel, open, showKeys, target, area, tracked, pages, met, nearby, mode, meter, harvest, farm, fishing, stopFishing, room, resting, chore } = useGame()
   useEffect(handleKeys, [])
   useEffect(connectAudio, [])
   useEffect(autoSave, [])
   if (!ready) return null
+  if (chore) return <ChoreBar job={chore}/>
+  if (panel==='wardrobe') return <Wardrobe/>
   if (room) return <RoomHUD>{room==='walk' && <TouchControls stickOnly/>}</RoomHUD>
   if (panel) return <Menu />
   if (mode==='race') return <main className="hud racing">{meter && <Meter/>}<RaceHUD/><TouchControls/></main>
@@ -253,7 +257,7 @@ function Menu() {
     node.showModal()
     return () => node.close()
   }, [])
-  if (!panel) return null
+  if (!panel || panel==='wardrobe') return null
   return <dialog ref={dialog} className={'panel ' + panel} aria-labelledby="title" onCancel={e => e.preventDefault()}
     onClick={e => { if (e.target === e.currentTarget) open(null) }}>
     {panel==='farm' || panel==='work' ? <FarmPanel key={panel}/>

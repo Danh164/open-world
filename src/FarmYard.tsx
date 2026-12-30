@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, DoubleSide, Fog, Group, InstancedMesh, Object3D, Vector3 as V } from 'three'
+import { Color, DoubleSide, Fog, Group, InstancedMesh, MathUtils, Object3D, Vector3 as V } from 'three'
+import { bedOffsets as rows } from './chores'
 import { Batch } from './Flora'
 import { useGame } from './game'
 import { randomSequence } from './terrain'
@@ -13,7 +14,7 @@ const green=0x539331, lime=0x94c332, pine=0x26663c
 const p=(x:number,y:number,z:number)=>new V(x,y,z)
 const plus=(a:V,x:number,y:number,z:number)=>p(a.x+x,a.y+y,a.z+z)
 const spoke=(a:V,angle:number,r:number,h:number)=>plus(a,r*Math.cos(angle),h,r*Math.sin(angle))
-const rows=[-2.12,0,2.12]
+
 
 class Parts extends Batch {
   private dye=new Color()
@@ -129,7 +130,7 @@ function field() {
       g.face(o,plus(o,.063,.017,.031),plus(o,.078,0,-.036),new Color(i%2?0xc88448:0x592f23))
     }
     // Số hạt trên thẻ gỗ đánh dấu thứ tự của luống.
-    const n=rows.indexOf(x)+1, tag=x+.708
+    const n=rows.indexOf(x)+1, tag=x-.708
     g.box(timber,tag,.452,2.13,.067,.62,.064)
     g.box(cane,tag,.726,2.124,.568,.34,.084)
     g.box(jade,tag,.726,2.17,.522,.29,.021)
@@ -143,7 +144,7 @@ function field() {
   }
   for(let k=0;k<7;k++) g.box(k%2?0xe4a052:0xc57c37,0,.19+k*.131,-2.195,6.44,.112,.04)
   // Bình tưới sơn xanh trên đôn gỗ và vòi hoa sen.
-  const o=p(-2.816,.35,1.63)
+  const o=p(-2.816,.35,.85)
   g.box(dark,o.x,.19,o.z,.55,.36,.5)
   g.rod(jade,o,plus(o,0,.52,0),.269,.218,10)
   for(const y of [.049,.424]) g.rod(sky,plus(o,0,y,0),plus(o,0,y+.039,0),.278-y*.107,.271-y*.107,10)
@@ -255,7 +256,7 @@ function pen() {
   g.rod(timber,p(x+.19,2.04,-.549),p(x+.302,2.01,-.547),.054,0)
   g.rod(cream,p(x-.159,1.91,-.557),p(x-.243,2.084,-.557),.08,.032)
   // Ổ rơm trên thùng gỗ. Mỗi quả trứng dùng cùng số đỉnh để chỉ vẽ đúng số còn trong ổ.
-  const nest=p(2.11,.66,-1.308)
+  const nest=p(2.11,.66,1.53)
   far.box(timber,nest.x,.363,nest.z,1.44,.65,1.208)
   for(let k=0;k<4;k++) g.box(k%2?cane:0xc98447,nest.x,.16+k*.141,nest.z+.609,1.441,.128,.05)
   for(const s of [-1,1]) g.box(dark,nest.x+.611*s,.363,nest.z+.652,.101,.627,.066)
@@ -270,15 +271,16 @@ function pen() {
       : plus(nest,(k%3-1)*.318,.325,k<6?-.233:.37)
     eggs.oval(k%3===1?0xffdbac:0xfff6d8,o,.148,.203,.148,true)
   }
-  // Máng hạt cạnh rào bên trái.
-  for(const s of [-1,1]) {
-    g.box(timber,-2.756,.154,.086+s*.751,.54,.24,.068)
-    g.box(cane,-2.756+s*.251,.142,.086,.091,.223,1.536)
+  // Máng hạt ngay trong rào, trước chỗ người chơi rải bắp.
+  const trough=p(-.57,.16,1.68)
+  for (const s of [-1,1]) {
+    g.box(timber,trough.x+1.08*s,.154,trough.z,.068,.24,.47)
+    g.box(cane,trough.x,.142,trough.z+s*.22,2.22,.223,.065)
   }
-  g.box(dark,-2.756,.093,.086,.513,.115,1.484)
-  meal.box(0xfac536,-2.756,.179,.086,.462,.113,1.407)
-  for(let i=0;i<46;i++) {
-    const o=p(-2.757+.349*(rnd()-.5),.245+rnd()*.045,.085+1.3*(rnd()-.5))
+  g.box(dark,trough.x,.093,trough.z,2.16,.115,.42)
+  meal.box(0xfac536,trough.x,.179,trough.z,2.11,.113,.36)
+  for(let i=0;i<56;i++) {
+    const o=plus(trough,2*rnd()-1,.085+rnd()*.045,.31*(rnd()-.5))
     meal.oval(i%2?straw:sun,o,.041,.036,.057)
   }
   border(g,1)
@@ -312,7 +314,8 @@ const plumage=[new Color(0xffad56),new Color(0xfffcf7),new Color(0xcb7451)]
 
 // Quỹ đạo từng con có một khoảng dừng ở mỗi nhịp mổ. Dùng đồng hồ thế giới
 // cho cả bước chân, đầu và bóng để giữ nguyên tư thế khi mở sổ.
-function Hens({count}:{count:number}) {
+function Hens({count,fed}:{count:number;fed:boolean}) {
+  const meal=useRef(0)
   const {body,head,leg}=useMemo(flock,[])
   const pose=useMemo(()=>new Object3D(),[])
   const bodies=useRef<InstancedMesh>(null!), heads=useRef<InstancedMesh>(null!)
@@ -320,9 +323,12 @@ function Hens({count}:{count:number}) {
   useLayoutEffect(()=>{
     plumage.forEach((color,i)=>bodies.current.setColorAt(i,color))
   },[])
-  useFrame(({camera})=>{
+  useFrame(({camera},dt)=>{
     if(Math.hypot(camera.position.x-99,camera.position.z-91.6)>46) return
     const t=weather.elapsed
+    const called=useGame.getState().chore?.action.type==='feed'
+    meal.current=MathUtils.damp(meal.current,fed||called?1:0,3.5,Math.min(dt,.1))
+    const eating=meal.current
     const flock=bodies.current, faces=heads.current, feet=legs.current, shade=shadows.current
     flock.count=faces.count=shade.count=count
     feet.count=2*count
@@ -330,12 +336,12 @@ function Hens({count}:{count:number}) {
       const phase=t*(.526+.044*i)+1.67*i
       const angle=phase-.25*Math.sin(4*phase)+i*1.46
       const moving=.5-.5*Math.cos(4*phase)
-      const peck=(1-moving)**4
-      const width=i===2?.364:.507
-      const x=(i===0?1.61:i===1?-1.535:0)+Math.cos(angle)*width
-      const z=(i===2?.804:.649)+.504*Math.sin(angle)
-      const yaw=Math.atan2(-width*Math.sin(angle),.504*Math.cos(angle))+.165*Math.sin(phase*7)
-      const step=Math.sin(phase*14)*moving
+      const peck=MathUtils.lerp((1-moving)**4,.68+.31*Math.sin(12*t+i),eating)
+      const width=i===2?.364:.42
+      const x=MathUtils.lerp((i===0?-.25:i===1?-1.535:1.16)+Math.cos(angle)*width,-.57-(i===1?.73:i===2?-.73:0),eating)
+      const z=MathUtils.lerp(.33+.39*Math.sin(angle),.987,eating)
+      const yaw=(Math.atan2(-width*Math.sin(angle),.39*Math.cos(angle))+.165*Math.sin(phase*7))*(1-eating)
+      const step=Math.sin(phase*14)*MathUtils.lerp(moving,0,eating)
       const bob=.466+.024*Math.abs(step)
       const dx=Math.sin(yaw), dz=Math.cos(yaw)
       pose.scale.set(1,1,1)
@@ -381,6 +387,7 @@ function Hens({count}:{count:number}) {
 
 type FarmYardProps={plots:readonly (0|1|2|3)[];hens:number;fed:boolean;eggs:number}
 export function FarmYard({plots,hens,fed,eggs}:FarmYardProps) {
+  const wet=useGame(s=>s.farm.plots.reduce((mask,p,i)=>p?.watered?mask | (1<<i):mask,0))
   const beds=useMemo(field,[]), coop=useMemo(pen,[])
   const crops=useMemo(()=>[corn(1),corn(2),corn(3)],[])
   const plot=useRef<Group>(null!), sprouts=useRef<Group>(null!)
@@ -405,6 +412,10 @@ export function FarmYard({plots,hens,fed,eggs}:FarmYardProps) {
         <meshLambertMaterial vertexColors side={DoubleSide}/>
       </mesh>
       <group ref={sprouts}>
+        {rows.map((x,i)=>!!(wet & (1<<i)) && <mesh key={'wet'+i} rotation-x={-Math.PI/2} position={[x,.255,0]}>
+          <planeGeometry args={[1.77,3.98]}/>
+          <meshLambertMaterial color="#603627" transparent opacity={.66} depthWrite={false}/>
+        </mesh>)}
         {rows.map((x,i)=>plots[i]>0 && <mesh key={i} geometry={crops[plots[i]-1]} position-x={x} castShadow={quality==='high'}>
           <meshLambertMaterial vertexColors side={DoubleSide}/>
         </mesh>)}
@@ -417,7 +428,7 @@ export function FarmYard({plots,hens,fed,eggs}:FarmYardProps) {
       <group ref={birds}>
         <mesh visible={fed} geometry={coop.meal}><meshLambertMaterial vertexColors side={DoubleSide}/></mesh>
         <mesh visible={eggs>0} geometry={coop.eggs}><meshLambertMaterial vertexColors side={DoubleSide}/></mesh>
-        <Hens count={hens}/>
+        <Hens count={hens} fed={fed}/>
       </group>
     </group>
   </>

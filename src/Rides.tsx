@@ -5,6 +5,8 @@ import {
   Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3,
 } from 'three'
 import { armSolver, createRig, joint, pair, Part } from './Traveler'
+import { useGame } from './game'
+import type { Outfit } from './outfit'
 
 export type RideMode = 'bike' | 'boat'
 export type RideMotion = {
@@ -332,8 +334,8 @@ function rowboat(root: Group, rider: Rig, paint: MeshStandardMaterial) {
   }
 }
 
-function buildRide(mode: RideMode) {
-  const root = new Group(), rider = createRig(mode==='bike')
+function buildRide(mode: RideMode, outfit:Outfit) {
+  const root = new Group(), rider = createRig(mode==='bike',outfit)
   const paint = new MeshStandardMaterial({vertexColors:true, roughness:.7, side:DoubleSide})
   const update = mode==='bike' ? motorbike(root,rider,paint) : rowboat(root,rider,paint)
   update({speed:0,steer:0,pitch:0,throttle:0,paused:false},0)
@@ -341,7 +343,8 @@ function buildRide(mode: RideMode) {
 }
 
 export function Ride({ mode, motion }: { mode: RideMode; motion: RideMotion }) {
-  const ride = useMemo(()=>buildRide(mode),[mode])
+  const outfit=useGame(s=>s.outfit)
+  const ride = useMemo(()=>buildRide(mode,outfit),[mode,outfit])
   useEffect(()=>()=>{
     const materials = new Set<MeshStandardMaterial | MeshBasicMaterial>()
     ride.root.traverse(obj=>{

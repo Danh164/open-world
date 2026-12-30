@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Backpack, BookOpenCheck, Coins, Footprints, ShoppingBasket, Sprout, Store, X } from 'lucide-react'
+import { Backpack, BookOpenCheck, Coins, Footprints, Shirt, ShoppingBasket, Sprout, Store, X } from 'lucide-react'
 import { inMarket } from './village'
 import { location, useGame } from './game'
 import { vendors } from './vendors'
@@ -95,6 +95,7 @@ export function Bag() {
       </div>
       <div className="bag-bottom">
         <small>Kỷ vật +{keepsakeBonus} xu · Trang nhật ký +{pageBonus} xu · Đua bò về nhất +{raceBonus} xu</small>
+        <button data-wardrobe onClick={()=>open('wardrobe')}><Shirt size={17}/>Tủ đồ</button>
         <button className="bag-garden" onClick={()=>open('kitchen')}><Sprout size={17}/>Vườn và bếp</button>
         <button onClick={()=>here?open(null):navigate(placeById.market,true)}>
           <Store size={17}/>{here?'Về lại chợ':'Ghé chợ quê'}

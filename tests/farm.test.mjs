@@ -28,8 +28,8 @@ function wait(state,seconds) {
   return {...state,farm}
 }
 
-test('Đường đi từ cổng chợ đến bốn điểm nhà vườn thông thoáng và chỉ tương tác phía trước',()=>{
-  assert.equal(farmPlaces.length,4)
+test('Đường đi từ cổng chợ đến năm điểm nhà vườn thông thoáng và chỉ tương tác phía trước',()=>{
+  assert.equal(farmPlaces.length,5)
   for (const site of farmPlaces) {
     assert.equal(placeById[site.id],site)
     assert.equal(farmAt(site.approach),site)
@@ -249,11 +249,11 @@ test('Đọc bản lưu cũ giữ nguyên giỏ và túi, tránh vật cản m�
   assert.deepEqual(readFarm({level:10,hens:8,nest:15,feed:99,plots:[
     {left:-1},{left:growTime+1},{left:0,watered:'true'},{left:3}],
     store:{corn:500,seed:-1,egg:1.5}}),{
-    level:3,hens:3,nest:3,feed:0,plots:[null,null,{left:0,watered:false}],store:{corn:18,seed:0,egg:0},
+    dog:null,level:3,hens:3,nest:3,feed:0,plots:[null,null,{left:0,watered:false}],store:{corn:18,seed:0,egg:0},
   })
 })
 
-test('Khôi phục đủ bốn điểm đến, cấp nhà, đàn gà, kho, luống và hai đồng hồ đang đếm',()=>{
+test('Khôi phục đủ năm điểm đến, cấp nhà, đàn gà, kho, luống và hai đồng hồ đang đếm',()=>{
   let s=fresh()
   s.pantry.coins=100
   s=act(s,'home',{type:'upgrade'})

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   Archive, Check, DoorOpen, Footprints, House, MousePointer2, PaintRoller,
-  Plus, RotateCw, Sofa, Undo2, X, ZoomIn, ZoomOut,
+  Plus, RotateCw, Shirt, Sofa, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { useGame } from './game'
 import { houses } from './farm'
@@ -62,6 +62,7 @@ function RoomView({editing,onZoom}:{editing:boolean;onZoom?:(distance:number)=>v
     const hit=roomView.pick(e.clientX,e.clientY,true)
     const {pieces}=useGame.getState().layout
     const item=pieces.find(p=>p.id===hit.id)
+    if (item?.kind==='wardrobe') return useGame.getState().open('wardrobe')
     if (item && canSit(item)) {
       if (useSeat.getState().phase==='sitting') standUp()
       else sitDown(pieces,item.id)
@@ -250,6 +251,7 @@ function Home() {
         <small>{houses[farm.level-1].name} · Cấp {farm.level}</small></div></div>
       <div className="room-actions">
         <button className="room-primary" onClick={()=>changeRoom('decorate')}><PaintRoller/>Trang trí<kbd>T</kbd></button>
+        <button data-wardrobe onClick={()=>useGame.getState().open('wardrobe')}><Shirt/>Tủ đồ<kbd>L</kbd></button>
         <button onClick={()=>changeRoom(null)}><DoorOpen/>Ra sân<kbd>F</kbd></button>
       </div>
     </div>

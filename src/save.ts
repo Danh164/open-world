@@ -1,4 +1,5 @@
 import { newLayout, readLayout, type Layout } from './decor.ts'
+import { newOutfit, readOutfit, type Outfit } from './outfit.ts'
 import { bounds, floorAt, start } from './terrain.ts'
 import { insideBuilding, marketEntry } from './village.ts'
 import { farmObstacle, farmPlaces } from './homestead.ts'
@@ -10,6 +11,7 @@ import { emptyProgress, knownIds, nextTask, type Progress } from './story.ts'
 export const slot = 'that-son:journey:1'
 export type Position = { x:number; z:number; yaw:number; pitch:number }
 export type Journey = Progress & {
+  outfit: Outfit
   cards: string[]
   layout: Layout
   farm: Farm
@@ -20,7 +22,7 @@ export type Journey = Progress & {
   destination: string
 }
 export function fresh():Journey {
-  return { ...emptyProgress(), cards:[], layout:newLayout(), farm:newFarm(), harvest:newHarvest(), pantry:newPantry(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
+  return { ...emptyProgress(), cards:[], outfit:newOutfit(), layout:newLayout(), farm:newFarm(), harvest:newHarvest(), pantry:newPantry(), position:{...start,yaw:0,pitch:.025}, tracked:'cam', destination:'view' }
 }
 
 function safePosition(value:Position) {
@@ -46,6 +48,7 @@ export function decode(raw:string|null):Journey {
       for (const id of record.cards) if (data.met.includes(id) && !data.cards.includes(id)) data.cards.push(id)
     }
     data.layout=readLayout(record.layout)
+    data.outfit=readOutfit(record.outfit)
     data.farm=readFarm(record.farm)
     data.harvest=readHarvest(record.harvest)
     data.pantry=readPantry(record.pantry,data.found.length,data.pages.length)
@@ -61,7 +64,7 @@ export function decode(raw:string|null):Journey {
   } catch { return fresh() }
 }
 
-export function encode(p:Progress & {pantry?:Pantry;harvest?:Harvest;farm?:Farm;layout?:Layout;cards?:string[]},tracked:string|null,destination:string,position:Position) {
+export function encode(p:Progress & Partial<Pick<Journey,'pantry'|'harvest'|'farm'|'layout'|'cards'|'outfit'>>,tracked:string|null,destination:string,position:Position) {
   return JSON.stringify({version:1, visited:p.visited, met:p.met, found:p.found, pages:p.pages,cards:p.cards ?? [],
-    tracked,destination,position,layout:p.layout ?? newLayout(),farm:p.farm ?? newFarm(),harvest:p.harvest ?? newHarvest(),pantry:p.pantry ?? newPantry(p.found.length,p.pages.length)})
+    tracked,destination,position,outfit:p.outfit ?? newOutfit(),layout:p.layout ?? newLayout(),farm:p.farm ?? newFarm(),harvest:p.harvest ?? newHarvest(),pantry:p.pantry ?? newPantry(p.found.length,p.pages.length)})
 }

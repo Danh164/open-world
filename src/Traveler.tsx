@@ -5,6 +5,10 @@ import {
   MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Sphere, SphereGeometry, Vector3,
 } from 'three'
 import { fishingPose } from './angling'
+import { createChorePose } from './ChorePose'
+import { choreMotion } from './chores'
+import { useGame } from './game'
+import { newOutfit, wardrobe, type Outfit } from './outfit'
 import { weather } from './weather'
 
 type Motion = {
@@ -14,8 +18,7 @@ type Motion = {
 type Point = [number, number, number]
 type Section = [height: number, width: number, depth: number, z?: number, x?: number]
 const TAU = Math.PI * 2
-const skin = '#eaa070', shirt = '#fff0cb', scarf = '#e73c2b', leather = '#743c27'
-const pants = '#28495a', brass = '#ffd17c', hair = '#30232a'
+const skin = '#eaa070', leather = '#743c27', brass = '#ffd17c', hair = '#30232a'
 
 // Gộp mọi chi tiết cùng chuyển động vào một lưới, dùng chung vật liệu tô màu đỉnh.
 export class Part {
@@ -128,7 +131,7 @@ export function pair(parent: Object3D, geometry: BufferGeometry, material: MeshS
   }
 }
 
-function faceAndHat(helmet: boolean) {
+function faceAndHat(helmet: boolean, hat: number) {
   const head = new Part()
   head.oval(skin, [0, .145, -.022], [.165, .183, .16], 14)
   head.oval(hair, [0, .162, .044], [.184, .19, .153], 12)
@@ -141,6 +144,7 @@ function faceAndHat(helmet: boolean) {
     head.oval('#fff2df', [.066*s, .143, -.176], [.005, .006, .004])
     head.oval('#ed8464', [.092*s, .095, -.148], [.026, .012, .008])
     head.rod(hair, [.046*s, .179, -.171], [.096*s, .181, -.148], .008)
+    if (!helmet && hat!==0) continue
     const strap = helmet ? '#3a2930' : '#973336'
     head.rod(strap, [(helmet ? .202 : .215)*s, helmet ? .135 : .235, -.02], [.094*s, .007, -.074], helmet ? .016 : .011)
     head.rod(strap, [.094*s, .007, -.074], [0, -.012, -.09], helmet ? .016 : .011)
@@ -158,6 +162,36 @@ function faceAndHat(helmet: boolean) {
     for (const s of [-1,1]) {
       head.oval('#25433f', [.188*s,.14,.012], [.036,.083,.093])
       head.oval(brass, [.223*s,.153,-.018], [.008,.023,.023])
+    }
+    return head
+  }
+
+  if (hat!==0) {
+    const {color,trim}=wardrobe.hat[hat]
+    // Tóc mái ngắn ôm trán khi không đội nón lá.
+    head.oval(hair,[0,.271,-.035],[.181,.109,.16],12)
+    for (let i=-2;i<=2;i++) {
+      head.oval(i%2?'#39272a':hair,[i*.06,.251+.006*i,-.146+.01*i*i],[.059,.044,.045])
+    }
+    if (hat===1) {
+      head.loft(color,[[.224,.37,.368],[.247,.382,.383],[.263,.293,.302],[.268,.195,.217]],24)
+      head.loft('#ffda93',[[.252,.22,.225],[.383,.182,.189],[.41,.14,.15]],16)
+      head.loft(trim,[[.266,.22,.227],[.318,.208,.215]],16)
+      head.loft('#b87940',[[.221,.372,.37],[.23,.375,.375]],24)
+      head.rod(brass,[.198,.285,-.064],[.218,.285,-.071],.026)
+    } else if (hat===2) {
+      head.loft(color,[[.215,.203,.207],[.282,.207,.212],[.36,.157,.165],[.396,.088,.095],[.406,.04,.05]],16)
+      head.loft(trim,[[.207,.206,.208],[.23,.209,.212]],16)
+      head.oval(trim,[0,.213,-.201],[.183,.018,.136],16)
+      head.oval(color,[0,.225,-.204],[.176,.016,.134],16)
+      head.oval(brass,[0,.41,0],[.027,.013,.027])
+      head.rod(brass,[0,.291,-.188],[0,.306,-.218],.042,8)
+      head.box(trim,[0,.262,.205],[.155,.039,.019])
+    } else if (hat===3) {
+      head.loft(color,[[.208,.188,.197],[.269,.19,.203]],16)
+      for (const y of [.216,.248]) head.loft(trim,[[y,.191,.204],[y+.009,.193,.206]],16)
+      head.oval(color,[.145,.25,.147],[.056,.052,.069])
+      for (const s of [-1,1]) head.rod(color,[.145,.238,.142],[.207+.039*s,.09+.039*s,.196],.028,5)
     }
     return head
   }
@@ -193,25 +227,43 @@ function badge(part: Part, y: number, z: number, k: number) {
   part.quad('#fff5ce',p(-.035,-.018,.011),p(.013,-.018,.011),p(-.006,.013,.011),p(-.013,.008,.011))
 }
 
-function shirtAndPack() {
+function shirtAndPack(outfit:Outfit) {
+  const {color:shirt,trim}=wardrobe.shirt[outfit.shirt]
+  const scarf=wardrobe.scarf[outfit.scarf]
+  const pack=wardrobe.pack[outfit.pack]
   const body = new Part()
   body.loft(shirt, [[.036,.2,.144], [.103,.207,.151], [.258,.179,.124],
     [.425,.219,.142], [.508,.198,.12], [.546,.106,.084]], 12)
   body.rod(skin, [0,.498,0], [0,.61,0], .088)
-  body.loft('#af2221', [[.462,.115,.084,-.073], [.516,.2,.164], [.563,.143,.133]], 12)
-  body.loft(scarf, [[.502,.194,.159,-.01], [.543,.19,.176], [.583,.139,.132]], 12)
-  body.oval('#ff5631', [-.153,.535,.096], [.061,.052,.06])
+  if (outfit.shirt===2) {
+    for (let i=0;i<5;i++) {
+      const y=.283+i*.039, w=.189+i*.0094, d=.13+i*.0043
+      body.loft(trim,[[y,w,d],[y+.017,w+.004,d+.002]],12)
+    }
+  } else if (outfit.shirt!==0) {
+    // Nẹp khuy và túi ngực.
+    for (let j=0;j<4;j++) body.oval(trim,[0,.219+j*.069,-.126-.013*Math.abs(j-1)/2],[.012,.012,.009])
+    body.box(trim,[-.084,.361,-.122],[.082,.081,.012])
+    body.box(shirt,[-.084,.345,-.127],[.078,.059,.008])
+  }
+  if (scarf.color) {
+    body.loft(scarf.trim, [[.462,.115,.084,-.073], [.516,.2,.164], [.563,.143,.133]], 12)
+    body.loft(scarf.color, [[.502,.194,.159,-.01], [.543,.19,.176], [.583,.139,.132]], 12)
+    body.oval(scarf.color, [-.153,.535,.096], [.061,.052,.06])
+  } else body.loft(trim,[[.507,.123,.111],[.544,.107,.094]],12)
   // Khi trùm áo mưa chỉ cần vẽ phần người trước mốc này.
   const shirtCount = body.vertexCount
+  if (!pack.color) return {body,shirtCount}
+  const leather=pack.trim
   body.loft(leather, [[.14,.174,.074,.19], [.184,.216,.105,.19],
     [.455,.197,.096,.185], [.49,.157,.081,.175]], 12, .4)
-  body.loft('#c47a3c', [[.182,.185,.106,.202], [.209,.2,.114,.202],
+  body.loft(pack.color, [[.182,.185,.106,.202], [.209,.2,.114,.202],
     [.424,.19,.103,.2], [.478,.166,.092,.199]], 12, .4)
-  body.loft('#8c4829', [[.34,.17,.042,.295], [.39,.195,.047,.292], [.471,.17,.028,.27]], 12, .4)
-  body.loft('#e1984e', [[.354,.17,.042,.3], [.396,.194,.051,.29], [.485,.166,.034,.26]], 12, .4)
-  body.box('#864326', [0,.262,.319], [.211,.133,.066])
-  body.box('#dc8949', [0,.272,.326], [.195,.097,.062])
-  body.box('#f4b360', [0,.307,.36], [.199,.036,.016])
+  body.loft(pack.trim, [[.34,.17,.042,.295], [.39,.195,.047,.292], [.471,.17,.028,.27]], 12, .4)
+  body.loft(pack.flap, [[.354,.17,.042,.3], [.396,.194,.051,.29], [.485,.166,.034,.26]], 12, .4)
+  body.box(pack.trim, [0,.262,.319], [.211,.133,.066])
+  body.box(pack.color, [0,.272,.326], [.195,.097,.062])
+  body.box(pack.flap, [0,.307,.36], [.199,.036,.016])
   body.oval(brass, [0,.291,.37], [.013,.013,.005])
   badge(body,.412,.348,1)
   // Cuộn bản đồ buộc bên hông, có lõi và dây da giữ giấy.
@@ -246,7 +298,8 @@ function shirtAndPack() {
   return {body,shirtCount}
 }
 
-function wovenScarf() {
+function wovenScarf(index:number) {
+  const {color:scarf,trim,edge}=wardrobe.scarf[index]
   const cloth = new Part()
   for (const short of [false,true]) {
     const point = (t: number, across: number): Point => {
@@ -264,7 +317,7 @@ function wovenScarf() {
       for (let i=1; i<cols.length; i++) {
         const line = i === 2 || i === 4
         const color = j === 5 || j === 7 ? (line ? '#fff5c8' : '#ffce79')
-          : line ? '#ff8e52' : short ? '#b51b22' : scarf
+          : line ? edge : short ? trim : scarf
         const a=point(rows[j-1],cols[i-1]), b=point(rows[j],cols[i-1])
         const c=point(rows[j],cols[i]), d=point(rows[j-1],cols[i])
         cloth.quad(color,a,b,c,d)
@@ -314,17 +367,20 @@ function rainCape() {
 }
 
 const legLength = .356
-export function createRig(helmet = false) {
+export function createRig(helmet = false, outfit:Outfit=newOutfit()) {
+  const {color:shirt,trim:cuff}=wardrobe.shirt[outfit.shirt]
+  const {color:pants,trim:hem}=wardrobe.pants[outfit.pants]
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: .88 })
   const pelvis = new Part()
   pelvis.oval(pants, [0,.034,0], [.195,.121,.14])
   const root = new Group()
   const hips = pelvis.mesh(material, root, [0,.821,0])
-  const { body,shirtCount } = shirtAndPack()
+  const { body,shirtCount } = shirtAndPack(outfit)
   const chest = body.mesh(material, hips, [0,0,0])
   const bodyCount = body.vertexCount
-  const head = faceAndHat(helmet).mesh(material, chest, [0,.565,0])
-  const ribbon = wovenScarf().mesh(material, chest, [-.158,.54,.14])
+  const head = faceAndHat(helmet,outfit.hat).mesh(material, chest, [0,.565,0])
+  const ribbon = wardrobe.scarf[outfit.scarf].color
+    ? wovenScarf(outfit.scarf).mesh(material, chest, [-.158,.54,.14]) : new Object3D()
   const cape = rainCape().mesh(material,chest,[0,0,0])
   cape.visible=false
   const thigh = new Part(), shin = new Part(), shoe = new Part()
@@ -332,7 +388,7 @@ export function createRig(helmet = false) {
     [-.134,.107,.119], [.051,.094,.111]])
   shin.loft(pants, [[-.295,.063,.067], [-.211,.073,.074], [-.111,.093,.094],
     [.022,.083,.087], [.069,.047,.049]])
-  shin.loft('#517481', [[-.286,.082,.088], [-.222,.086,.089]])
+  shin.loft(hem, [[-.286,.082,.088], [-.222,.086,.089]])
   shin.rod('#f4deb3', [0,-.35,0], [0,-.282,0], .065)
   shoe.loft('#432a27', [[-.112,.085,.141,-.049], [-.077,.093,.152,-.05]], 10, .57)
   shoe.loft('#a3572b', [[-.077,.092,.151,-.05], [-.029,.087,.141,-.043],
@@ -348,7 +404,7 @@ export function createRig(helmet = false) {
   const sleeveStart = sleeve.vertexCount
   sleeve.loft(shirt, [[-.21,.091,.093], [-.091,.104,.111], [.022,.094,.095], [.064,.046,.061]])
   const cuffStart = sleeve.vertexCount
-  sleeve.rod('#e5c995', [0,-.217,0], [0,-.18,0], .101, 10)
+  sleeve.rod(cuff, [0,-.217,0], [0,-.18,0], .101, 10)
 
   const putThigh = pair(hips,thigh.geometry(),material,.62)
   const putShin = pair(hips,shin.geometry(),material,.94)
@@ -402,6 +458,14 @@ export function createRig(helmet = false) {
 }
 
 type Rig = ReturnType<typeof createRig>
+
+export function disposeRig(rig:Rig) {
+  rig.root.traverse(obj => {
+    if (obj instanceof Mesh) obj.geometry.dispose()
+    if (obj instanceof InstancedMesh) obj.dispose()
+  })
+  rig.material.dispose()
+}
 
 // Đưa điểm nắm từ hệ trục nhân vật về vai, rồi giải tam giác vai, khuỷu và bàn tay.
 // Dùng chung cho cần câu, tay lái và cán dầm.
@@ -498,17 +562,14 @@ function sampleRun(phase: number, channel: number) {
 }
 
 export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => void }) {
-  const rig = useMemo(createRig, [])
+  const outfit=useGame(s=>s.outfit)
+  const rig = useMemo(()=>createRig(false,outfit), [outfit])
+  const chorePose=useMemo(()=>createChorePose(rig),[rig])
+  useEffect(()=>()=>chorePose.dispose(),[chorePose])
   const fish = useMemo(()=>anglerStance(rig),[rig])
   const lap = useMemo(()=>lapPose(rig),[rig])
   const state = useRef({ time: 0, phase: .88, walk: 0, run: 0, air: 0 })
-  useEffect(() => () => {
-    rig.root.traverse(obj => {
-      if (obj instanceof Mesh) obj.geometry.dispose()
-      if (obj instanceof InstancedMesh) obj.dispose()
-    })
-    rig.material.dispose()
-  }, [rig])
+  useEffect(() => () => disposeRig(rig), [rig])
 
   useFrame((_, delta) => {
     if (motion.paused) return
@@ -613,6 +674,8 @@ export function Traveler({ motion, onStep }: { motion: Motion; onStep?: () => vo
       elbow.rotation.set(.225 + .32*walk + .915*sprint - .19*drive*s*run + air*.46,0,0)
       if (seated) lap(side,rest ? MathUtils.smoothstep(rest,0,.42) : sit,rest>0)
     }
+    const job=useGame.getState().chore
+    chorePose.update(job && choreMotion.approach>0?job.action.type:null,choreMotion.progress)
     rig.syncPose(true,rain>.18)
   })
   return <primitive object={rig.root} />

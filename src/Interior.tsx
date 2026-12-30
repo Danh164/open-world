@@ -277,7 +277,11 @@ function InteriorScene() {
   const size=useThree(s=>s.size)
   useLayoutEffect(()=>{
     roomView.objects=furniture.current
-    if (!editing) roomView.walk.measure(furniture.current)
+    if (!editing) {
+      roomView.walk.measure(furniture.current)
+      roomView.fit(new DOMRect(),size.width,size.height,false)
+      return ()=>{roomView.objects=null}
+    }
     const area=document.getElementById('room-view')
     if (!area) return
     const fit=()=>roomView.fit(area.getBoundingClientRect(),size.width,size.height,editing)

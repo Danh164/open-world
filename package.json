@@ -1,6 +1,6 @@
 {
   "name": "that-son-huyen-bi",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,7 +21,8 @@
     "test:journey": "node --experimental-strip-types tests/journey.mjs",
     "test:fishing": "node tests/fishing.mjs",
     "test:interior": "node tests/interior.mjs",
-    "test:rest": "node tests/rest.mjs"
+    "test:rest": "node tests/rest.mjs",
+    "test:wardrobe": "node tests/wardrobe.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^5.2.5",

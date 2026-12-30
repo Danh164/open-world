@@ -67,7 +67,13 @@ dialog.panel.bag {
 .food-art { grid-row:span 2; width:100%; aspect-ratio:1.2 }
 .food-info span { display:block; font-size:12px; font-weight:600 }
 .consume { min-height:35px }
-.bag-bottom { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:19px }
+.bag-bottom { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-top:19px }
+.bag-bottom small { flex:1 1 130px }
+@media(max-width:570px) {
+  .bag-bottom { display:grid; grid-template-columns:repeat(3,1fr); gap:5px }
+  .bag-bottom small { grid-column:1/-1 }
+  .panel .bag-bottom button { padding-inline:4px; font-size:11px; gap:3px }
+}
 .bag-bottom small { font-size:12px }
 .bag-bottom button { flex:none }
 @media(max-width:520px) {
