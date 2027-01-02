@@ -97,5 +97,8 @@
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <script>
+(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';let badge;window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;if(!badge){badge=document.createElement('div');badge.setAttribute('role','status');badge.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);right:8px;z-index:2147483646;max-width:45vw;padding:6px 10px;border-radius:12px;background:#17251f;color:#b7ffca;font:600 12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none';document.body.appendChild(badge)}badge.hidden=!p;badge.textContent=p?'Game Shelf · '+p.name:'';window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:p}))});function request(){parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)}request();window.addEventListener('pageshow',request)})();
+</script>
+</body>
 </html>
