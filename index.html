@@ -8,7 +8,37 @@
     <title>Thất Sơn Huyền Bí · An Giang</title>
     <link rel="icon" href="/dinh-nui.svg" />
     <link rel="stylesheet" href="/src/loading.css" />
-  </head>
+  <script>
+window.shelfReady = new Promise(resolve => {
+  if (window.parent === window) return resolve(null)
+  const origins = ['https://game-shelf-brown.vercel.app','https://localhost','capacitor://localhost']
+  let settled = false
+  function finish(profile) {
+    window.gameShelfProfile = profile
+    settled = true
+    resolve(profile)
+    window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:profile}))
+  }
+  const timeout = setTimeout(() => finish(null), 3000)
+  window.addEventListener('message', event => {
+    const msg = event.data
+    if (event.source !== parent || !origins.includes(event.origin) ||
+        msg?.type !== 'GAME_SHELF_PROFILE' || msg.version !== 1) return
+    const p = msg.profile
+    if (p !== null && (typeof p?.name !== 'string' || typeof p.id !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(p.id))) return
+    window.shelfOrigin=event.origin
+    clearTimeout(timeout)
+    if (settled && p?.id !== window.gameShelfProfile?.id) return location.reload()
+    if (!settled || p?.name !== window.gameShelfProfile?.name) finish(p)
+    parent.postMessage({type:'GAME_SHELF_PROFILE_RECEIVED',version:1,id:p?.id??null},event.origin)
+  })
+  const sender=location.ancestorOrigins?.[0] || (document.referrer && new URL(document.referrer).origin)
+  if (origins.includes(sender)) parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},sender)
+  else if(!sender) for(const origin of origins)parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)
+})
+</script>
+</head>
   <body>
     <div id="root"></div>
     <div id="splash">
@@ -96,9 +126,18 @@
         <button id="retry" hidden>Tải lại</button>
       </div>
     </div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module">window.shelfReady.then(() => import('/src/main.tsx'))</script>
   <script>
-(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';let badge;window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;if(!badge){badge=document.createElement('div');badge.setAttribute('role','status');badge.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);right:8px;z-index:2147483646;max-width:45vw;padding:6px 10px;border-radius:12px;background:#17251f;color:#b7ffca;font:600 12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none';document.body.appendChild(badge)}badge.hidden=!p;badge.textContent=p?'Game Shelf · '+p.name:'';window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:p}))});function request(){parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)}request();window.addEventListener('pageshow',request)})();
+window.shelfReady.then(p => {
+  if (!p) return
+  const badge = document.createElement('div')
+  badge.setAttribute('role','status')
+  badge.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);right:8px;z-index:2147483646;max-width:45vw;padding:6px 10px;border-radius:12px;background:#17251f;color:#b7ffca;font:600 12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none'
+  badge.textContent = 'Game Shelf · '+p.name
+  window.addEventListener('gameshelf:profile', e=>{badge.textContent='Game Shelf · '+e.detail.name})
+  document.body.appendChild(badge)
+})
 </script>
+
 </body>
 </html>

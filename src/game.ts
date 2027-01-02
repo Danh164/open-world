@@ -17,7 +17,7 @@ import { initialQuality, type Preset, type Quality } from './performance'
 import { create } from 'zustand'
 import { floorAt, start } from './terrain'
 import { chapters, closestSpot, correctAnswer, emptyProgress, goalFor, nextTask, spotById, type Progress } from './story'
-import { decode, encode, fresh, slot } from './save'
+import { decode, encode, fresh, slot as baseSlot } from './save'
 import { distance, placeById, type Place } from './trails'
 
 export type Panel = 'pause' | 'guide' | 'map' | 'settings' | 'arrived' | 'journal' | 'postcards' | 'encounter' | 'reset' | 'activities' | 'raceIntro' | 'result' | 'bag' | 'kitchen' | 'farm' | 'work' | 'wardrobe' | null
@@ -49,7 +49,10 @@ export const defaults = { yaw: 0, pitch: 0.025, distance: 5.35 }
 function restore() {
   try { return decode(localStorage.getItem(slot)) } catch { return fresh() }
 }
-const worldSlot='that-son:world:1'
+const shelfId=(window as Window & {gameShelfProfile?:{id:string}}).gameShelfProfile?.id
+const suffix=shelfId ? ':'+shelfId : ''
+const slot=baseSlot+suffix
+const worldSlot='that-son:world:1'+suffix
 function restoreWorld() {
   try { return parseWorld(localStorage.getItem(worldSlot)) } catch { return parseWorld(null) }
 }
